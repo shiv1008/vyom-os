@@ -1,13 +1,16 @@
-name: Build Vyom OS (Stage 1 v2)
+name: Build Vyom OS (v2.0)
+
 
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
 
+
 concurrency:
   group: vyom-os-build
   cancel-in-progress: true
+
 
 jobs:
   bluebuild:
@@ -18,18 +21,15 @@ jobs:
       packages: write
       id-token: write
 
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Vyom OS Stage 1 v2 ZIP
-        run: |
-          ZIP_FILE=$(ls -t vyom-os-stage1*.zip 2>/dev/null | head -n 1 || true)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Extracting $ZIP_FILE..."
-            unzip -o "$ZIP_FILE" -d .
-            chmod +x files/scripts/*.sh files/system/usr/bin/*
-          fi
+
+      - name: Make scripts executable
+        run: chmod +x files/scripts/*.sh || true
+
 
       - name: Build Vyom OS with BlueBuild
         uses: blue-build/github-action@v1
@@ -37,6 +37,3 @@ jobs:
           skip_checkout: true
           recipe: recipe.yml
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
-          registry_token: ${{ github.token }}
-          pr_event_number: ${{ github.event.number }}
-          maximize_build_space: true
