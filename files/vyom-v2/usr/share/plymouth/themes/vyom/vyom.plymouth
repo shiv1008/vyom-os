@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Vyom OS
+Description=Minimalist Vyom OS metallic V and Trishul boot and reboot splash on pure black
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/vyom
+ScriptFile=/usr/share/plymouth/themes/vyom/vyom.script

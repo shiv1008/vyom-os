@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CMD="${1:-help}"
+ARG="${2:-}"
+
+reconfigure_kwin() {
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+}
+
+case "$CMD" in
+    theme)
+        if [[ "$ARG" == "light" ]]; then
+            plasma-apply-colorscheme VyomDaylightAmber >/dev/null 2>&1 || true
+        else
+            plasma-apply-colorscheme VyomObsidianAmber >/dev/null 2>&1 || true
+        fi
+        reconfigure_kwin
+        ;;
+    opacity)
+        VAL="${ARG:-70}"
+        # Map 20..100 slider to KWin BlurStrength 2..15
+        STRENGTH=$(( (VAL * 13) / 100 + 2 ))
+        kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength "$STRENGTH"
+        kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+        reconfigure_kwin
+        ;;
+    focus)
+        if [[ "$ARG" == "on" ]]; then
+            kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until "2099-01-01T00:00:00"
+        else
+            kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until ""
+        fi
+        ;;
+    mode)
+        case "$ARG" in
+            kailash)
+                # Balanced Obsidian Glass (Default)
+                kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+                kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 11
+                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 1
+                plasma-apply-colorscheme VyomObsidianAmber >/dev/null 2>&1 || true
+                ;;
+            tapas)
+                # Performance / Snappy Mode (Great inside VirtualBox VMs)
+                kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
+                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0.5
+                ;;
+            dhyan)
+                # Deep Focus / Distraction-Free Mode
+                kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+                kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 14
+                kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until "2099-01-01T00:00:00"
+                ;;
+        esac
+        reconfigure_kwin
+        ;;
+    *)
+        echo "Usage: vyom-marg [theme dark|light | opacity 20-100 | focus on|off | mode kailash|tapas|dhyan]"
+        ;;
+esac

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom Update
+GenericName=System Update
+Comment=Check for and install Vyom OS updates with one click
+Exec=/usr/bin/vyom-updater
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+Keywords=update;upgrade;vyom;system;check;

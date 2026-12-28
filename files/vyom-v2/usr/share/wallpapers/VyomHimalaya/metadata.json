@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vyom OS"
+      }
+    ],
+    "Id": "VyomHimalaya",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Vyom Himalaya Twilight"
+  }
+}
