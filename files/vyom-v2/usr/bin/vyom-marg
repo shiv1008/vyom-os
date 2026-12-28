@@ -5,7 +5,7 @@ CMD="${1:-help}"
 ARG="${2:-}"
 
 reconfigure_kwin() {
-    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 ||         qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 }
 
 case "$CMD" in
@@ -19,7 +19,6 @@ case "$CMD" in
         ;;
     opacity)
         VAL="${ARG:-70}"
-        # Map 20..100 slider to KWin BlurStrength 2..15
         STRENGTH=$(( (VAL * 13) / 100 + 2 ))
         kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength "$STRENGTH"
         kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
@@ -35,19 +34,16 @@ case "$CMD" in
     mode)
         case "$ARG" in
             kailash)
-                # Balanced Obsidian Glass (Default)
                 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
                 kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 11
                 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 1
                 plasma-apply-colorscheme VyomObsidianAmber >/dev/null 2>&1 || true
                 ;;
             tapas)
-                # Performance / Snappy Mode (Great inside VirtualBox VMs)
                 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
                 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0.5
                 ;;
             dhyan)
-                # Deep Focus / Distraction-Free Mode
                 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
                 kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 14
                 kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until "2099-01-01T00:00:00"

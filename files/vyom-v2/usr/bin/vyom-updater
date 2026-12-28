@@ -10,11 +10,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Helper to close a kdialog progress bar cleanly
 close_progress() {
     local ref="$1"
     if [[ -n "$ref" ]]; then
-        qdbus6 $ref close >/dev/null 2>&1 || qdbus $ref close >/dev/null 2>&1 || true
+        local svc="${ref%% *}"
+        local obj="${ref#* }"
+        busctl --user call "$svc" "$obj" org.kde.kdialog.ProgressDialog close >/dev/null 2>&1 ||             qdbus-qt6 $ref close >/dev/null 2>&1 || true
     fi
 }
 
@@ -27,7 +28,6 @@ set -e
 close_progress "$PROGRESS_REF"
 
 if [[ $CHECK_RC -eq 126 || $CHECK_RC -eq 127 ]]; then
-    # User cancelled password prompt
     exit 0
 fi
 
@@ -40,7 +40,6 @@ Details: $ERR_MSG"
     exit 1
 fi
 
-# Determine if an update is available from bootc output
 if grep -qiE "No changes in|already up to date|up-to-date" "$LOG_FILE"; then
     kdialog --title "$TITLE" --icon "$ICON" --msgbox "Vyom OS is up to date!
 
@@ -48,7 +47,7 @@ You are already running the latest version."
     exit 0
 fi
 
-# Step 2: Confirm installation (Windows Update style)
+# Step 2: Confirm installation
 if ! kdialog --title "$TITLE" --icon "$ICON"     --yesno "A new Vyom OS update is available!
 
 Click 'Install Update' to download and install it now."     --yes-label "Install Update" --no-label "Not Now"; then
