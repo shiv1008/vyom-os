@@ -1,0 +1,52 @@
+// Vyom OS v2.0 — Pure Black Boot & Reboot Splash
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+logo_image = Image("watermark.png");
+logo_sprite = Sprite(logo_image);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+logo_x = (screen_w - logo_image.GetWidth()) / 2;
+logo_y = (screen_h - logo_image.GetHeight()) / 2;
+
+logo_sprite.SetPosition(logo_x, logo_y, 10);
+logo_sprite.SetOpacity(1.0);
+
+tick = 0.0;
+
+fun refresh_callback() {
+    tick += 0.055;
+    // Gentle calm breathing pulse between 0.78 and 1.0 opacity
+    pulse = 0.89 + 0.11 * Math.Sin(tick);
+    logo_sprite.SetOpacity(pulse);
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+
+// Clean minimalist password prompt for encrypted disks (LUKS)
+prompt_sprite = Sprite();
+entry_sprite = Sprite();
+
+fun display_password_callback(prompt_text, bullets) {
+    prompt_img = Image.Text(prompt_text, 0.90, 0.91, 0.93, 1.0, "Inter 12");
+    prompt_sprite.SetImage(prompt_img);
+    prompt_sprite.SetPosition((screen_w - prompt_img.GetWidth()) / 2, logo_y + logo_image.GetHeight() + 24, 20);
+
+    bullet_str = "";
+    for (i = 0; i < bullets; i++) {
+        bullet_str += "• ";
+    }
+    entry_img = Image.Text(bullet_str, 0.90, 0.66, 0.36, 1.0, "Inter 16");
+    entry_sprite.SetImage(entry_img);
+    entry_sprite.SetPosition((screen_w - entry_img.GetWidth()) / 2, logo_y + logo_image.GetHeight() + 54, 20);
+}
+
+fun display_normal_callback() {
+    prompt_sprite.SetOpacity(0);
+    entry_sprite.SetOpacity(0);
+}
+
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

@@ -1,0 +1,15 @@
+[General]
+BrowseThroughArchives=true
+EditableUrl=false
+FilterBar=false
+GlobalViewProps=true
+ShowFullPath=false
+ShowToolTips=true
+Version=202
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled
+
+[PlacesPanel]
+IconSize=22
