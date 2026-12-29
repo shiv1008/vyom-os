@@ -1,5 +1,5 @@
 name: vyom-os
-description: Vyom OS v2.2.0 (Obsidian Glass & Amber — 3D VFX Boot/Shutdown, Instant Daemon, Frameless Apps & Full Dock)
+description: Vyom OS v2.3.0 (Obsidian Glass & Amber — Native Updater, Dynamic 3D VFX Boot, Qt6 SDDM Login, Native System Core & Overhauled Data Nexus)
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
