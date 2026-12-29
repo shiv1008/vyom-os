@@ -1,12 +1,20 @@
 name: vyom-os
-description: Vyom OS v2.1.0 (Obsidian Glass & Amber — Nexus Portal, App Canopy, System Core & Data Nexus)
+description: Vyom OS v2.2.0 (Obsidian Glass & Amber — 3D VFX Boot/Shutdown, Instant Daemon, Frameless Apps & Full Dock)
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
 modules:
   - type: dnf
+    repos:
+      copr:
+        - errornointernet/klassy
     install:
       packages:
+        - klassy
+        - plymouth-plugin-script
+        - papirus-icon-theme
+        - papirus-icon-theme-dark
+        - rsms-inter-fonts
         - python3-pyside6
         - python3-pillow
         - python3-numpy
