@@ -1,5 +1,5 @@
 name: vyom-os
-description: Vyom OS v2.3.0 (Obsidian Glass & Amber — Native Updater, Dynamic 3D VFX Boot, Qt6 SDDM Login, Native System Core & Overhauled Data Nexus)
+description: Vyom OS v3.0.0 Eternity Edition — Living Atmosphere, Chameleon Studio, Kavach Immune Shield, Pocket Sandbox, Life-Mode Pulse & Quantum Vault
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
@@ -15,6 +15,8 @@ modules:
         - papirus-icon-theme
         - papirus-icon-theme-dark
         - rsms-inter-fonts
+        - bubblewrap
+        - playerctl
         - python3-pyside6
         - python3-pillow
         - python3-numpy
