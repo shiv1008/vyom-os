@@ -1,10 +1,17 @@
 name: vyom-os
-description: Vyom OS v2.0 (Obsidian Glass & Amber)
+description: Vyom OS v2.1.0 (Obsidian Glass & Amber — Nexus Portal, App Canopy, System Core & Data Nexus)
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
-
 modules:
+  - type: dnf
+    install:
+      packages:
+        - python3-pyside6
+        - python3-pillow
+        - python3-numpy
+        - python3-psutil
+
   - type: default-flatpaks
     configurations:
       - notify: true
@@ -13,19 +20,15 @@ modules:
           - org.mozilla.firefox
       - scope: user
 
-
   - type: files
     files:
       - source: vyom-v2
         destination: /
 
-
   - type: script
     scripts:
       - install-vyom-v2.sh
 
-
   - type: initramfs
-
 
   - type: signing
