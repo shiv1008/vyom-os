@@ -1,40 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "==================================================================="
-echo "  Vyom OS v3.0.0 — ETERNITY EDITION Complete Installer"
-echo "  All 4 Pillars • All 12 Real Functional Systems • Zero Gimmicks"
-echo "==================================================================="
+echo "======================================================================"
+echo "  Vyom OS v3.2.0 — Universal Cosmos & Shiv-Shakti Signature Edition"
+echo "  Jyotirlinga 3D VFX • Nada Brahma 48kHz Audio • Obsidian Cursors"
+echo "  7 Sapta-Shakti Skies • 5 New Daily Apps • All 6 Video Bugs Fixed"
+echo "======================================================================"
 
 mkdir -p /usr/lib/vyom /usr/share/vyom/assets /usr/share/vyom/icons /usr/share/vyom/atmosphere
+mkdir -p /usr/share/sounds/vyom/stereo /usr/share/icons/Vyom-Obsidian-Cursor/cursors
 mkdir -p /usr/share/applications /usr/share/plymouth/themes/vyom /usr/share/sddm/themes/vyom-obsidian
 mkdir -p /usr/share/kio/servicemenus /etc/plymouth /etc/sddm.conf.d /etc/xdg/klassy /etc/xdg/autostart /etc/sysctl.d
 
 # ------------------------------------------------------------------
-# LAYER 0: Invisible Atomic Bedrock (Branding, ZRAM Tuning, No KDE Splash)
+# LAYER 0: Invisible Atomic Bedrock (Branding, ZRAM, Skip KDE Splash)
 # ------------------------------------------------------------------
 cat <<'EOF_RELEASE' > /etc/vyom-release
 VYOM_NAME="Vyom OS"
-VYOM_VERSION="3.0.0"
-VYOM_CODENAME="Eternity Edition"
-VYOM_UI_REVISION="2026.12.29-v300"
+VYOM_VERSION="3.2.0"
+VYOM_CODENAME="Eternity Living Presence"
+VYOM_UI_REVISION="2026.12.29-v320"
 EOF_RELEASE
 
 cat <<'EOF_ABOUT' > /etc/xdg/kcm-about-distrorc
 [General]
 LogoPath=/usr/share/vyom/assets/vyom-logo.png
 Website=https://github.com/shiv1008/vyom-os
-Variant=Eternity Edition (v3.0.0)
+Variant=Eternity Edition (v3.2.0)
 EOF_ABOUT
 
-# ZRAM & VFS kernel tuning for instant responsiveness on 8GB-16GB systems
 cat <<'EOF_SYSCTL' > /etc/sysctl.d/99-vyom-eternity.conf
 vm.swappiness = 150
 vm.page-cluster = 0
 vm.vfs_cache_pressure = 50
 EOF_SYSCTL
 
-# Disable stock "Plasma Made by KDE" post-login loading splash system-wide
 cat <<'EOF_KSPLASH' > /etc/xdg/ksplashrc
 [KSplash]
 Engine=none
@@ -62,7 +62,11 @@ AnimationsEnabled=false
 EOF_KLASSY
 
 # ------------------------------------------------------------------
-# Dynamic Auto-Centered 3-Mode 3D VFX Plymouth Splash
+# FIXED 4-Stage Cosmic 3D VFX Plymouth Script (ZERO C-ternary bugs!)
+#  Stage 01: Jyotirlinga Pillar of Light ignition (0.0s - 1.5s)
+#  Stage 02: Winged Shiva & Trishul (32577.png) Awakening + Dual Rings
+#  Stage 03: Tandava Cyan-Gold Pulse on Restart
+#  Stage 04: Samadhi Crimson-Ember Collapse to Bindu Star on Shutdown
 # ------------------------------------------------------------------
 cat <<'EOF_PLYMOUTH_CONF' > /etc/plymouth/plymouthd.conf
 [Daemon]
@@ -74,7 +78,7 @@ EOF_PLYMOUTH_CONF
 cat <<'EOF_PLYMOUTH' > /usr/share/plymouth/themes/vyom/vyom.plymouth
 [Plymouth Theme]
 Name=Vyom OS
-Description=Vyom OS v3.0.0 Eternity Dynamic Auto-Centered 3D VFX Splash
+Description=Vyom OS v3.2.0 Jyotirlinga Pillar of Light, Awakening, Tandava & Samadhi 3D VFX
 ModuleName=script
 
 [script]
@@ -87,6 +91,8 @@ Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
 Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
 
 mode = Plymouth.GetMode();
+bar_speed = 1.5;
+
 if (mode == "reboot") {
     flare_img = Image("flare_reboot.png");
     ring_inner_base = Image("ring_reboot.png");
@@ -94,6 +100,7 @@ if (mode == "reboot") {
     ember_img = Image("ember_reboot.png");
     bar_fg_img = Image("bar_fg_reboot.png");
     sub_img = Image("txt_reboot.png");
+    bar_speed = 2.4;
 } else if (mode == "shutdown") {
     flare_img = Image("flare_shutdown.png");
     ring_inner_base = Image("ring_shutdown.png");
@@ -101,26 +108,54 @@ if (mode == "reboot") {
     ember_img = Image("ember_shutdown.png");
     bar_fg_img = Image("bar_fg_shutdown.png");
     sub_img = Image("txt_shutdown.png");
+    bar_speed = 1.2;
 } else {
     flare_img = Image("flare.png");
     ring_inner_base = Image("ring_inner.png");
     ring_outer_base = Image("ring_outer.png");
     ember_img = Image("ember.png");
     bar_fg_img = Image("bar_fg_boot.png");
-    if (mode == "updates") sub_img = Image("txt_updates.png");
-    else sub_img = Image("txt_boot.png");
+    if (mode == "updates") {
+        sub_img = Image("txt_updates.png");
+    } else {
+        sub_img = Image("txt_boot.png");
+    }
+    bar_speed = 1.5;
 }
 
+pillar_img = Image("pillar.png");
+bindu_img = Image("bindu.png");
 hero_img = Image("hero.png");
 bar_bg_img = Image("bar_bg.png");
 
-flare_sp = Sprite(flare_img); flare_sp.SetZ(2);
-ring_outer_sp = Sprite(ring_outer_base); ring_outer_sp.SetZ(4);
-ring_inner_sp = Sprite(ring_inner_base); ring_inner_sp.SetZ(6);
-hero_sp = Sprite(hero_img); hero_sp.SetZ(12);
-bar_bg_sp = Sprite(bar_bg_img); bar_bg_sp.SetZ(20);
-bar_fg_sp = Sprite(bar_fg_img); bar_fg_sp.SetZ(21);
-sub_sp = Sprite(sub_img); sub_sp.SetZ(22);
+pillar_sp = Sprite(pillar_img);
+pillar_sp.SetZ(1);
+pillar_sp.SetOpacity(0.0);
+
+flare_sp = Sprite(flare_img);
+flare_sp.SetZ(2);
+
+ring_outer_sp = Sprite(ring_outer_base);
+ring_outer_sp.SetZ(4);
+
+ring_inner_sp = Sprite(ring_inner_base);
+ring_inner_sp.SetZ(6);
+
+hero_sp = Sprite(hero_img);
+hero_sp.SetZ(12);
+
+bindu_sp = Sprite(bindu_img);
+bindu_sp.SetZ(18);
+bindu_sp.SetOpacity(0.0);
+
+bar_bg_sp = Sprite(bar_bg_img);
+bar_bg_sp.SetZ(20);
+
+bar_fg_sp = Sprite(bar_fg_img);
+bar_fg_sp.SetZ(21);
+
+sub_sp = Sprite(sub_img);
+sub_sp.SetZ(22);
 
 ember_count = 14;
 for (i = 0; i < ember_count; i++) {
@@ -132,77 +167,133 @@ for (i = 0; i < ember_count; i++) {
     e[i].sp.SetZ(15);
 }
 
-last_w = -1; last_h = -1;
-cx = Window.GetWidth() / 2; cy = Window.GetHeight() / 2;
+last_w = -1;
+last_h = -1;
+cx = Window.GetWidth() / 2;
+cy = Window.GetHeight() / 2;
 
 fun relayout() {
-    cur_w = Window.GetWidth(); cur_h = Window.GetHeight();
+    cur_w = Window.GetWidth();
+    cur_h = Window.GetHeight();
     if (cur_w != last_w || cur_h != last_h) {
-        last_w = cur_w; last_h = cur_h;
+        last_w = cur_w;
+        last_h = cur_h;
         cx = Window.GetX() + (cur_w / 2);
         cy = Window.GetY() + (cur_h / 2);
+
+        pillar_sp.SetX(cx - pillar_img.GetWidth() / 2);
+        pillar_sp.SetY(cy - pillar_img.GetHeight() / 2);
+
         flare_sp.SetX(cx - flare_img.GetWidth() / 2);
         flare_sp.SetY(cy - flare_img.GetHeight() / 2 - 20);
+
         hero_sp.SetX(cx - hero_img.GetWidth() / 2);
         hero_sp.SetY(cy - hero_img.GetHeight() / 2 - 12);
+
+        bindu_sp.SetX(cx - bindu_img.GetWidth() / 2);
+        bindu_sp.SetY(cy - bindu_img.GetHeight() / 2 - 16);
+
         bar_y = cy + 238;
-        if (bar_y > cur_h - 68) bar_y = cur_h - 68;
+        if (bar_y > cur_h - 68) {
+            bar_y = cur_h - 68;
+        }
         bar_bg_sp.SetX(cx - bar_bg_img.GetWidth() / 2);
         bar_bg_sp.SetY(bar_y);
         bar_fg_sp.SetY(bar_y);
+
         sub_sp.SetX(cx - sub_img.GetWidth() / 2);
         sub_sp.SetY(bar_y + 14);
     }
 }
 relayout();
 
-t = 0; angle_outer = 0; angle_inner = 0; intro = 0.0;
+t = 0.0;
+angle_outer = 0.0;
+angle_inner = 0.0;
+intro = 0.0;
 
 fun refresh_callback() {
     relayout();
     t += 0.06;
+
+    pillar_alpha = 0.0;
+    bindu_alpha = 0.0;
+
     if (mode == "shutdown") {
-        angle_outer -= 0.012; angle_inner += 0.020;
-        if (intro < 1.0) intro += 0.028;
-        hero_alpha = 1.0 - (0.38 * intro);
-        flare_alpha = 0.80 - (0.55 * intro);
+        angle_outer -= 0.012;
+        angle_inner += 0.020;
+        if (intro < 1.0) {
+            intro += 0.025;
+        }
+        hero_alpha = 1.0 - (0.65 * intro);
+        flare_alpha = 0.75 - (0.60 * intro);
+        bindu_alpha = 0.95 * intro * (0.75 + 0.25 * Math.Sin(t * 2.0));
     } else if (mode == "reboot") {
-        angle_outer += 0.032; angle_inner -= 0.048;
-        if (intro < 1.0) intro += 0.06;
+        angle_outer += 0.032;
+        angle_inner -= 0.048;
+        if (intro < 1.0) {
+            intro += 0.06;
+        }
         hero_alpha = intro;
         flare_alpha = 0.55 + 0.40 * Math.Sin(t * 2.8);
     } else {
-        angle_outer += 0.016; angle_inner -= 0.026;
-        if (intro < 1.0) intro += 0.04;
-        hero_alpha = intro;
-        flare_alpha = intro * (0.60 + 0.30 * Math.Sin(t * 1.4));
+        angle_outer += 0.016;
+        angle_inner -= 0.026;
+        if (intro < 1.0) {
+            intro += 0.022;
+        }
+        # Stage 01: Jyotirlinga Pillar of Light flashes first, then yields to Winged Shiva Awakening!
+        if (intro < 0.45) {
+            pillar_alpha = Math.Sin((intro / 0.45) * 3.14159);
+            bindu_alpha = pillar_alpha * 0.9;
+            hero_alpha = intro * 1.4;
+        } else {
+            pillar_alpha = 0.14 * (1.0 - intro);
+            bindu_alpha = 0.0;
+            hero_alpha = 0.63 + (intro - 0.45) * 0.68;
+            if (hero_alpha > 1.0) {
+                hero_alpha = 1.0;
+            }
+        }
+        flare_alpha = hero_alpha * (0.58 + 0.30 * Math.Sin(t * 1.4));
     }
+
+    pillar_sp.SetOpacity(pillar_alpha);
+    bindu_sp.SetOpacity(bindu_alpha);
     hero_sp.SetOpacity(hero_alpha);
     flare_sp.SetOpacity(flare_alpha);
+
     rot_out = ring_outer_base.Rotate(angle_outer);
     ring_outer_sp.SetImage(rot_out);
     ring_outer_sp.SetX(cx - rot_out.GetWidth() / 2);
     ring_outer_sp.SetY(cy - rot_out.GetHeight() / 2 - 20);
     ring_outer_sp.SetOpacity(hero_alpha * 0.78);
+
     rot_in = ring_inner_base.Rotate(angle_inner);
     ring_inner_sp.SetImage(rot_in);
     ring_inner_sp.SetX(cx - rot_in.GetWidth() / 2);
     ring_inner_sp.SetY(cy - rot_in.GetHeight() / 2 - 20);
     ring_inner_sp.SetOpacity(hero_alpha * 0.92);
+
     for (i = 0; i < ember_count; i++) {
         if (mode == "shutdown") {
             e[i].dy += e[i].speed;
-            if (e[i].dy > 220) e[i].dy = -210;
+            if (e[i].dy > 220) {
+                e[i].dy = -210;
+            }
         } else {
             e[i].dy -= e[i].speed;
-            if (e[i].dy < -220) e[i].dy = 210;
+            if (e[i].dy < -220) {
+                e[i].dy = 210;
+            }
         }
         e[i].sp.SetX(cx + e[i].dx + 14 * Math.Sin(t + e[i].phase));
         e[i].sp.SetY(cy + e[i].dy);
         e[i].sp.SetOpacity(hero_alpha * (0.35 + 0.55 * Math.Abs(Math.Sin(t + e[i].phase))));
     }
+
     span = bar_bg_img.GetWidth() - bar_fg_img.GetWidth();
-    glide = 0.5 + 0.5 * Math.Sin(t * (mode == "reboot" ? 2.4 : 1.5));
+    glide = 0.5 + 0.5 * Math.Sin(t * bar_speed);
     bar_fg_sp.SetX(cx - bar_bg_img.GetWidth() / 2 + glide * span);
     bar_bg_sp.SetOpacity(hero_alpha * 0.85);
     bar_fg_sp.SetOpacity(hero_alpha);
@@ -210,7 +301,8 @@ fun refresh_callback() {
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
-msg_sp = Sprite(); msg_sp.SetZ(25);
+msg_sp = Sprite();
+msg_sp.SetZ(25);
 fun message_callback(text) {
     mi = Image.Text(text, 0.85, 0.75, 0.52);
     msg_sp.SetImage(mi);
@@ -221,21 +313,21 @@ Plymouth.SetMessageFunction(message_callback);
 EOF_PLYMOUTH_SCRIPT
 
 # ------------------------------------------------------------------
-# Pure Qt6 SDDM Login Screen (zz-vyom.conf sorts after kde_settings.conf!)
+# Pure Qt6 SDDM Login Screen + Vyom-Obsidian-Cursor
 # ------------------------------------------------------------------
 rm -f /etc/sddm.conf.d/99-vyom.conf 2>/dev/null || true
 cat <<'EOF_SDDM_CONF' > /etc/sddm.conf.d/zz-vyom.conf
 [Theme]
 Current=vyom-obsidian
-CursorTheme=breeze_cursors
+CursorTheme=Vyom-Obsidian-Cursor
 EOF_SDDM_CONF
 
 cat <<'EOF_SDDM_META' > /usr/share/sddm/themes/vyom-obsidian/metadata.desktop
 [SddmGreeterTheme]
 Name=Vyom Obsidian Glass
-Description=Vyom OS v3.0.0 Eternity Edition Pure Qt6 Login
+Description=Vyom OS v3.2.0 Pure Qt6 Obsidian Glass Login
 Author=Vyom OS
-Version=3.0.0
+Version=3.2.0
 MainScript=Main.qml
 ConfigFile=theme.conf
 QtVersion=6
@@ -243,7 +335,7 @@ EOF_SDDM_META
 
 cat <<'EOF_SDDM_TCONF' > /usr/share/sddm/themes/vyom-obsidian/theme.conf
 [General]
-background=/usr/share/vyom/atmosphere/midnight.png
+background=/usr/share/vyom/atmosphere/void.png
 EOF_SDDM_TCONF
 
 cat <<'EOF_SDDM_QML' > /usr/share/sddm/themes/vyom-obsidian/Main.qml
@@ -254,23 +346,23 @@ Rectangle {
     id: root
     width: 1920
     height: 1080
-    color: "#0B0E14"
+    color: "#070A10"
 
     property string currentUser: (userModel && userModel.lastUser && userModel.lastUser.length > 0) ? userModel.lastUser : "shiv"
     property int sessionIndex: (sessionModel && sessionModel.lastIndex >= 0) ? sessionModel.lastIndex : 0
 
     Image {
         anchors.fill: parent
-        source: "/usr/share/vyom/atmosphere/midnight.png"
+        source: "/usr/share/vyom/atmosphere/void.png"
         fillMode: Image.PreserveAspectCrop
     }
 
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#780B0E14" }
-            GradientStop { position: 0.52; color: "#280B0E14" }
-            GradientStop { position: 1.0; color: "#B20B0E14" }
+            GradientStop { position: 0.0; color: "#78070A10" }
+            GradientStop { position: 0.52; color: "#28070A10" }
+            GradientStop { position: 1.0; color: "#B8070A10" }
         }
     }
 
@@ -301,8 +393,8 @@ Rectangle {
     }
 
     Rectangle {
-        width: 360; height: 330; radius: 24
-        color: "#DC0E1420"; border.color: "#F59E0B"; border.width: 1.5
+        width: 364; height: 334; radius: 24
+        color: "#DC0C111C"; border.color: "#77F59E0B"; border.width: 1
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 80
@@ -310,7 +402,7 @@ Rectangle {
         Column {
             anchors.fill: parent; anchors.margins: 24; spacing: 13
             Image {
-                width: 68; height: 68
+                width: 70; height: 70
                 anchors.horizontalCenter: parent.horizontalCenter
                 source: "/usr/share/sddm/themes/vyom-obsidian/vyom-logo.png"
                 fillMode: Image.PreserveAspectFit
@@ -318,7 +410,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "VYOM OS • ETERNITY"
-                color: "#FBBF24"; font.pixelSize: 12; font.bold: true; font.letterSpacing: 3
+                color: "#FBBF24"; font.pixelSize: 12; font.bold: true; font.letterSpacing: 3.2
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -327,8 +419,8 @@ Rectangle {
             }
             Rectangle {
                 width: parent.width; height: 44; radius: 22
-                color: "#F0161F30"
-                border.color: passField.activeFocus ? "#FBBF24" : "#475569"; border.width: 1.5
+                color: "#F0141C2B"
+                border.color: passField.activeFocus ? "#FBBF24" : "#334155"; border.width: 1.2
                 TextInput {
                     id: passField
                     anchors.left: parent.left; anchors.right: goBtn.left; anchors.verticalCenter: parent.verticalCenter
@@ -390,9 +482,18 @@ chmod -R a+rX /usr/share/sddm/themes/vyom-obsidian
 
 cat <<'EOF_MOD_PROCESS_ASSETS_PY' > /usr/lib/vyom/process_assets.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 Eternity Edition — Asset, 12-Icon Suite, Living Atmosphere & 3D VFX Generator."""
+"""Vyom OS v3.2.0 — Complete Build-Time Asset, Sound Pack, XCursor & Jyotirlinga 3D VFX Generator.
+- Preserves your beloved 32577.png (winged Shiva & Trishul) & 32533.png emblem.
+- Generates distinct Core Ring icon for Vyom Core (fixes duplicate dock icon bug!).
+- Generates all 12 Eternity icons + 6 new Human-First app icons.
+- Generates all 7 Sapta-Shakti Living Atmosphere wallpapers.
+- Generates Jyotirlinga Pillar of Light + Awakening + Tandava + Samadhi Plymouth VFX layers.
+- Synthesizes 9 native 48 kHz / 16-bit PCM WAV sound effects inspired by the songs of Shiva.
+- Compiles native multi-DPI Wayland/X11 XCursor binary theme (/usr/share/icons/Vyom-Obsidian-Cursor)."""
 import math
 import os
+import struct
+import wave
 from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
@@ -401,9 +502,11 @@ ASSETS_DIR = "/usr/share/vyom/assets"
 ICONS_DIR = "/usr/share/vyom/icons"
 ATMO_DIR = "/usr/share/vyom/atmosphere"
 PLYMOUTH_DIR = "/usr/share/plymouth/themes/vyom"
+SOUNDS_DIR = "/usr/share/sounds/vyom"
+CURSOR_ROOT = "/usr/share/icons/Vyom-Obsidian-Cursor"
 BASE_WP = "/usr/share/wallpapers/VyomHimalaya/contents/images/1920x1080.png"
 
-for d in (ASSETS_DIR, ICONS_DIR, ATMO_DIR, PLYMOUTH_DIR):
+for d in (ASSETS_DIR, ICONS_DIR, ATMO_DIR, PLYMOUTH_DIR, SOUNDS_DIR, os.path.join(SOUNDS_DIR, "stereo"), os.path.join(CURSOR_ROOT, "cursors")):
     os.makedirs(d, exist_ok=True)
 
 EMBLEM_CANDIDATES = [
@@ -417,6 +520,53 @@ HERO_CANDIDATES = [
     os.path.join(ASSETS_DIR, "32577_2.png"),
     os.path.join(ASSETS_DIR, "vyom-boot-hero.png"),
 ]
+
+
+def _make_radial_flare(size, rgb, max_alpha=155.0, power=2.4):
+    yy, xx = np.mgrid[0:size, 0:size]
+    dist = np.sqrt((xx - size / 2) ** 2 + (yy - size / 2) ** 2) / (size / 2)
+    fall = np.clip(1.0 - dist, 0.0, 1.0) ** power
+    arr = np.zeros((size, size, 4), dtype=np.uint8)
+    arr[:, :, 0], arr[:, :, 1], arr[:, :, 2] = rgb
+    arr[:, :, 3] = np.clip(fall * max_alpha, 0, 255).astype(np.uint8)
+    return Image.fromarray(arr, "RGBA")
+
+
+def _make_ring(size, r_outer, r_inner, primary_rgba, accent_rgba, arc_starts, step=6):
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = size // 2
+    d.ellipse((c - r_outer, c - r_outer, c + r_outer, c + r_outer), outline=primary_rgba, width=2)
+    d.ellipse((c - r_inner, c - r_inner, c + r_inner, c + r_inner), outline=accent_rgba, width=3)
+    for deg in range(0, 360, step):
+        rad = math.radians(deg)
+        r0 = r_inner + 4 if deg % (step * 3) == 0 else r_inner + 10
+        r1 = r_outer - 2
+        d.line(
+            [(c + r0 * math.cos(rad), c + r0 * math.sin(rad)),
+             (c + r1 * math.cos(rad), c + r1 * math.sin(rad))],
+            fill=accent_rgba if deg % (step * 3) == 0 else primary_rgba,
+            width=2 if deg % (step * 3) == 0 else 1,
+        )
+    for st in arc_starts:
+        d.arc((c - r_outer - 6, c - r_outer - 6, c + r_outer + 6, c + r_outer + 6), st, st + 50, fill=accent_rgba, width=5)
+    return im
+
+
+def _render_status_banner(text, color_rgb, out_path):
+    im = Image.new("RGBA", (740, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    font_path = next((fp for fp in (
+        "/usr/share/fonts/rsms-inter-fonts/Inter-Bold.otf",
+        "/usr/share/fonts/rsms-inter-fonts/Inter-SemiBold.otf",
+        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ) if os.path.isfile(fp)), None)
+    fnt = ImageFont.truetype(font_path, 20) if font_path else ImageFont.load_default()
+    bbox = d.textbbox((0, 0), text, font=fnt)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    d.text((370 - tw // 2, 22 - th // 2), text, font=fnt, fill=(*color_rgb, 255))
+    im.save(out_path, "PNG", optimize=True)
 
 
 def process_square_emblem(path):
@@ -480,7 +630,36 @@ def process_square_emblem(path):
     return full, full.crop((m, m, W - m, H - m))
 
 
+def generate_universal_seal():
+    """Clean Ardhanarishvara V-Damaru-Infinity geometric emblem for Universal Cosmos mode."""
+    S = 512
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    im.alpha_composite(_make_radial_flare(400, (245, 158, 11), 70.0, 2.3), (56, 56))
+    # Outer circular orbital halo (left gold, right lunar silver)
+    d.arc((48, 48, 464, 464), 90, 270, fill=(245, 158, 11, 210), width=6)
+    d.arc((48, 48, 464, 464), -90, 90, fill=(186, 230, 253, 210), width=6)
+    # Bold architectural V + Damaru hourglass geometry
+    d.polygon([(112, 118), (256, 412), (256, 344), (160, 118)], fill=(245, 158, 11, 255), outline=(253, 224, 130, 255))
+    d.polygon([(400, 118), (256, 412), (256, 344), (352, 118)], fill=(203, 213, 225, 255), outline=(240, 249, 255, 255))
+    # Infinity loop weaving through waist
+    d.ellipse((94, 198, 256, 314), outline=(251, 191, 36, 235), width=16)
+    d.ellipse((256, 198, 418, 314), outline=(186, 230, 253, 235), width=16)
+    # Central Bindu star
+    im.alpha_composite(_make_radial_flare(140, (255, 238, 180), 255.0, 2.0), (186, 186))
+    d.ellipse((240, 240, 272, 272), fill=(255, 250, 225, 255))
+    return im
+
+
 def save_emblem_targets(full_rgba, start_rgba):
+    univ = generate_universal_seal()
+    univ.resize((256, 256), Image.Resampling.LANCZOS).save(os.path.join(ASSETS_DIR, "vyom-logo-universal.png"), "PNG", optimize=True)
+    if full_rgba is not None:
+        start_rgba.resize((256, 256), Image.Resampling.LANCZOS).save(os.path.join(ASSETS_DIR, "vyom-logo-shiva.png"), "PNG", optimize=True)
+    else:
+        full_rgba = univ
+        start_rgba = univ
+
     targets = [
         (os.path.join(ASSETS_DIR, "vyom-logo.png"), full_rgba, 512),
         (os.path.join(ASSETS_DIR, "vyom-emblem.png"), full_rgba, 512),
@@ -497,54 +676,8 @@ def save_emblem_targets(full_rgba, start_rgba):
         img.resize((sz, sz), Image.Resampling.LANCZOS).save(out_path, format="PNG", optimize=True)
 
 
-def _make_radial_flare(size, rgb, max_alpha=155.0, power=2.4):
-    yy, xx = np.mgrid[0:size, 0:size]
-    dist = np.sqrt((xx - size / 2) ** 2 + (yy - size / 2) ** 2) / (size / 2)
-    fall = np.clip(1.0 - dist, 0.0, 1.0) ** power
-    arr = np.zeros((size, size, 4), dtype=np.uint8)
-    arr[:, :, 0], arr[:, :, 1], arr[:, :, 2] = rgb
-    arr[:, :, 3] = np.clip(fall * max_alpha, 0, 255).astype(np.uint8)
-    return Image.fromarray(arr, "RGBA")
-
-
-def _make_ring(size, r_outer, r_inner, primary_rgba, accent_rgba, arc_starts, step=6):
-    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = size // 2
-    d.ellipse((c - r_outer, c - r_outer, c + r_outer, c + r_outer), outline=primary_rgba, width=2)
-    d.ellipse((c - r_inner, c - r_inner, c + r_inner, c + r_inner), outline=accent_rgba, width=3)
-    for deg in range(0, 360, step):
-        rad = math.radians(deg)
-        r0 = r_inner + 4 if deg % (step * 3) == 0 else r_inner + 10
-        r1 = r_outer - 2
-        d.line(
-            [(c + r0 * math.cos(rad), c + r0 * math.sin(rad)),
-             (c + r1 * math.cos(rad), c + r1 * math.sin(rad))],
-            fill=accent_rgba if deg % (step * 3) == 0 else primary_rgba,
-            width=2 if deg % (step * 3) == 0 else 1,
-        )
-    for st in arc_starts:
-        d.arc((c - r_outer - 6, c - r_outer - 6, c + r_outer + 6, c + r_outer + 6), st, st + 50, fill=accent_rgba, width=5)
-    return im
-
-
-def _render_status_banner(text, color_rgb, out_path):
-    im = Image.new("RGBA", (720, 44), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    font_path = next((fp for fp in (
-        "/usr/share/fonts/rsms-inter-fonts/Inter-Bold.otf",
-        "/usr/share/fonts/rsms-inter-fonts/Inter-SemiBold.otf",
-        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ) if os.path.isfile(fp)), None)
-    fnt = ImageFont.truetype(font_path, 20) if font_path else ImageFont.load_default()
-    bbox = d.textbbox((0, 0), text, font=fnt)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    d.text((360 - tw // 2, 22 - th // 2), text, font=fnt, fill=(*color_rgb, 255))
-    im.save(out_path, "PNG", optimize=True)
-
-
 def build_plymouth_vfx_layers(full_rgba, hero_src):
+    # 1. Hero centerpiece — preserves user's winged Shiva & Trishul 32577.png cleanly!
     if hero_src and os.path.isfile(hero_src):
         im = Image.open(hero_src).convert("RGB")
         arr = np.array(im, dtype=np.uint8)
@@ -560,8 +693,8 @@ def build_plymouth_vfx_layers(full_rgba, hero_src):
         hero_rgba = Image.fromarray(np.dstack([harr, np.clip(halpha * 255, 0, 255)]).astype(np.uint8), "RGBA")
     else:
         hero_rgba = Image.new("RGBA", (920, 518), (0, 0, 0, 0))
-        if full_rgba is not None:
-            hero_rgba.alpha_composite(full_rgba.resize((330, 330), Image.Resampling.LANCZOS), (460 - 165, 52))
+        emb = (full_rgba or generate_universal_seal()).resize((330, 330), Image.Resampling.LANCZOS)
+        hero_rgba.alpha_composite(emb, (460 - 165, 52))
         d = ImageDraw.Draw(hero_rgba)
         font_path = next((fp for fp in (
             "/usr/share/fonts/rsms-inter-fonts/Inter-SemiBold.otf",
@@ -571,22 +704,36 @@ def build_plymouth_vfx_layers(full_rgba, hero_src):
         txt = "V  Y  O  M     O  S"
         bbox = d.textbbox((0, 0), txt, font=fnt)
         d.text((460 - (bbox[2] - bbox[0]) // 2, 420), txt, font=fnt, fill=(245, 196, 108, 255))
-
     hero_rgba.save(os.path.join(PLYMOUTH_DIR, "hero.png"), "PNG", optimize=True)
-    if full_rgba is not None:
-        full_rgba.resize((340, 340), Image.Resampling.LANCZOS).save(os.path.join(PLYMOUTH_DIR, "logo.png"), "PNG", optimize=True)
 
+    # 2. Jyotirlinga Vertical Pillar of Light (Stage 01 Ignition — 180x900)
+    yy, xx = np.mgrid[0:900, 0:180]
+    dx = np.abs(xx - 90.0) / 90.0
+    dy = np.abs(yy - 450.0) / 450.0
+    beam = (np.clip(1.0 - dx, 0.0, 1.0) ** 4.2) * (np.clip(1.0 - dy * 0.45, 0.0, 1.0))
+    core_line = (np.clip(1.0 - np.abs(xx - 90.0) / 14.0, 0.0, 1.0) ** 2.0)
+    parr = np.zeros((900, 180, 4), dtype=np.uint8)
+    parr[:, :, 0] = np.clip(255 * np.minimum(1.0, beam * 1.1 + core_line), 0, 255)
+    parr[:, :, 1] = np.clip(210 * beam + 245 * core_line, 0, 255)
+    parr[:, :, 2] = np.clip(115 * beam + 215 * core_line, 0, 255)
+    parr[:, :, 3] = np.clip((beam * 200 + core_line * 255), 0, 255)
+    Image.fromarray(parr, "RGBA").save(os.path.join(PLYMOUTH_DIR, "pillar.png"), "PNG", optimize=True)
+
+    # 3. Bindu Star (Shutdown Samadhi Collapse & Ignition Core)
+    _make_radial_flare(160, (255, 224, 130), 255.0, 3.0).save(os.path.join(PLYMOUTH_DIR, "bindu.png"), "PNG", optimize=True)
+
+    # 4. Boot / Restart / Shutdown Rings, Flares & Embers
     _make_ring(440, 196, 174, (245, 158, 11, 130), (254, 240, 138, 230), (15, 135, 255), step=5).save(os.path.join(PLYMOUTH_DIR, "ring_inner.png"), "PNG", optimize=True)
-    _make_ring(540, 250, 232, (245, 158, 11, 85), (251, 191, 36, 185), (0, 90, 180, 270), step=10).save(os.path.join(PLYMOUTH_DIR, "ring_outer.png"), "PNG", optimize=True)
-    _make_radial_flare(500, (255, 186, 62), 145.0, 2.5).save(os.path.join(PLYMOUTH_DIR, "flare.png"), "PNG", optimize=True)
+    _make_ring(540, 250, 232, (186, 230, 253, 80), (251, 191, 36, 185), (0, 90, 180, 270), step=10).save(os.path.join(PLYMOUTH_DIR, "ring_outer.png"), "PNG", optimize=True)
+    _make_radial_flare(520, (255, 186, 62), 150.0, 2.5).save(os.path.join(PLYMOUTH_DIR, "flare.png"), "PNG", optimize=True)
     _make_radial_flare(18, (255, 215, 115), 240.0, 1.8).save(os.path.join(PLYMOUTH_DIR, "ember.png"), "PNG", optimize=True)
 
-    _make_ring(440, 196, 174, (56, 189, 248, 150), (125, 211, 252, 235), (0, 120, 240), step=6).save(os.path.join(PLYMOUTH_DIR, "ring_reboot.png"), "PNG", optimize=True)
-    _make_radial_flare(500, (56, 189, 248), 135.0, 2.4).save(os.path.join(PLYMOUTH_DIR, "flare_reboot.png"), "PNG", optimize=True)
+    _make_ring(440, 196, 174, (56, 189, 248, 155), (125, 211, 252, 240), (0, 120, 240), step=6).save(os.path.join(PLYMOUTH_DIR, "ring_reboot.png"), "PNG", optimize=True)
+    _make_radial_flare(520, (56, 189, 248), 140.0, 2.4).save(os.path.join(PLYMOUTH_DIR, "flare_reboot.png"), "PNG", optimize=True)
     _make_radial_flare(18, (125, 211, 252), 240.0, 1.8).save(os.path.join(PLYMOUTH_DIR, "ember_reboot.png"), "PNG", optimize=True)
 
-    _make_ring(440, 196, 174, (234, 88, 12, 130), (249, 115, 22, 210), (45, 165, 285), step=8).save(os.path.join(PLYMOUTH_DIR, "ring_shutdown.png"), "PNG", optimize=True)
-    _make_radial_flare(500, (220, 68, 38), 145.0, 2.6).save(os.path.join(PLYMOUTH_DIR, "flare_shutdown.png"), "PNG", optimize=True)
+    _make_ring(440, 196, 174, (234, 88, 12, 130), (249, 115, 22, 215), (45, 165, 285), step=8).save(os.path.join(PLYMOUTH_DIR, "ring_shutdown.png"), "PNG", optimize=True)
+    _make_radial_flare(520, (220, 68, 38), 150.0, 2.6).save(os.path.join(PLYMOUTH_DIR, "flare_shutdown.png"), "PNG", optimize=True)
     _make_radial_flare(18, (251, 146, 60), 235.0, 1.8).save(os.path.join(PLYMOUTH_DIR, "ember_shutdown.png"), "PNG", optimize=True)
 
     bar_bg = Image.new("RGBA", (340, 6), (0, 0, 0, 0))
@@ -603,139 +750,131 @@ def build_plymouth_vfx_layers(full_rgba, hero_src):
         bf.save(os.path.join(PLYMOUTH_DIR, fname), "PNG", optimize=True)
 
     _render_status_banner("AWAKENING VYOM OS  •  ETERNITY EDITION", (251, 191, 36), os.path.join(PLYMOUTH_DIR, "txt_boot.png"))
-    _render_status_banner("REINITIALIZING VYOM CORE  •  RESTARTING", (125, 211, 252), os.path.join(PLYMOUTH_DIR, "txt_reboot.png"))
-    _render_status_banner("ENTERING SLUMBER  •  SHUTTING DOWN", (251, 146, 60), os.path.join(PLYMOUTH_DIR, "txt_shutdown.png"))
+    _render_status_banner("REINITIALIZING VYOM CORE  •  TANDAVA PULSE", (125, 211, 252), os.path.join(PLYMOUTH_DIR, "txt_reboot.png"))
+    _render_status_banner("ENTERING SAMADHI SLUMBER  •  SHUTTING DOWN", (251, 146, 60), os.path.join(PLYMOUTH_DIR, "txt_shutdown.png"))
     _render_status_banner("APPLYING ATOMIC VYOM SYSTEM UPDATE", (251, 191, 36), os.path.join(PLYMOUTH_DIR, "txt_updates.png"))
 
 
-def _icon_base():
-    """Machined Brushed-Titanium & Deep Obsidian Squircle (matches 32629.png Material System)."""
+def _icon_base(accent_rgb=(245, 158, 11)):
     S = 256
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    # Outer metallic titanium rim
-    d.rounded_rectangle((12, 12, S - 12, S - 12), radius=54, fill=(65, 76, 94, 255), outline=(148, 163, 184, 240), width=4)
-    # Recessed bevel ring
-    d.rounded_rectangle((20, 20, S - 20, S - 20), radius=46, fill=(13, 18, 28, 255), outline=(38, 49, 68, 255), width=3)
-    # Subtle inner radial dawn glow
-    glow = _make_radial_flare(190, (245, 158, 11), 46.0, 2.2)
-    im.alpha_composite(glow, (33, 33))
+    d.rounded_rectangle((12, 12, S - 12, S - 12), radius=54, fill=(58, 69, 86, 255), outline=(148, 163, 184, 235), width=4)
+    d.rounded_rectangle((20, 20, S - 20, S - 20), radius=46, fill=(13, 18, 28, 255), outline=(36, 47, 66, 255), width=3)
+    im.alpha_composite(_make_radial_flare(190, accent_rgb, 42.0, 2.2), (33, 33))
     return im, ImageDraw.Draw(im)
 
 
-def generate_12_eternity_icons(full_rgba=None):
-    """Generates ALL 12 sculpted machined-titanium & amber icons from the Eternity Spec Sheet."""
+def generate_all_icons():
+    """Generates ALL 12 Eternity icons (with DISTINCT Vyom Core ring icon!) + 6 new Daily App icons."""
     AMBER = (245, 158, 11, 255)
     GOLD = (253, 224, 130, 255)
     SLATE = (203, 213, 225, 255)
+    LUNAR = (186, 230, 253, 255)
     DARK = (13, 18, 28, 255)
-    EMERALD = (16, 185, 129, 255)
 
-    def save_icon(name, im, extra_asset_name=None):
+    def save_ic(name, im, legacy=None):
         im.save(os.path.join(ICONS_DIR, f"{name}.png"), "PNG", optimize=True)
-        if extra_asset_name:
-            im.save(os.path.join(ASSETS_DIR, extra_asset_name), "PNG", optimize=True)
+        if legacy:
+            im.save(os.path.join(ASSETS_DIR, legacy), "PNG", optimize=True)
 
-    # 01. VYOM CORE (V + Trishul inside titanium squircle)
+    # 01. VYOM CORE — Distinct Machined-Titanium Core Ring + Sliders (NEVER duplicates Start emblem!)
     im, d = _icon_base()
-    if full_rgba is not None:
-        im.alpha_composite(full_rgba.resize((172, 172), Image.Resampling.LANCZOS), (42, 42))
-    else:
-        d.polygon([(70, 74), (128, 186), (186, 74), (166, 74), (128, 148), (90, 74)], fill=SLATE, outline=GOLD)
-        d.line([(128, 60), (128, 170)], fill=AMBER, width=10)
-        d.arc((92, 62, 164, 128), 0, 180, fill=GOLD, width=8)
-    save_icon("01-vyom-core", im, "vyom-system-core.png")
+    d.ellipse((54, 54, 202, 202), outline=SLATE, width=10)
+    d.arc((54, 54, 202, 202), -60, 120, fill=AMBER, width=12)
+    for ang in range(0, 360, 45):
+        r1, r2 = 72, 86
+        rad = math.radians(ang)
+        d.line([(128 + r1 * math.cos(rad), 128 + r1 * math.sin(rad)), (128 + r2 * math.cos(rad), 128 + r2 * math.sin(rad))], fill=GOLD, width=8)
+    d.ellipse((94, 94, 162, 162), fill=(24, 32, 46, 255), outline=GOLD, width=6)
+    d.ellipse((116, 116, 140, 140), fill=AMBER)
+    save_ic("01-vyom-core", im, "vyom-system-core.png")
 
-    # 02. KAVACH SHIELD (Double-layered hexagonal amber immune shield)
+    # 02. KAVACH SHIELD
     im, d = _icon_base()
-    outer_sh = [(128, 48), (192, 74), (184, 156), (128, 208), (72, 156), (64, 74)]
-    inner_sh = [(128, 72), (170, 90), (164, 146), (128, 182), (92, 146), (86, 90)]
-    d.polygon(outer_sh, fill=(38, 28, 16, 255), outline=GOLD, width=7)
-    d.polygon(inner_sh, fill=AMBER, outline=GOLD, width=4)
+    d.polygon([(128, 48), (192, 74), (184, 156), (128, 208), (72, 156), (64, 74)], fill=(38, 28, 16, 255), outline=GOLD, width=7)
+    d.polygon([(128, 72), (170, 90), (164, 146), (128, 182), (92, 146), (86, 90)], fill=AMBER, outline=GOLD, width=4)
     d.ellipse((114, 108, 142, 136), fill=DARK)
-    save_icon("02-kavach-shield", im, "vyom-kavach.png")
+    save_ic("02-kavach-shield", im, "vyom-kavach.png")
 
-    # 03. POCKET SANDBOX (Isometric containment cube + glowing amber core)
+    # 03. POCKET SANDBOX
     im, d = _icon_base()
-    cx, cy, R = 128, 128, 66
-    pts = [(cx + R * math.cos(math.radians(a)), cy + R * math.sin(math.radians(a))) for a in (-90, -30, 30, 90, 150, 210)]
+    pts = [(128 + 66 * math.cos(math.radians(a)), 128 + 66 * math.sin(math.radians(a))) for a in (-90, -30, 30, 90, 150, 210)]
     d.polygon(pts, fill=(24, 34, 48, 220), outline=SLATE, width=6)
     for idx in (1, 3, 5):
-        d.line([(cx, cy), pts[idx]], fill=SLATE, width=5)
-    core = [(cx + 28 * math.cos(math.radians(a)), cy + 28 * math.sin(math.radians(a))) for a in (-90, -30, 30, 90, 150, 210)]
+        d.line([(128, 128), pts[idx]], fill=SLATE, width=5)
+    core = [(128 + 28 * math.cos(math.radians(a)), 128 + 28 * math.sin(math.radians(a))) for a in (-90, -30, 30, 90, 150, 210)]
     d.polygon(core, fill=AMBER, outline=GOLD, width=4)
-    save_icon("03-pocket-sandbox", im, "vyom-sandbox.png")
+    save_ic("03-pocket-sandbox", im, "vyom-sandbox.png")
 
-    # 04. DATA FABRIC (Connected semantic node graph)
+    # 04. DATA FABRIC
     im, d = _icon_base()
-    ring_pts = [(128 + 56 * math.cos(math.radians(a)), 128 + 56 * math.sin(math.radians(a))) for a in range(0, 360, 60)]
+    rpts = [(128 + 56 * math.cos(math.radians(a)), 128 + 56 * math.sin(math.radians(a))) for a in range(0, 360, 60)]
     for i in range(6):
-        d.line([ring_pts[i], ring_pts[(i + 1) % 6]], fill=AMBER, width=5)
-        d.line([(128, 128), ring_pts[i]], fill=GOLD, width=4)
-    for px, py in ring_pts:
+        d.line([rpts[i], rpts[(i + 1) % 6]], fill=AMBER, width=5)
+        d.line([(128, 128), rpts[i]], fill=GOLD, width=4)
+    for px, py in rpts:
         d.ellipse((px - 10, py - 10, px + 10, py + 10), fill=GOLD, outline=DARK, width=2)
     d.ellipse((114, 114, 142, 142), fill=AMBER, outline=GOLD, width=4)
-    save_icon("04-data-fabric", im, "vyom-data-nexus.png")
+    save_ic("04-data-fabric", im, "vyom-data-nexus.png")
 
-    # 05. TERMINAL (Crisp amber chevron + underscore)
+    # 05. TERMINAL
     im, d = _icon_base()
     d.line([(72, 92), (118, 128), (72, 164)], fill=GOLD, width=16, joint="curve")
     d.line([(128, 164), (186, 164)], fill=AMBER, width=14)
-    save_icon("05-terminal", im, "vyom-terminal.png")
+    save_ic("05-terminal", im, "vyom-terminal.png")
 
-    # 06. CHAMELEON STUDIO (Morphing faceted glass prism)
+    # 06. CHAMELEON STUDIO
     im, d = _icon_base()
-    d.polygon([(128, 56), (194, 178), (62, 178)], fill=(30, 41, 59, 255), outline=SLATE, width=6)
+    d.polygon([(128, 56), (194, 178), (62, 178)], fill=(30, 41, 59, 255), outline=LUNAR, width=6)
     d.polygon([(128, 56), (194, 178), (128, 142)], fill=AMBER, outline=GOLD, width=4)
     d.polygon([(128, 142), (194, 178), (62, 178)], fill=(217, 119, 6, 220), outline=GOLD, width=3)
-    save_icon("06-chameleon-studio", im, "vyom-chameleon.png")
+    save_ic("06-chameleon-studio", im, "vyom-chameleon.png")
 
-    # 07. LIFE MODES (Concentric orbital rings + luminous nodes)
+    # 07. LIFE MODES
     im, d = _icon_base()
-    for r, col, w in ((66, SLATE, 4), (44, AMBER, 5), (20, GOLD, 4)):
+    for r, col, w in ((66, LUNAR, 4), (44, AMBER, 5), (20, GOLD, 4)):
         d.ellipse((128 - r, 128 - r, 128 + r, 128 + r), outline=col, width=w)
     d.ellipse((118, 118, 138, 138), fill=GOLD)
     for ang, r in ((30, 66), (155, 44), (285, 66)):
         nx, ny = 128 + r * math.cos(math.radians(ang)), 128 + r * math.sin(math.radians(ang))
         d.ellipse((nx - 8, ny - 8, nx + 8, ny + 8), fill=AMBER, outline=GOLD, width=2)
-    save_icon("07-life-modes", im, "vyom-app-canopy.png")
+    save_ic("07-life-modes", im, "vyom-app-canopy.png")
 
-    # 08. BROWSER (Celestial compass rose)
+    # 08. BROWSER
     im, d = _icon_base()
     d.ellipse((62, 62, 194, 194), outline=SLATE, width=6)
     d.polygon([(128, 54), (144, 128), (128, 202), (112, 128)], fill=SLATE)
     d.polygon([(54, 128), (128, 112), (202, 128), (128, 144)], fill=SLATE)
     d.polygon([(176, 80), (140, 140), (80, 176), (116, 116)], fill=AMBER, outline=GOLD, width=3)
     d.ellipse((118, 118, 138, 138), fill=DARK, outline=GOLD, width=3)
-    save_icon("08-browser", im, "vyom-browser.png")
+    save_ic("08-browser", im, "vyom-browser.png")
 
-    # 09. MEDIA FORGE (Acoustic waveform bars)
+    # 09. NADA BRAHMA / MEDIA FORGE
     im, d = _icon_base()
-    heights = (26, 56, 88, 126, 72, 142, 92, 54, 30)
-    for i, hh in enumerate(heights):
+    for i, hh in enumerate((26, 56, 88, 126, 72, 142, 92, 54, 30)):
         x = 64 + i * 16
         d.rounded_rectangle((x - 4, 128 - hh // 2, x + 4, 128 + hh // 2), radius=4, fill=GOLD if hh > 85 else AMBER)
-    save_icon("09-media-forge", im, "vyom-media-forge.png")
+    save_ic("09-media-forge", im, "vyom-media-forge.png")
 
-    # 10. TELEMETRY (Pulse horizon ECG trace)
+    # 10. TELEMETRY
     im, d = _icon_base()
     for gx in range(56, 201, 36):
         d.line([(gx, 60), (gx, 196)], fill=(38, 49, 68, 150), width=2)
     for gy in range(60, 201, 34):
         d.line([(56, gy), (200, gy)], fill=(38, 49, 68, 150), width=2)
-    pts = [(54, 138), (88, 138), (104, 114), (118, 162), (134, 72), (150, 156), (166, 126), (202, 126)]
-    d.line(pts, fill=GOLD, width=9, joint="curve")
-    save_icon("10-telemetry", im, "vyom-telemetry.png")
+    d.line([(54, 138), (88, 138), (104, 114), (118, 162), (134, 72), (150, 156), (166, 126), (202, 126)], fill=GOLD, width=9, joint="curve")
+    save_ic("10-telemetry", im, "vyom-telemetry.png")
 
-    # 11. ATOMIC UPDATE (Double-ring refresh emblem)
+    # 11. ATOMIC UPDATE
     im, d = _icon_base()
     d.arc((64, 64, 192, 192), 20, 165, fill=GOLD, width=14)
     d.arc((64, 64, 192, 192), 200, 345, fill=AMBER, width=14)
     d.polygon([(190, 96), (164, 72), (202, 64)], fill=GOLD)
     d.polygon([(66, 160), (92, 184), (54, 192)], fill=AMBER)
-    save_icon("11-atomic-update", im, "vyom-updater.png")
+    save_ic("11-atomic-update", im, "vyom-updater.png")
 
-    # 12. QUANTUM VAULT (Encrypted crystal padlock)
+    # 12. QUANTUM VAULT
     im, d = _icon_base()
     d.arc((88, 56, 168, 136), 180, 360, fill=SLATE, width=14)
     d.line([(88, 96), (88, 122)], fill=SLATE, width=14)
@@ -743,25 +882,69 @@ def generate_12_eternity_icons(full_rgba=None):
     d.rounded_rectangle((70, 114, 186, 198), radius=22, fill=(36, 26, 14, 255), outline=GOLD, width=7)
     d.ellipse((116, 136, 140, 160), fill=AMBER)
     d.polygon([(122, 154), (134, 154), (138, 180), (118, 180)], fill=GOLD)
-    save_icon("12-quantum-vault", im, "vyom-vault.png")
+    save_ic("12-quantum-vault", im, "vyom-vault.png")
 
-    # Bonus Trash icon matching machined titanium style
+    # 13. TRASH
     im, d = _icon_base()
     d.rounded_rectangle((78, 84, 178, 100), radius=6, fill=SLATE)
     d.rounded_rectangle((108, 66, 148, 84), radius=6, fill=AMBER)
     d.polygon([(86, 106), (170, 106), (160, 192), (96, 192)], fill=(51, 65, 85, 255), outline=SLATE, width=4)
-    for lx in (110, 128, 146):
-        d.line([(lx, 120), (lx, 178)], fill=DARK, width=6)
-    save_icon("13-trash", im, "vyom-trash.png")
+    save_ic("13-trash", im, "vyom-trash.png")
+
+    # 14. QUICK CONTROL CENTER (Dual toggle pills)
+    im, d = _icon_base((186, 230, 253))
+    d.rounded_rectangle((62, 74, 194, 118), radius=22, fill=(34, 46, 66, 255), outline=LUNAR, width=5)
+    d.ellipse((150, 82, 184, 110), fill=LUNAR)
+    d.rounded_rectangle((62, 138, 194, 182), radius=22, fill=(46, 34, 16, 255), outline=GOLD, width=5)
+    d.ellipse((72, 146, 106, 174), fill=AMBER)
+    save_ic("14-quick-control", im)
+
+    # 15. DROP SHELF & SMART CLIPBOARD
+    im, d = _icon_base()
+    d.rounded_rectangle((72, 66, 184, 198), radius=16, fill=(24, 32, 46, 255), outline=SLATE, width=6)
+    d.rounded_rectangle((102, 52, 154, 78), radius=10, fill=AMBER, outline=GOLD, width=3)
+    for yy in (104, 132, 160):
+        d.line([(96, yy), (160, yy)], fill=GOLD if yy == 104 else SLATE, width=8)
+    save_ic("15-clipboard", im)
+
+    # 16. PHONE BRIDGE
+    im, d = _icon_base((186, 230, 253))
+    d.rounded_rectangle((84, 54, 172, 202), radius=18, fill=(20, 28, 42, 255), outline=LUNAR, width=6)
+    d.line([(114, 186), (142, 186)], fill=GOLD, width=6)
+    d.arc((98, 92, 158, 152), 210, 330, fill=AMBER, width=7)
+    d.ellipse((120, 128, 136, 144), fill=GOLD)
+    save_ic("16-phone-bridge", im)
+
+    # 17. FOCUS SANCTUARY (Hourglass / Damaru timer)
+    im, d = _icon_base()
+    d.line([(76, 62), (180, 62)], fill=GOLD, width=9)
+    d.line([(76, 194), (180, 194)], fill=GOLD, width=9)
+    d.polygon([(86, 66), (170, 66), (128, 128)], fill=(42, 32, 18, 255), outline=AMBER, width=5)
+    d.polygon([(86, 190), (170, 190), (128, 128)], fill=AMBER, outline=GOLD, width=5)
+    save_ic("17-focus-sanctuary", im)
+
+    # 18. SNAP & ANNOTATE (Crop viewfinder + amber spark)
+    im, d = _icon_base()
+    for (x0, y0, x1, y1) in ((62, 62, 100, 62), (62, 62, 62, 100), (194, 62, 156, 62), (194, 62, 194, 100),
+                              (62, 194, 100, 194), (62, 194, 62, 156), (194, 194, 156, 194), (194, 194, 194, 156)):
+        d.line([(x0, y0), (x1, y1)], fill=SLATE, width=9)
+    d.ellipse((100, 100, 156, 156), outline=GOLD, width=7)
+    d.ellipse((120, 120, 136, 136), fill=AMBER)
+    save_ic("18-snap-annotate", im)
+
+    # 19. SAMADHI POWER CURTAIN
+    im, d = _icon_base((249, 115, 22))
+    d.arc((70, 74, 186, 190), -55, 235, fill=GOLD, width=12)
+    d.line([(128, 56), (128, 124)], fill=AMBER, width=12)
+    save_ic("19-power-curtain", im)
 
 
-def build_living_atmosphere_wallpapers():
-    """Generates 5 time-of-day & weather atmospheric wallpapers (Dawn, Midday, Dusk, Midnight, Rain)."""
+def build_seven_shakti_skies():
+    """Generates ALL 7 Sapta-Shakti Living Atmosphere wallpapers (1920x1080)."""
     W, H = 1920, 1080
     if os.path.isfile(BASE_WP):
         base = Image.open(BASE_WP).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
     else:
-        # Procedural Himalayan twilight ridge fallback
         yy, xx = np.mgrid[0:H, 0:W]
         sky = np.zeros((H, W, 3), dtype=np.float32)
         t = yy / float(H)
@@ -769,63 +952,311 @@ def build_living_atmosphere_wallpapers():
         sky[:, :, 1] = 18 + 38 * t
         sky[:, :, 2] = 32 + 44 * t
         ridge = (H * 0.56) + 95 * np.sin(xx / 230.0) + 48 * np.cos(xx / 95.0)
-        mask = yy > ridge
-        sky[mask] = [14, 19, 28]
+        sky[yy > ridge] = [14, 19, 28]
         base = Image.fromarray(np.clip(sky, 0, 255).astype(np.uint8), "RGB")
 
-    def tint(im, r_mul, g_mul, b_mul, bright=1.0, sat=1.0):
+    def tint(im, r_m, g_m, b_m, br=1.0, sat=1.0):
         arr = np.array(im, dtype=np.float32)
-        arr[:, :, 0] *= r_mul
-        arr[:, :, 1] *= g_mul
-        arr[:, :, 2] *= b_mul
+        arr[:, :, 0] *= r_m; arr[:, :, 1] *= g_m; arr[:, :, 2] *= b_m
         out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
-        if bright != 1.0:
-            out = ImageEnhance.Brightness(out).enhance(bright)
+        if br != 1.0:
+            out = ImageEnhance.Brightness(out).enhance(br)
         if sat != 1.0:
             out = ImageEnhance.Color(out).enhance(sat)
         return out
 
-    # 1. Dawn (Warm golden-copper horizon)
-    dawn = tint(base, 1.12, 1.02, 0.88, bright=1.05, sat=1.10).convert("RGBA")
-    glow = _make_radial_flare(900, (255, 170, 90), 80.0, 2.2)
-    dawn.alpha_composite(glow, (W - 760, 120))
+    rng = np.random.default_rng(1008)
+
+    # 01. Brahmi Dawn
+    dawn = tint(base, 1.14, 1.02, 0.86, 1.06, 1.12).convert("RGBA")
+    dawn.alpha_composite(_make_radial_flare(900, (255, 175, 92), 88.0, 2.2), (W - 760, 120))
     dawn.convert("RGB").save(os.path.join(ATMO_DIR, "dawn.png"), "PNG", optimize=True)
 
-    # 2. Midday (Crisp clear alpine daylight)
-    midday = tint(base, 0.96, 1.02, 1.10, bright=1.12, sat=1.05)
-    midday.save(os.path.join(ATMO_DIR, "midday.png"), "PNG", optimize=True)
+    # 02. Maheshwari Zenith (Daylight)
+    zenith = tint(base, 0.94, 1.02, 1.12, 1.14, 1.05)
+    zenith.save(os.path.join(ATMO_DIR, "zenith.png"), "PNG", optimize=True)
+    zenith.save(os.path.join(ATMO_DIR, "midday.png"), "PNG", optimize=True)
 
-    # 3. Dusk (Deep violet-amber twilight)
-    dusk = tint(base, 1.08, 0.86, 1.04, bright=0.86, sat=1.15)
+    # 03. Kaumari Amber Dusk
+    dusk = tint(base, 1.16, 0.88, 0.78, 0.92, 1.18)
     dusk.save(os.path.join(ATMO_DIR, "dusk.png"), "PNG", optimize=True)
 
-    # 4. Midnight (Deep obsidian starry sky + delicate golden-white meteor streak)
-    mid = tint(base, 0.72, 0.76, 0.92, bright=0.64, sat=0.85).convert("RGBA")
-    md = ImageDraw.Draw(mid)
-    rng = np.random.default_rng(1008)
-    for _ in range(110):
-        sx, sy = int(rng.integers(20, W - 20)), int(rng.integers(15, int(H * 0.42)))
-        al = int(rng.integers(90, 230))
-        md.ellipse((sx, sy, sx + 2, sy + 2), fill=(245, 248, 255, al))
-    # Subtle rare meteor streak
-    for step in range(90):
-        frac = step / 90.0
-        mx = int(760 + frac * 310)
-        my = int(110 + frac * 120)
-        al = int(220 * (frac ** 1.8))
-        r = 1 if frac < 0.85 else 2
-        md.ellipse((mx - r, my - r, mx + r, my + r), fill=(255, 232, 175, al))
-    mid.convert("RGB").save(os.path.join(ATMO_DIR, "midnight.png"), "PNG", optimize=True)
+    # 04. Vaishnavi Twilight
+    twi = tint(base, 0.88, 0.80, 1.16, 0.78, 1.08).convert("RGBA")
+    td = ImageDraw.Draw(twi)
+    for _ in range(55):
+        sx, sy = int(rng.integers(20, W - 20)), int(rng.integers(15, int(H * 0.36)))
+        td.ellipse((sx, sy, sx + 2, sy + 2), fill=(225, 236, 255, int(rng.integers(80, 190))))
+    twi.convert("RGB").save(os.path.join(ATMO_DIR, "twilight.png"), "PNG", optimize=True)
 
-    # 5. Rain Mist (Moody slate blue + subtle diagonal rain streaks & soft mist)
-    rain = tint(base, 0.78, 0.88, 1.04, bright=0.76, sat=0.72).convert("RGBA")
+    # 05. Varahi Monsoon Glass
+    rain = tint(base, 0.76, 0.87, 1.05, 0.74, 0.70).convert("RGBA")
     rd = ImageDraw.Draw(rain)
-    for _ in range(210):
+    for _ in range(230):
         rx, ry = int(rng.integers(0, W)), int(rng.integers(0, H))
-        ln = int(rng.integers(28, 72))
-        al = int(rng.integers(22, 58))
-        rd.line([(rx, ry), (rx - ln // 3, ry + ln)], fill=(210, 228, 245, al), width=1)
+        ln = int(rng.integers(30, 74))
+        rd.line([(rx, ry), (rx - ln // 3, ry + ln)], fill=(210, 228, 245, int(rng.integers(22, 60))), width=1)
+    rain.convert("RGB").save(os.path.join(ATMO_DIR, "monsoon.png"), "PNG", optimize=True)
     rain.convert("RGB").save(os.path.join(ATMO_DIR, "rain.png"), "PNG", optimize=True)
+
+    # 06. Indrani Aurora Pulse
+    aur = tint(base, 0.72, 0.82, 0.98, 0.68, 0.95).convert("RGBA")
+    aur.alpha_composite(_make_radial_flare(720, (56, 189, 248), 95.0, 2.1), (420, -140))
+    aur.alpha_composite(_make_radial_flare(680, (245, 158, 11), 85.0, 2.2), (960, -120))
+    aur.convert("RGB").save(os.path.join(ATMO_DIR, "aurora.png"), "PNG", optimize=True)
+
+    # 07. Chamunda Void Meteor
+    void = tint(base, 0.68, 0.72, 0.88, 0.58, 0.80).convert("RGBA")
+    vd = ImageDraw.Draw(void)
+    for _ in range(125):
+        sx, sy = int(rng.integers(20, W - 20)), int(rng.integers(15, int(H * 0.42)))
+        vd.ellipse((sx, sy, sx + 2, sy + 2), fill=(245, 248, 255, int(rng.integers(95, 235))))
+    for step in range(95):
+        frac = step / 95.0
+        mx, my = int(760 + frac * 310), int(108 + frac * 122)
+        al = int(225 * (frac ** 1.8))
+        r = 1 if frac < 0.85 else 2
+        vd.ellipse((mx - r, my - r, mx + r, my + r), fill=(255, 232, 175, al))
+    void.convert("RGB").save(os.path.join(ATMO_DIR, "void.png"), "PNG", optimize=True)
+    void.convert("RGB").save(os.path.join(ATMO_DIR, "midnight.png"), "PNG", optimize=True)
+
+
+def _save_wav(path, samples, sr=48000):
+    arr = np.clip(samples, -1.0, 1.0)
+    pcm = (arr * 30000.0).astype(np.int16)
+    with wave.open(path, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm.tobytes())
+
+
+def generate_nada_brahma_sounds():
+    """Synthesizes 9 native 48 kHz bio-resonant WAV sounds inspired by the sacred songs of Shiva."""
+    sr = 48000
+    rng = np.random.default_rng(432)
+
+    def env_ad(n, a_sec, d_pow=1.8):
+        a = max(1, int(a_sec * sr))
+        e = np.ones(n, dtype=np.float32)
+        e[:a] = np.linspace(0.0, 1.0, a) ** 1.4
+        rem = n - a
+        if rem > 0:
+            e[a:] = (np.linspace(1.0, 0.0, rem)) ** d_pow
+        return e
+
+    # 1. Pranava Awakening (Startup / Login — 136.1 Hz Om + 204.15 Hz Rudra Veena fifth bloom, 2.2s)
+    t = np.linspace(0, 2.2, int(2.2 * sr), endpoint=False)
+    sig = (
+        0.48 * np.sin(2 * math.pi * 136.1 * t)
+        + 0.30 * np.sin(2 * math.pi * 204.15 * t)
+        + 0.16 * np.sin(2 * math.pi * 272.2 * t)
+        + 0.08 * np.sin(2 * math.pi * 408.3 * t)
+    ) * env_ad(len(t), 0.38, 1.9)
+    _save_wav(os.path.join(SOUNDS_DIR, "pranava_awakening.wav"), sig)
+    _save_wav(os.path.join(SOUNDS_DIR, "stereo", "desktop-login.wav"), sig)
+
+    # 2. Shakti Bloom (Desktop Ready — Maheshwara vowel triad, 1.1s)
+    t = np.linspace(0, 1.1, int(1.1 * sr), endpoint=False)
+    s1 = np.sin(2 * math.pi * 272.2 * t) * env_ad(len(t), 0.04, 2.4)
+    s2 = np.roll(np.sin(2 * math.pi * 340.25 * t) * env_ad(len(t), 0.04, 2.4), int(0.14 * sr))
+    s2[:int(0.14 * sr)] = 0
+    s3 = np.roll(np.sin(2 * math.pi * 408.3 * t) * env_ad(len(t), 0.04, 2.0), int(0.28 * sr))
+    s3[:int(0.28 * sr)] = 0
+    _save_wav(os.path.join(SOUNDS_DIR, "shakti_bloom.wav"), 0.32 * s1 + 0.30 * s2 + 0.32 * s3)
+
+    # 3. Damaru Micro-Tap (UI Toggle & Mode Switch — 55ms crisp wooden double-impulse)
+    n = int(0.065 * sr)
+    t = np.linspace(0, 0.065, n, endpoint=False)
+    p1 = np.sin(2 * math.pi * (320 - 110 * t / 0.065) * t) * np.exp(-t * 95.0)
+    off = int(0.022 * sr)
+    p2 = np.zeros(n, dtype=np.float32)
+    t2 = np.linspace(0, (n - off) / sr, n - off, endpoint=False)
+    p2[off:] = np.sin(2 * math.pi * (410 - 90 * t2 / 0.045) * t2) * np.exp(-t2 * 110.0)
+    _save_wav(os.path.join(SOUNDS_DIR, "damaru_tap.wav"), 0.45 * p1 + 0.35 * p2)
+
+    # 4. Shankha Breath (Window Open / Subtle Air Swell — 160ms)
+    n = int(0.16 * sr)
+    t = np.linspace(0, 0.16, n, endpoint=False)
+    wn = rng.uniform(-1.0, 1.0, n).astype(np.float32)
+    smooth = np.convolve(wn, np.ones(18) / 18.0, mode="same")
+    air = (0.35 * smooth + 0.25 * np.sin(2 * math.pi * 272.2 * t)) * np.sin(math.pi * t / 0.16)
+    _save_wav(os.path.join(SOUNDS_DIR, "shankha_breath.wav"), air)
+
+    # 5. Ganga Jal Drop (Notification Notice — Raga Shivaranjani pentatonic droplet, 280ms)
+    n = int(0.28 * sr)
+    t = np.linspace(0, 0.28, n, endpoint=False)
+    f_drop = 544.4 + 210.0 * (1.0 - np.exp(-t * 28.0))
+    d1 = np.sin(2 * math.pi * np.cumsum(f_drop) / sr) * np.exp(-t * 16.0)
+    d2 = np.sin(2 * math.pi * 408.3 * t) * np.exp(-t * 12.0) * 0.32
+    _save_wav(os.path.join(SOUNDS_DIR, "ganga_drop.wav"), 0.55 * d1 + d2)
+    _save_wav(os.path.join(SOUNDS_DIR, "stereo", "message-new-instant.wav"), 0.55 * d1 + d2)
+
+    # 6. Spanda Lock / Device Connect (190ms)
+    n = int(0.19 * sr)
+    t = np.linspace(0, 0.19, n, endpoint=False)
+    sp = (np.sin(2 * math.pi * 272.2 * t) * np.exp(-t * 18) + np.sin(2 * math.pi * 408.3 * t) * np.exp(-np.maximum(0, t - 0.05) * 18) * (t >= 0.05)) * 0.42
+    _save_wav(os.path.join(SOUNDS_DIR, "spanda_lock.wav"), sp)
+    _save_wav(os.path.join(SOUNDS_DIR, "stereo", "device-added.wav"), sp)
+
+    # 7. Rudra Bronze Pulse (Kavach Security Alert — Temple Ghanta overtones, 1.6s)
+    t = np.linspace(0, 1.6, int(1.6 * sr), endpoint=False)
+    bell = (
+        0.46 * np.sin(2 * math.pi * 136.1 * t) * np.exp(-t * 1.9)
+        + 0.28 * np.sin(2 * math.pi * 274.5 * t) * np.exp(-t * 2.8)
+        + 0.18 * np.sin(2 * math.pi * 412.0 * t) * np.exp(-t * 4.0)
+        + 0.10 * np.sin(2 * math.pi * 685.0 * t) * np.exp(-t * 5.5)
+    ) * (1.0 - np.exp(-t * 160.0))
+    _save_wav(os.path.join(SOUNDS_DIR, "rudra_bronze.wav"), bell)
+    _save_wav(os.path.join(SOUNDS_DIR, "stereo", "dialog-warning.wav"), bell)
+
+    # 8. Bindu Seal (Quantum Vault Lock / Snapshot — 340ms inward harmonic)
+    t = np.linspace(0, 0.34, int(0.34 * sr), endpoint=False)
+    f_in = 680.0 - 272.0 * (t / 0.34)
+    seal = np.sin(2 * math.pi * np.cumsum(f_in) / sr) * env_ad(len(t), 0.02, 2.2) * 0.50
+    _save_wav(os.path.join(SOUNDS_DIR, "bindu_seal.wav"), seal)
+
+    # 9. Samadhi Dissolution (Logout / Shutdown — Descending Rudra Veena cadence, 2.4s)
+    t = np.linspace(0, 2.4, int(2.4 * sr), endpoint=False)
+    c1 = np.sin(2 * math.pi * 272.2 * t) * np.exp(-t * 2.2) * 0.34
+    c2 = np.sin(2 * math.pi * 204.15 * t) * np.exp(-np.maximum(0, t - 0.35) * 1.7) * (t >= 0.35) * 0.34
+    c3 = np.sin(2 * math.pi * 136.1 * t) * np.exp(-np.maximum(0, t - 0.70) * 1.25) * (t >= 0.70) * 0.44
+    dis = (c1 + c2 + c3) * (1.0 - np.exp(-t * 35.0))
+    _save_wav(os.path.join(SOUNDS_DIR, "samadhi_dissolution.wav"), dis)
+    _save_wav(os.path.join(SOUNDS_DIR, "stereo", "desktop-logout.wav"), dis)
+
+    # Freedesktop Sound Theme metadata
+    with open(os.path.join(SOUNDS_DIR, "index.theme"), "w", encoding="utf-8") as f:
+        f.write("[Sound Theme]\nName=Vyom Nada Brahma\nInherits=ocean,freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
+
+
+def _write_xcursor(out_path, frames):
+    """Pure-Python standard XCursor v1.0 binary compiler (zero external xcursorgen dependency!).
+    frames: list of (PIL RGBA Image, nominal_size, xhot, yhot, delay_ms)."""
+    IMAGE_TYPE = 0xFFFD0002
+    ntoc = len(frames)
+    offset = 16 + ntoc * 12
+    toc = bytearray()
+    chunks = bytearray()
+    for im, nominal, xhot, yhot, delay in frames:
+        im = im.convert("RGBA")
+        w, h = im.size
+        arr = np.array(im, dtype=np.uint16)
+        a = arr[:, :, 3:4]
+        # Premultiply RGB by alpha and pack as little-endian BGRA
+        r = (arr[:, :, 0:1] * a + 127) // 255
+        g = (arr[:, :, 1:2] * a + 127) // 255
+        b = (arr[:, :, 2:3] * a + 127) // 255
+        bgra = np.concatenate([b, g, r, a], axis=2).astype(np.uint8).tobytes()
+        toc += struct.pack("<III", IMAGE_TYPE, nominal, offset)
+        chunks += struct.pack("<IIIIIIIII", 36, IMAGE_TYPE, nominal, 1, w, h, xhot, yhot, delay)
+        chunks += bgra
+        offset += 36 + len(bgra)
+    header = struct.pack("<4sIII", b"Xcur", 16, 0x00010000, ntoc)
+    with open(out_path, "wb") as f:
+        f.write(header)
+        f.write(toc)
+        f.write(chunks)
+
+
+def _render_cursor_pointer(sz):
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = sz / 32.0
+    poly = [(2*s, 2*s), (2*s, 26*s), (9.5*s, 20.5*s), (14.5*s, 29.5*s), (18*s, 27.5*s), (13*s, 18.8*s), (22*s, 18.5*s)]
+    d.polygon(poly, fill=(13, 18, 28, 250), outline=(203, 213, 225, 255))
+    # Subtle warm solar-gold hotspot tip glint
+    d.ellipse((1*s, 1*s, 6*s, 6*s), fill=(251, 191, 36, 255))
+    return im, int(2 * s), int(2 * s)
+
+
+def _render_cursor_hand(sz):
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = sz / 32.0
+    fx0, fy0, fx1, fy1 = int(round(10.5 * s)), int(round(3 * s)), int(round(16.5 * s)), int(round(19 * s))
+    px0, py0, px1, py1 = int(round(7.5 * s)), int(round(13 * s)), int(round(24.5 * s)), int(round(27.5 * s))
+    d.rounded_rectangle((fx0, fy0, fx1, fy1), radius=max(1, (fx1 - fx0) // 3), fill=(15, 20, 32, 250), outline=(203, 213, 225, 255))
+    d.rounded_rectangle((px0, py0, px1, py1), radius=max(2, int(round(3.5 * s))), fill=(15, 20, 32, 250), outline=(203, 213, 225, 255))
+    d.ellipse((int(round(11.5 * s)), int(round(2.5 * s)), int(round(15.5 * s)), int(round(6.5 * s))), fill=(251, 191, 36, 255))
+    return im, int(round(13.5 * s)), int(round(3 * s))
+
+
+def _render_cursor_text(sz):
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = sz / 32.0
+    w = max(2, int(2 * s))
+    d.line([(16*s, 4*s), (16*s, 28*s)], fill=(203, 213, 225, 255), width=w)
+    d.line([(11*s, 4*s), (21*s, 4*s)], fill=(251, 191, 36, 255), width=w)
+    d.line([(11*s, 28*s), (21*s, 28*s)], fill=(251, 191, 36, 255), width=w)
+    return im, int(16 * s), int(16 * s)
+
+
+def _render_cursor_cross(sz):
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = sz / 32.0
+    w = max(2, int(2 * s))
+    d.ellipse((8*s, 8*s, 24*s, 24*s), outline=(203, 213, 225, 235), width=w)
+    d.line([(16*s, 3*s), (16*s, 12*s)], fill=(203, 213, 225, 255), width=w)
+    d.line([(16*s, 20*s), (16*s, 29*s)], fill=(203, 213, 225, 255), width=w)
+    d.line([(3*s, 16*s), (12*s, 16*s)], fill=(203, 213, 225, 255), width=w)
+    d.line([(20*s, 16*s), (29*s, 16*s)], fill=(203, 213, 225, 255), width=w)
+    d.ellipse((14.5*s, 14.5*s, 17.5*s, 17.5*s), fill=(251, 191, 36, 255))
+    return im, int(16 * s), int(16 * s)
+
+
+def _render_cursor_busy(sz, frame_idx, total=12):
+    im = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = sz / 32.0
+    w = max(2, int(2.5 * s))
+    ang = int((frame_idx / float(total)) * 360)
+    d.arc((4*s, 4*s, 28*s, 28*s), ang, ang + 140, fill=(245, 158, 11, 255), width=w)
+    d.arc((8*s, 8*s, 24*s, 24*s), -ang, -ang + 130, fill=(186, 230, 253, 245), width=max(1, int(2 * s)))
+    d.ellipse((14*s, 14*s, 18*s, 18*s), fill=(253, 224, 130, 255))
+    return im, int(16 * s), int(16 * s)
+
+
+def generate_obsidian_cursor_theme():
+    """Compiles real multi-DPI XCursor theme (24px, 32px, 48px) with animated orbital busy spinner."""
+    cdir = os.path.join(CURSOR_ROOT, "cursors")
+    sizes = (24, 32, 48)
+
+    # Static cursors
+    for name, fn, aliases in (
+        ("default", _render_cursor_pointer, ("left_ptr", "arrow", "top_left_arrow")),
+        ("pointer", _render_cursor_hand, ("hand", "hand1", "hand2", "pointing_hand", "grab", "grabbing", "fleur", "move")),
+        ("text", _render_cursor_text, ("xterm", "ibeam")),
+        ("crosshair", _render_cursor_cross, ("cross", "tcross", "plus", "cell")),
+    ):
+        frames = []
+        for sz in sizes:
+            im, xh, yh = fn(sz)
+            frames.append((im, sz, xh, yh, 0))
+        _write_xcursor(os.path.join(cdir, name), frames)
+        for al in aliases:
+            lp = os.path.join(cdir, al)
+            if os.path.lexists(lp):
+                os.unlink(lp)
+            os.symlink(name, lp)
+
+    # Animated Orbital Busy Spinner (12 smooth frames at 70ms per size)
+    wait_frames = []
+    for sz in sizes:
+        for fi in range(12):
+            im, xh, yh = _render_cursor_busy(sz, fi, 12)
+            wait_frames.append((im, sz, xh, yh, 70))
+    _write_xcursor(os.path.join(cdir, "wait"), wait_frames)
+    for al in ("watch", "progress", "left_ptr_watch", "half-busy"):
+        lp = os.path.join(cdir, al)
+        if os.path.lexists(lp):
+            os.unlink(lp)
+        os.symlink("wait", lp)
+
+    with open(os.path.join(CURSOR_ROOT, "index.theme"), "w", encoding="utf-8") as f:
+        f.write("[Icon Theme]\nName=Vyom-Obsidian-Cursor\nComment=Vyom OS Sculpted Obsidian, Lunar Silver & Solar Amber Cursor Suite\nInherits=breeze_cursors\n")
 
 
 emb_src = next((p for p in EMBLEM_CANDIDATES if os.path.isfile(p)), None)
@@ -835,23 +1266,28 @@ full_img = None
 if emb_src:
     full_img, start_img = process_square_emblem(emb_src)
     save_emblem_targets(full_img, start_img)
-    print(f"[Vyom Assets] Processed square emblem: {emb_src}")
+    print(f"[Vyom Assets] Processed emblem: {emb_src}")
+else:
+    save_emblem_targets(None, None)
 
 build_plymouth_vfx_layers(full_img, hero_src)
-generate_12_eternity_icons(full_img)
-build_living_atmosphere_wallpapers()
-print("[Vyom v3.0.0] Generated 12 Eternity icons, 5 Living Atmosphere wallpapers, and 3-Mode Plymouth VFX.")
+generate_all_icons()
+build_seven_shakti_skies()
+generate_nada_brahma_sounds()
+generate_obsidian_cursor_theme()
+print("[Vyom v3.2.0] Built Jyotirlinga VFX, 19 Icons, 7 Shakti Skies, 9 48kHz Sounds & Obsidian XCursor Theme.")
 
 EOF_MOD_PROCESS_ASSETS_PY
 
 cat <<'EOF_MOD_VYOM_COMMON_PY' > /usr/lib/vyom/vyom_common.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 Eternity Edition — Shared Core Library, Material QSS, Telemetry & Helpers."""
+"""Vyom OS v3.2.0 — Shared Core Library, Quiet-Luxury Ardhanarishvara QSS, Sound Engine & 2-Soul State."""
 import configparser
 import getpass
 import json
 import os
 import shlex
+import shutil
 import socket
 import subprocess
 import urllib.parse
@@ -873,12 +1309,13 @@ try:
 except Exception:
     psutil = None
 
-VYOM_VERSION = "3.0.0"
-VYOM_CODENAME = "Eternity Edition"
+VYOM_VERSION = "3.2.0"
+VYOM_CODENAME = "Eternity Living Presence"
 LOGO_PATH = "/usr/share/vyom/assets/vyom-logo.png"
 START_LOGO_PATH = "/usr/share/vyom/assets/vyom-logo-start.png"
 ICONS_DIR = "/usr/share/vyom/icons"
 ATMO_DIR = "/usr/share/vyom/atmosphere"
+SOUNDS_DIR = "/usr/share/sounds/vyom"
 WALLPAPER_PATH = "/usr/share/wallpapers/VyomHimalaya/contents/images/1920x1080.png"
 SOCK_PATH = f"/tmp/vyom-shell-{os.getuid()}.sock"
 
@@ -888,6 +1325,7 @@ SETTINGS_FILE = STATE_DIR / "ui_settings.json"
 ATMO_STATE_FILE = STATE_DIR / "atmosphere.json"
 TAGS_FILE = STATE_DIR / "data_nexus_tags.json"
 TRUST_FILE = STATE_DIR / "kavach_trusted.json"
+CLIP_FILE = STATE_DIR / "clipboard_shelf.json"
 MARG_FILE = Path.home() / ".config" / "vyom-marg-mode"
 QUARANTINE_DIR = Path.home() / ".local" / "share" / "vyom" / "quarantine"
 VAULT_DIR = Path.home() / ".local" / "share" / "vyom" / "vault"
@@ -896,18 +1334,20 @@ for _d in (QUARANTINE_DIR, VAULT_DIR, SNAPSHOT_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_UI_SETTINGS = {
+    "soul_mode": "universal",    # "universal" (clean global default) | "shiv-shakti" (creator's signature)
     "layout": "horizon",         # horizon | windows | macos | zen
     "life_mode": "focus",        # focus | engineering | gaming | study | zen
-    "atmosphere_mode": "auto",   # auto | dawn | midday | dusk | midnight | rain
+    "atmosphere_mode": "auto",   # auto | dawn | zenith | dusk | twilight | monsoon | aurora | void
     "weather_sync": True,
     "kavach_watch": True,
+    "sound_level": "full",       # full | quiet | silent
+    "night_warmth": False,
     "marg_mode": "tapas",
     "icon_theme": "Papirus-Dark",
     "accent": "#F59E0B",
-    "glass_opacity": 82,
+    "glass_opacity": 84,
     "corner_radius": 14,
     "anim_speed": 0.25,
-    "night_warmth": 4500,
     "welcome_done": False,
 }
 
@@ -937,10 +1377,12 @@ SVG_ICONS = {
     "clock": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
     "trash": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
     "open": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
-    "pulse": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
-    "music": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
     "display": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
     "sparkles": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/></svg>',
+    "sound": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
+    "moon": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+    "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    "camera": '<svg viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
 }
 
 
@@ -956,6 +1398,16 @@ def svg_icon(name: str, color: str = "#F59E0B", size: int = 20) -> QIcon:
     return QIcon(px)
 
 
+# Quiet-Luxury Ardhanarishvara Obsidian Shell Style (Zero Harsh Neon Borders!)
+SHELL_FRAME_QSS = (
+    "background: #0B0F17; "
+    "border-top: 1px solid rgba(251, 191, 36, 0.42); "
+    "border-left: 1px solid rgba(251, 191, 36, 0.22); "
+    "border-right: 1px solid rgba(186, 230, 253, 0.22); "
+    "border-bottom: 1px solid rgba(186, 230, 253, 0.34); "
+    "border-radius: 18px;"
+)
+
 OBSIDIAN_QSS = """
 QWidget {
     color: #F8FAFC;
@@ -964,39 +1416,39 @@ QWidget {
 }
 QScrollArea { background: transparent; border: none; }
 QScrollBar:vertical { background: #0D121B; width: 7px; border-radius: 3px; }
-QScrollBar::handle:vertical { background: rgba(245, 158, 11, 0.48); min-height: 28px; border-radius: 3px; }
+QScrollBar::handle:vertical { background: rgba(245, 158, 11, 0.40); min-height: 28px; border-radius: 3px; }
 QScrollBar::handle:vertical:hover { background: #F59E0B; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { height: 0px; width: 0px; }
 QLineEdit {
     background: #101622;
-    border: 1.5px solid rgba(245, 158, 11, 0.42);
-    border-radius: 16px;
+    border: 1px solid rgba(186, 230, 253, 0.24);
+    border-radius: 15px;
     padding: 7px 14px;
     color: #F8FAFC;
     selection-background-color: #F59E0B;
     selection-color: #0B0E14;
 }
-QLineEdit:focus { border: 1.5px solid #FBBF24; background: #141C2B; }
+QLineEdit:focus { border: 1px solid rgba(251, 191, 36, 0.72); background: #141C2B; }
 QPushButton {
     background: #141B29;
-    border: 1px solid #263145;
+    border: 1px solid rgba(148, 163, 184, 0.22);
     border-radius: 10px;
     padding: 7px 12px;
     color: #E2E8F0;
 }
-QPushButton:hover { background: #251F14; border: 1px solid #F59E0B; color: #FFFFFF; }
-QPushButton:pressed { background: #3B2B12; }
+QPushButton:hover { background: #1F1B14; border: 1px solid rgba(245, 158, 11, 0.65); color: #FFFFFF; }
+QPushButton:pressed { background: #302512; }
 QPushButton[accent="true"] {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #F59E0B, stop:1 #D97706);
-    border: 1px solid #FCD34D;
+    border: 1px solid rgba(254, 240, 138, 0.65);
     color: #0B0E14;
     font-weight: 700;
 }
 QPushButton[accent="true"]:hover { background: #FBBF24; }
 QPushButton[danger="true"] {
-    background: #2A1418;
-    border: 1px solid #EF4444;
+    background: #241317;
+    border: 1px solid rgba(239, 68, 68, 0.65);
     color: #FCA5A5;
     font-weight: 600;
 }
@@ -1006,27 +1458,103 @@ QPushButton[pill="true"] {
     padding: 5px 13px;
     font-weight: 600;
     background: #141B29;
-    border: 1px solid #273247;
+    border: 1px solid rgba(148, 163, 184, 0.20);
     color: #CBD5E1;
 }
 QPushButton[pill="true"][active="true"] {
-    background: rgba(245, 158, 11, 0.22);
-    border: 1.5px solid #F59E0B;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.78);
     color: #FCD34D;
 }
-QSlider::groove:horizontal { height: 5px; background: #253045; border-radius: 3px; }
+QSlider::groove:horizontal { height: 5px; background: #222C3F; border-radius: 3px; }
 QSlider::sub-page:horizontal { background: #F59E0B; border-radius: 3px; }
-QSlider::handle:horizontal { background: #FBBF24; border: 2px solid #0B0E14; width: 15px; height: 15px; margin: -5px 0; border-radius: 8px; }
-QComboBox { background: #131A26; border: 1px solid #29354B; border-radius: 10px; padding: 5px 10px; color: #F8FAFC; }
-QComboBox QAbstractItemView { background: #121824; border: 1px solid #F59E0B; selection-background-color: #F59E0B; selection-color: #0B0E14; }
-QPlainTextEdit { background: #090C12; border: 1px solid #242F44; border-radius: 10px; color: #CBD5E1; font-family: monospace; font-size: 11px; padding: 8px; }
+QSlider::handle:horizontal { background: #FBBF24; border: 2px solid #0B0E14; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }
+QComboBox { background: #131A26; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 10px; padding: 5px 10px; color: #F8FAFC; }
+QComboBox QAbstractItemView { background: #121824; border: 1px solid rgba(245, 158, 11, 0.55); selection-background-color: #F59E0B; selection-color: #0B0E14; }
+QPlainTextEdit { background: #090C12; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 10px; color: #CBD5E1; font-family: monospace; font-size: 11px; padding: 8px; }
 QTreeWidget { background: transparent; border: none; outline: none; color: #E2E8F0; }
 QTreeWidget::item { padding: 7px 6px; border-radius: 8px; }
-QTreeWidget::item:hover { background: #1C2333; }
-QTreeWidget::item:selected { background: #2D2212; color: #FCD34D; }
-QHeaderView::section { background: #121824; color: #94A3B8; border: none; border-bottom: 1px solid #263145; padding: 6px 8px; font-weight: 700; font-size: 11px; }
+QTreeWidget::item:hover { background: #1A2232; }
+QTreeWidget::item:selected { background: #292014; color: #FCD34D; }
+QHeaderView::section { background: #121824; color: #94A3B8; border: none; border-bottom: 1px solid #222C3F; padding: 6px 8px; font-weight: 700; font-size: 11px; }
 QCheckBox { spacing: 8px; color: #E2E8F0; }
 """
+
+
+def set_app_identity(app, desktop_name: str, icon_path: str = None):
+    """Eliminates generic orange Wayland 'W' icons on the dock for every Vyom Qt6 app."""
+    try:
+        app.setDesktopFileName(desktop_name)
+        app.setApplicationName(desktop_name)
+        if icon_path and os.path.isfile(icon_path):
+            app.setWindowIcon(QIcon(icon_path))
+    except Exception:
+        pass
+
+
+def load_ui_settings() -> dict:
+    data = dict(DEFAULT_UI_SETTINGS)
+    try:
+        if SETTINGS_FILE.exists():
+            data.update(json.loads(SETTINGS_FILE.read_text()))
+    except Exception:
+        pass
+    try:
+        if MARG_FILE.exists():
+            m = MARG_FILE.read_text().strip().lower()
+            if m in ("kailash", "tapas", "dhyan"):
+                data["marg_mode"] = m
+    except Exception:
+        pass
+    return data
+
+
+def save_ui_settings(data: dict):
+    try:
+        SETTINGS_FILE.write_text(json.dumps(data, indent=2))
+        if "marg_mode" in data:
+            MARG_FILE.write_text(data["marg_mode"])
+    except Exception:
+        pass
+
+
+def is_shiv_soul() -> bool:
+    return load_ui_settings().get("soul_mode", "universal") == "shiv-shakti"
+
+
+SOUND_MAP = {
+    "startup": "pranava_awakening.wav",
+    "ready": "shakti_bloom.wav",
+    "tap": "damaru_tap.wav",
+    "window": "shankha_breath.wav",
+    "notify": "ganga_drop.wav",
+    "connect": "spanda_lock.wav",
+    "alert": "rudra_bronze.wav",
+    "seal": "bindu_seal.wav",
+    "shutdown": "samadhi_dissolution.wav",
+}
+
+
+def play_vyom_sound(event: str, block: bool = False):
+    """Plays a 48 kHz Nada Brahma sound respecting user's Acoustic Intensity (full | quiet | silent)."""
+    level = load_ui_settings().get("sound_level", "full")
+    if level == "silent":
+        return
+    if level == "quiet" and event not in ("startup", "alert", "shutdown", "seal"):
+        return
+    wav = os.path.join(SOUNDS_DIR, SOUND_MAP.get(event, "damaru_tap.wav"))
+    if not os.path.isfile(wav):
+        return
+    player = shutil.which("pw-play") or shutil.which("paplay") or shutil.which("aplay")
+    if not player:
+        return
+    try:
+        if block:
+            subprocess.run([player, wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3.5)
+        else:
+            subprocess.Popen([player, wav], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
 
 
 class ObsidianTitleBar(QFrame):
@@ -1034,8 +1562,8 @@ class ObsidianTitleBar(QFrame):
         super().__init__(parent_win)
         self.parent_win = parent_win
         self._drag_pos = None
-        self.setFixedHeight(52)
-        self.setStyleSheet("QFrame { background: transparent; border: none; border-bottom: 1px solid #232D40; }")
+        self.setFixedHeight(50)
+        self.setStyleSheet("QFrame { background: transparent; border: none; border-bottom: 1px solid rgba(148,163,184,0.16); }")
 
         lay = QHBoxLayout(self)
         lay.setContentsMargins(15, 5, 10, 5)
@@ -1045,11 +1573,11 @@ class ObsidianTitleBar(QFrame):
         logo.setStyleSheet("border: none; background: transparent;")
         ip = icon_path if (icon_path and os.path.isfile(icon_path)) else LOGO_PATH
         if os.path.isfile(ip):
-            logo.setPixmap(QPixmap(ip).scaled(32, 32, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            logo.setPixmap(QPixmap(ip).scaled(30, 30, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         lay.addWidget(logo)
 
         t_lbl = QLabel(title)
-        t_lbl.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 15px; letter-spacing: 0.8px; border: none;")
+        t_lbl.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 14.5px; letter-spacing: 0.7px; border: none;")
         lay.addWidget(t_lbl)
 
         if subtitle:
@@ -1101,32 +1629,6 @@ def send_daemon_command(cmd: str) -> bool:
         return False
 
 
-def load_ui_settings() -> dict:
-    data = dict(DEFAULT_UI_SETTINGS)
-    try:
-        if SETTINGS_FILE.exists():
-            data.update(json.loads(SETTINGS_FILE.read_text()))
-    except Exception:
-        pass
-    try:
-        if MARG_FILE.exists():
-            m = MARG_FILE.read_text().strip().lower()
-            if m in ("kailash", "tapas", "dhyan"):
-                data["marg_mode"] = m
-    except Exception:
-        pass
-    return data
-
-
-def save_ui_settings(data: dict):
-    try:
-        SETTINGS_FILE.write_text(json.dumps(data, indent=2))
-        if "marg_mode" in data:
-            MARG_FILE.write_text(data["marg_mode"])
-    except Exception:
-        pass
-
-
 def get_username() -> str:
     try:
         return getpass.getuser().capitalize()
@@ -1176,18 +1678,20 @@ def get_telemetry() -> dict:
                     break
     except Exception:
         pass
+    s = load_ui_settings()
     return {
         "cpu": cpu, "ram": ram, "temp": temp,
         "disk_used_gb": disk_used_gb, "disk_total_gb": disk_total_gb, "disk_pct": disk_pct,
         "cpu_model": cpu_model, "ram_total_gb": ram_total_gb,
-        "marg_mode": load_ui_settings().get("marg_mode", "tapas").upper(),
-        "life_mode": load_ui_settings().get("life_mode", "focus").upper(),
+        "marg_mode": s.get("marg_mode", "tapas").upper(),
+        "life_mode": s.get("life_mode", "focus").upper(),
+        "soul_mode": s.get("soul_mode", "universal"),
     }
 
 
 def _map_vyom_category(cats: str, name: str) -> str:
     cl = (cats + " " + name).lower()
-    if any(k in cl for k in ("audio", "video", "music", "photo", "player", "media")):
+    if any(k in cl for k in ("audio", "video", "music", "photo", "player", "media", "nada")):
         return "Media"
     if any(k in cl for k in ("development", "graphics", "office", "ide", "code", "blender", "gimp", "krita", "writer")):
         return "Creation"
@@ -1292,9 +1796,7 @@ EOF_MOD_VYOM_COMMON_PY
 
 cat <<'EOF_MOD_VYOM_ATMOSPHERE_PY' > /usr/lib/vyom/vyom_atmosphere.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 — Pillar 1: Living Atmosphere Engine.
-Dynamically shifts desktop atmosphere across Dawn / Midday / Dusk / Midnight / Rain Mist
-using local astronomical time + optional lightweight live weather (with offline fallback)."""
+"""Vyom OS v3.2.0 — Sapta-Shakti Living Atmosphere Engine (7 Cosmic Skies + Live Weather)."""
 import datetime
 import json
 import os
@@ -1306,11 +1808,13 @@ import urllib.request
 sys.path.insert(0, "/usr/lib/vyom")
 from vyom_common import ATMO_DIR, ATMO_STATE_FILE, WALLPAPER_PATH, load_ui_settings, save_ui_settings
 
+VALID_SKIES = ("dawn", "zenith", "dusk", "twilight", "monsoon", "aurora", "void")
+LEGACY_MAP = {"midday": "zenith", "rain": "monsoon", "midnight": "void"}
+
 
 def fetch_weather_summary() -> tuple:
-    """Returns (condition_text, temp_text, is_rainy) with fast 3s timeout & offline fallback."""
     try:
-        req = urllib.request.Request("https://wttr.in/?format=%C|%t", headers={"User-Agent": "VyomOS/3.0"})
+        req = urllib.request.Request("https://wttr.in/?format=%C|%t", headers={"User-Agent": "VyomOS/3.2"})
         with urllib.request.urlopen(req, timeout=3) as resp:
             raw = resp.read().decode("utf-8", errors="ignore").strip()
         if "|" in raw:
@@ -1324,22 +1828,26 @@ def fetch_weather_summary() -> tuple:
 
 
 def pick_atmosphere(mode: str, weather_sync: bool) -> dict:
-    hour = datetime.datetime.now().hour
-    cond, temp, is_rain = fetch_weather_summary() if weather_sync else ("Local Solar Cycle", "—", False)
+    mode = LEGACY_MAP.get(mode, mode)
+    now = datetime.datetime.now()
+    hm = now.hour + now.minute / 60.0
+    cond, temp, is_rain = fetch_weather_summary() if weather_sync else ("Local Solar Arc", "—", False)
 
-    if mode != "auto" and mode in ("dawn", "midday", "dusk", "midnight", "rain"):
+    if mode != "auto" and mode in VALID_SKIES:
         chosen = mode
     else:
         if is_rain:
-            chosen = "rain"
-        elif 5 <= hour < 10:
+            chosen = "monsoon"
+        elif 5.0 <= hm < 8.5:
             chosen = "dawn"
-        elif 10 <= hour < 17:
-            chosen = "midday"
-        elif 17 <= hour < 21:
+        elif 8.5 <= hm < 16.0:
+            chosen = "zenith"
+        elif 16.0 <= hm < 19.0:
             chosen = "dusk"
+        elif 19.0 <= hm < 21.5:
+            chosen = "twilight"
         else:
-            chosen = "midnight"
+            chosen = "void"
 
     wp = os.path.join(ATMO_DIR, f"{chosen}.png")
     if not os.path.isfile(wp):
@@ -1351,14 +1859,14 @@ def pick_atmosphere(mode: str, weather_sync: bool) -> dict:
         "wallpaper": wp,
         "weather_condition": cond,
         "temperature": temp,
-        "updated_at": datetime.datetime.now().strftime("%H:%M"),
+        "updated_at": now.strftime("%H:%M"),
     }
 
 
 def apply_atmosphere(mode_override: str = None) -> dict:
     s = load_ui_settings()
     if mode_override:
-        s["atmosphere_mode"] = mode_override
+        s["atmosphere_mode"] = LEGACY_MAP.get(mode_override, mode_override)
         save_ui_settings(s)
     state = pick_atmosphere(s.get("atmosphere_mode", "auto"), bool(s.get("weather_sync", True)))
     try:
@@ -1367,7 +1875,6 @@ def apply_atmosphere(mode_override: str = None) -> dict:
         pass
     wp = state["wallpaper"]
     subprocess.Popen(["plasma-apply-wallpaperimage", wp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # Keep lock screen synchronized with the living sky
     subprocess.Popen([
         "kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter",
         "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General",
@@ -1382,28 +1889,22 @@ def run_daemon():
             apply_atmosphere()
         except Exception:
             pass
-        time.sleep(900)  # Re-evaluate every 15 minutes (0% idle CPU!)
+        time.sleep(900)
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--daemon":
         run_daemon()
-    elif len(sys.argv) > 1 and sys.argv[1] in ("auto", "dawn", "midday", "dusk", "midnight", "rain"):
-        st = apply_atmosphere(sys.argv[1])
-        print(json.dumps(st, indent=2))
+    elif len(sys.argv) > 1 and sys.argv[1] in ("auto",) + VALID_SKIES + tuple(LEGACY_MAP.keys()):
+        print(json.dumps(apply_atmosphere(sys.argv[1]), indent=2))
     else:
-        st = apply_atmosphere()
-        print(json.dumps(st, indent=2))
+        print(json.dumps(apply_atmosphere(), indent=2))
 
 EOF_MOD_VYOM_ATMOSPHERE_PY
 
 cat <<'EOF_MOD_VYOM_LAYOUTS_PY' > /usr/lib/vyom/vyom_layouts.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 — Pillar 2 & 3 Core Engine:
-- One-Click Live Layout Morphing (Spatial Horizon | Windows Classic | macOS Studio | Zen Minimal)
-- Safe Pre-Change Snapshots & 1-Click Rollback (never breaks your desktop)
-- 5 Real Life-Mode Workspaces (Focus | Engineering | Gaming | Study | Zen)
-- Natural-Language Mood & Layout Parser"""
+"""Vyom OS v3.2.0 — Chameleon Layout Morph Engine, 2-Soul Switcher & 5 Life Modes."""
 import json
 import os
 import shutil
@@ -1412,7 +1913,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import SNAPSHOT_DIR, load_ui_settings, save_ui_settings
+from vyom_common import ASSETS_DIR, SNAPSHOT_DIR, load_ui_settings, play_vyom_sound, save_ui_settings
 
 PINNED_LAUNCHERS = [
     "preferred://browser",
@@ -1430,7 +1931,6 @@ LAYOUT_SCRIPTS = {
 var oldPanels = panels();
 for (var p = 0; p < oldPanels.length; p++) { oldPanels[p].remove(); }
 
-// Spatial Horizon: Ultra-slim centered obsidian-amber ribbon + minimal right whisper pill
 var dock = new Panel();
 dock.location = "bottom";
 dock.alignment = "center";
@@ -1459,10 +1959,16 @@ statusPill.lengthMode = "fit";
 statusPill.floating = true;
 statusPill.height = 44;
 statusPill.hiding = "none";
+
+var qcBtn = statusPill.addWidget("org.kde.plasma.icon");
+qcBtn.currentConfigGroup = ["General"];
+qcBtn.writeConfig("url", "file:///usr/share/applications/vyom-quick-control.desktop");
+
 statusPill.addWidget("org.kde.plasma.networkmanagement");
 statusPill.addWidget("org.kde.plasma.volume");
 statusPill.addWidget("org.kde.plasma.battery");
 statusPill.addWidget("org.kde.plasma.notifications");
+
 var clk = statusPill.addWidget("org.kde.plasma.digitalclock");
 clk.currentConfigGroup = ["Appearance"];
 clk.writeConfig("showDate", true);
@@ -1472,7 +1978,6 @@ clk.writeConfig("dateFormat", "shortDate");
 var oldPanels = panels();
 for (var p = 0; p < oldPanels.length; p++) { oldPanels[p].remove(); }
 
-// Windows Classic Pro: Full-width bottom taskbar, left start, right tray & clock
 var bar = new Panel();
 bar.location = "bottom";
 bar.alignment = "left";
@@ -1491,6 +1996,9 @@ tasks.writeConfig("launchers", LAUNCHERS_JSON);
 tasks.writeConfig("groupingStrategy", 1);
 
 bar.addWidget("org.kde.plasma.panelspacer");
+var qcBtn = bar.addWidget("org.kde.plasma.icon");
+qcBtn.currentConfigGroup = ["General"];
+qcBtn.writeConfig("url", "file:///usr/share/applications/vyom-quick-control.desktop");
 bar.addWidget("org.kde.plasma.networkmanagement");
 bar.addWidget("org.kde.plasma.volume");
 bar.addWidget("org.kde.plasma.battery");
@@ -1504,7 +2012,6 @@ clk.writeConfig("dateFormat", "shortDate");
 var oldPanels = panels();
 for (var p = 0; p < oldPanels.length; p++) { oldPanels[p].remove(); }
 
-// macOS Studio Bar: Slim top global menu/status bar + floating bottom dock
 var topBar = new Panel();
 topBar.location = "top";
 topBar.alignment = "left";
@@ -1518,6 +2025,9 @@ appleBtn.currentConfigGroup = ["General"];
 appleBtn.writeConfig("url", "file:///usr/share/applications/vyom-nexus-portal.desktop");
 topBar.addWidget("org.kde.plasma.appmenu");
 topBar.addWidget("org.kde.plasma.panelspacer");
+var qcBtn = topBar.addWidget("org.kde.plasma.icon");
+qcBtn.currentConfigGroup = ["General"];
+qcBtn.writeConfig("url", "file:///usr/share/applications/vyom-quick-control.desktop");
 topBar.addWidget("org.kde.plasma.networkmanagement");
 topBar.addWidget("org.kde.plasma.volume");
 topBar.addWidget("org.kde.plasma.battery");
@@ -1548,7 +2058,6 @@ drawerBtn.writeConfig("url", "file:///usr/share/applications/vyom-app-canopy.des
 var oldPanels = panels();
 for (var p = 0; p < oldPanels.length; p++) { oldPanels[p].remove(); }
 
-// Zen Minimal: Auto-hide ultra-clean floating pill — pure distraction-free canvas
 var pill = new Panel();
 pill.location = "bottom";
 pill.alignment = "center";
@@ -1565,6 +2074,10 @@ var tasks = pill.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", LAUNCHERS_JSON);
 
+var qcBtn = pill.addWidget("org.kde.plasma.icon");
+qcBtn.currentConfigGroup = ["General"];
+qcBtn.writeConfig("url", "file:///usr/share/applications/vyom-quick-control.desktop");
+
 var clk = pill.addWidget("org.kde.plasma.digitalclock");
 clk.currentConfigGroup = ["Appearance"];
 clk.writeConfig("showDate", false);
@@ -1573,7 +2086,6 @@ clk.writeConfig("showDate", false);
 
 
 def save_safe_snapshot():
-    """Back up Plasma, KWin, Klassy, and Vyom settings before any morph for guaranteed 1-Click Rollback."""
     cfg = Path.home() / ".config"
     for rel in (
         "plasma-org.kde.plasma.desktop-appletsrc",
@@ -1590,7 +2102,6 @@ def save_safe_snapshot():
 
 
 def restore_safe_snapshot() -> bool:
-    """1-Click Safe Rollback to previous working layout & visual state."""
     cfg = Path.home() / ".config"
     restored = False
     for rel in (
@@ -1607,9 +2118,31 @@ def restore_safe_snapshot() -> bool:
             shutil.copy2(src, dst)
             restored = True
     if restored:
+        play_vyom_sound("seal")
         subprocess.Popen(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.Popen(["systemctl", "--user", "restart", "plasma-plasmashell.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return restored
+
+
+def apply_soul_mode(soul: str):
+    """Switches seamlessly between Universal Cosmos (global neutral) & Shiv-Shakti Signature (creator edition)."""
+    soul = "shiv-shakti" if soul == "shiv-shakti" else "universal"
+    s = load_ui_settings()
+    s["soul_mode"] = soul
+    save_ui_settings(s)
+
+    # Swap user-level Start icon override without needing sudo!
+    local_app = Path.home() / ".local/share/applications/vyom-nexus-portal.desktop"
+    local_app.parent.mkdir(parents=True, exist_ok=True)
+    icon_src = os.path.join(ASSETS_DIR, "vyom-logo-shiva.png" if soul == "shiv-shakti" else "vyom-logo-universal.png")
+    if not os.path.isfile(icon_src):
+        icon_src = os.path.join(ASSETS_DIR, "vyom-logo-start.png")
+    label = "Vyom Pulse • Shiv-Shakti" if soul == "shiv-shakti" else "Vyom Pulse"
+    local_app.write_text(
+        f"[Desktop Entry]\nType=Application\nName={label}\nGenericName=Universal Command Bar & Life Modes\n"
+        f"Exec=/usr/bin/vyom-nexus-portal\nIcon={icon_src}\nCategories=System;\nStartupNotify=false\n"
+    )
+    play_vyom_sound("seal")
 
 
 def apply_layout(layout_name: str, take_snapshot: bool = True):
@@ -1621,7 +2154,6 @@ def apply_layout(layout_name: str, take_snapshot: bool = True):
     s["layout"] = layout
     save_ui_settings(s)
 
-    # Sync window button side & Klassy style to match chosen paradigm
     if layout == "macos":
         subprocess.Popen(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "ButtonsOnLeft", "XIA"])
         subprocess.Popen(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "ButtonsOnRight", ""])
@@ -1635,23 +2167,22 @@ def apply_layout(layout_name: str, take_snapshot: bool = True):
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     subprocess.Popen(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    play_vyom_sound("tap")
 
 
 def apply_life_mode(mode_name: str):
-    """Pillar 3: Switch Life Mode — coordinates power profile, DND, animations, blur, and atmosphere."""
     m = mode_name.lower()
     if m not in ("focus", "engineering", "gaming", "study", "zen"):
         m = "focus"
 
     s = load_ui_settings()
     s["life_mode"] = m
-
     profiles = {
         "focus":       {"power": "balanced",    "dnd": True,  "blur": False, "anim": "0.25", "marg": "dhyan",   "atmo": None},
         "engineering": {"power": "performance", "dnd": False, "blur": False, "anim": "0.20", "marg": "tapas",   "atmo": None},
-        "gaming":      {"power": "performance", "dnd": True,  "blur": False, "anim": "0.0",  "marg": "tapas",   "atmo": "midnight"},
+        "gaming":      {"power": "performance", "dnd": True,  "blur": False, "anim": "0.0",  "marg": "tapas",   "atmo": "aurora"},
         "study":       {"power": "power-saver", "dnd": True,  "blur": False, "anim": "0.35", "marg": "dhyan",   "atmo": "dawn"},
-        "zen":         {"power": "power-saver", "dnd": True,  "blur": True,  "anim": "0.65", "marg": "kailash", "atmo": "rain"},
+        "zen":         {"power": "power-saver", "dnd": True,  "blur": True,  "anim": "0.60", "marg": "kailash", "atmo": "void"},
     }
     p = profiles[m]
     s["marg_mode"] = p["marg"]
@@ -1664,13 +2195,18 @@ def apply_life_mode(mode_name: str):
     subprocess.Popen(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if p["atmo"]:
         subprocess.Popen(["python3", "/usr/lib/vyom/vyom_atmosphere.py", p["atmo"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    play_vyom_sound("tap")
     subprocess.Popen(["notify-send", "-a", "Vyom OS", f"Life Mode: {m.capitalize()}", f"Power: {p['power']} • DND: {'On' if p['dnd'] else 'Off'}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def parse_natural_mood(prompt: str) -> dict:
-    """Offline natural-language Chameleon mood parser — instant, zero cloud dependency!"""
     q = prompt.lower()
     out = {}
+    if any(k in q for k in ("shiva", "shiv", "shakti", "damaru", "devotion")):
+        out["soul_mode"] = "shiv-shakti"
+    elif any(k in q for k in ("universal", "neutral", "minimal brand")):
+        out["soul_mode"] = "universal"
+
     if any(k in q for k in ("macos", "mac", "apple", "top bar", "kyoto")):
         out["layout"] = "macos"
     elif any(k in q for k in ("windows", "classic", "taskbar", "pro", "work")):
@@ -1680,33 +2216,29 @@ def parse_natural_mood(prompt: str) -> dict:
     elif any(k in q for k in ("horizon", "vyom", "pill", "floating")):
         out["layout"] = "horizon"
 
-    if any(k in q for k in ("rain", "rainy", "storm", "kyoto", "mist")):
-        out["atmosphere_mode"] = "rain"
-    elif any(k in q for k in ("dawn", "morning", "sunrise", "warm", "gold")):
+    if any(k in q for k in ("rain", "rainy", "monsoon", "storm", "kyoto", "mist")):
+        out["atmosphere_mode"] = "monsoon"
+    elif any(k in q for k in ("dawn", "morning", "sunrise", "warm", "brahmi")):
         out["atmosphere_mode"] = "dawn"
-    elif any(k in q for k in ("midday", "day", "bright", "clear", "noon")):
-        out["atmosphere_mode"] = "midday"
-    elif any(k in q for k in ("dusk", "sunset", "evening", "twilight")):
+    elif any(k in q for k in ("midday", "day", "bright", "zenith", "noon")):
+        out["atmosphere_mode"] = "zenith"
+    elif any(k in q for k in ("dusk", "sunset", "copper", "kaumari")):
         out["atmosphere_mode"] = "dusk"
-    elif any(k in q for k in ("midnight", "night", "stars", "meteor", "oled", "dark")):
-        out["atmosphere_mode"] = "midnight"
+    elif any(k in q for k in ("twilight", "evening", "indigo", "vaishnavi")):
+        out["atmosphere_mode"] = "twilight"
+    elif any(k in q for k in ("aurora", "indrani", "northern", "kinetic")):
+        out["atmosphere_mode"] = "aurora"
+    elif any(k in q for k in ("midnight", "night", "stars", "meteor", "void", "chamunda", "dark")):
+        out["atmosphere_mode"] = "void"
     elif "auto" in q:
         out["atmosphere_mode"] = "auto"
 
     if any(k in q for k in ("gaming", "fast", "speed", "fps")):
         out["life_mode"] = "gaming"
-        out["glass_opacity"] = 92
     elif any(k in q for k in ("focus", "calm", "quiet", "study")):
         out["life_mode"] = "focus"
-        out["glass_opacity"] = 84
     elif any(k in q for k in ("code", "dev", "engineer")):
         out["life_mode"] = "engineering"
-
-    if any(k in q for k in ("sharp", "square")):
-        out["corner_radius"] = 4
-    elif any(k in q for k in ("round", "pill", "soft", "liquid")):
-        out["corner_radius"] = 20
-
     return out
 
 EOF_MOD_VYOM_LAYOUTS_PY
@@ -1747,6 +2279,9 @@ from PySide6.QtWidgets import (
 
 sys.path.insert(0, "/usr/lib/vyom")
 from vyom_common import (
+    SHELL_FRAME_QSS,
+    play_vyom_sound,
+    set_app_identity,
     ICONS_DIR,
     OBSIDIAN_QSS,
     ObsidianTitleBar,
@@ -1914,13 +2449,14 @@ class KavachInterceptDialog(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.resize(780, 470)
         self._build_ui()
+        play_vyom_sound('alert')
 
     def _build_ui(self):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("kShell")
-        shell.setStyleSheet("#kShell { background: #0B0F17; border: 1.5px solid #F59E0B; border-radius: 18px; }")
+        shell.setStyleSheet("#kShell { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -2044,7 +2580,7 @@ class KavachShieldHub(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("khub")
-        shell.setStyleSheet("#khub { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet("#khub { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -2214,6 +2750,7 @@ def main():
         return
 
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-kavach", f"{ICONS_DIR}/02-kavach-shield.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     if len(sys.argv) > 2 and sys.argv[1] == "--inspect":
         win = KavachInterceptDialog(Path(sys.argv[2]))
@@ -2261,7 +2798,7 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, svg_icon
+from vyom_common import SHELL_FRAME_QSS, play_vyom_sound, set_app_identity, ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, svg_icon
 
 
 class Signals(QObject):
@@ -2352,7 +2889,7 @@ class PocketSandboxWindow(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("sbShell")
-        shell.setStyleSheet("#sbShell { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet("#sbShell { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -2458,6 +2995,7 @@ class PocketSandboxWindow(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-sandbox", f"{ICONS_DIR}/03-pocket-sandbox.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = PocketSandboxWindow(sys.argv[1] if len(sys.argv) > 1 else "")
     win.show()
@@ -2497,7 +3035,7 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VAULT_DIR, VYOM_VERSION, svg_icon
+from vyom_common import SHELL_FRAME_QSS, play_vyom_sound, set_app_identity, ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VAULT_DIR, VYOM_VERSION, svg_icon
 
 
 class QuantumVaultWindow(QWidget):
@@ -2517,7 +3055,7 @@ class QuantumVaultWindow(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("vShell")
-        shell.setStyleSheet("#vShell { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet("#vShell { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -2614,6 +3152,7 @@ class QuantumVaultWindow(QWidget):
             if p2.returncode == 0:
                 if self.chk_shred.isChecked() and target.is_file():
                     subprocess.run(["shred", "-u", str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                play_vyom_sound("seal")
                 QMessageBox.information(self, "Vault Locked", f"Encrypted successfully:\n{out.name}")
             else:
                 if out.exists():
@@ -2665,6 +3204,7 @@ class QuantumVaultWindow(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-vault", f"{ICONS_DIR}/12-quantum-vault.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = QuantumVaultWindow(sys.argv[1] if len(sys.argv) > 1 else None)
     win.show()
@@ -2678,10 +3218,7 @@ EOF_MOD_VYOM_VAULT_PY
 
 cat <<'EOF_MOD_VYOM_MEDIA_FORGE_PY' > /usr/lib/vyom/vyom_media_forge.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 — 09 • Media Forge.
-- Real-time procedural bio-acoustic soundscape synthesizer using NumPy + PipeWire (pw-play / aplay):
-    * Himalayan Wind   * Soft Rain on Glass   * 432 Hz Focus Drone   * Deep Brown Noise
-- Live system media controller (playerctl Play/Pause/Prev/Next) + Master Volume (wpctl)."""
+"""Vyom OS v3.2.0 — 09 • Nada Brahma Sound Studio (Rudra Veena 136.1Hz, 60 BPM Damaru, Rain, Wind & Sound Pack Tester)."""
 import math
 import shutil
 import subprocess
@@ -2702,17 +3239,23 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    ObsidianTitleBar,
+    SHELL_FRAME_QSS,
+    VYOM_VERSION,
+    is_shiv_soul,
+    play_vyom_sound,
+    set_app_identity,
+)
 
 
-class BioAcousticEngine:
-    """Streams lightweight real-time procedural ambient audio directly to PipeWire."""
-
+class NadaBrahmaEngine:
     def __init__(self):
         self.running = False
         self.proc = None
-        self.thread = None
-        self.gains = {"wind": 0.45, "rain": 0.35, "drone": 0.25, "brown": 0.0}
+        self.gains = {"wind": 0.38, "rain": 0.30, "veena": 0.32, "damaru": 0.0, "brown": 0.0}
 
     def start(self):
         if self.running:
@@ -2723,8 +3266,7 @@ class BioAcousticEngine:
         cmd = [player, "--raw", "--rate=22050", "--channels=1", "--format=s16", "-"] if "pw-play" in player else [player, "-f", "S16_LE", "-r", "22050", "-c", "1", "-"]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.running = True
-        self.thread = threading.Thread(target=self._stream, daemon=True)
-        self.thread.start()
+        threading.Thread(target=self._stream, daemon=True).start()
 
     def stop(self):
         self.running = False
@@ -2737,8 +3279,7 @@ class BioAcousticEngine:
             self.proc = None
 
     def _stream(self):
-        sr = 22050
-        n = 4096
+        sr, n = 22050, 4096
         phase = 0.0
         brown_state = 0.0
         rng = np.random.default_rng()
@@ -2747,29 +3288,32 @@ class BioAcousticEngine:
             phase += n
             white = rng.uniform(-1.0, 1.0, n).astype(np.float32)
 
-            # Brown noise (cumulative smoothed walk)
             br = np.cumsum(white * 0.04) + brown_state
             br = np.clip(br - np.mean(br), -0.8, 0.8)
             brown_state = float(br[-1]) * 0.9
 
-            # Himalayan wind (slowly modulated filtered noise)
-            lfo = 0.55 + 0.45 * np.sin(2.0 * math.pi * 0.14 * t)
-            wind = br * lfo * 0.85
+            wind = br * (0.55 + 0.45 * np.sin(2 * math.pi * 0.14 * t)) * 0.85
+            rain = white * 0.20 + (rng.random(n) > 0.996).astype(np.float32) * rng.uniform(-0.7, 0.7, n) * 0.55
 
-            # Soft rain on glass (high-frequency sparkle + gentle hiss)
-            drops = (rng.random(n) > 0.996).astype(np.float32) * rng.uniform(-0.7, 0.7, n)
-            rain = (white * 0.22 + drops * 0.55)
+            # 136.1 Hz Cosmic Om + 204.15 Hz Rudra Veena Tanpura Drone
+            sw = 0.75 + 0.25 * np.sin(2 * math.pi * 0.18 * t)
+            veena = sw * (0.26 * np.sin(2 * math.pi * 136.1 * t) + 0.16 * np.sin(2 * math.pi * 204.15 * t) + 0.08 * np.sin(2 * math.pi * 272.2 * t))
 
-            # 432 Hz subtle harmonic focus drone
-            drone = 0.22 * np.sin(2.0 * math.pi * 216.0 * t) + 0.14 * np.sin(2.0 * math.pi * 432.0 * t)
+            # Soft 60 BPM Meditative Damaru Focus Pulse
+            beat_phase = t % 1.0
+            damaru = (
+                np.sin(2 * math.pi * 220.0 * beat_phase) * np.exp(-beat_phase * 28.0)
+                + np.where(beat_phase > 0.14, np.sin(2 * math.pi * 290.0 * (beat_phase - 0.14)) * np.exp(-np.maximum(0.0, beat_phase - 0.14) * 32.0), 0.0) * 0.65
+            ) * 0.35
 
             mix = (
                 self.gains["wind"] * wind
                 + self.gains["rain"] * rain
-                + self.gains["drone"] * drone
+                + self.gains["veena"] * veena
+                + self.gains["damaru"] * damaru
                 + self.gains["brown"] * br
             )
-            pcm = np.clip(mix * 16000.0, -32767, 32767).astype(np.int16).tobytes()
+            pcm = np.clip(mix * 15500.0, -32767, 32767).astype(np.int16).tobytes()
             try:
                 self.proc.stdin.write(pcm)
                 self.proc.stdin.flush()
@@ -2780,11 +3324,11 @@ class BioAcousticEngine:
 class MediaForgeWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.engine = BioAcousticEngine()
-        self.setWindowTitle("Vyom Media Forge")
+        self.engine = NadaBrahmaEngine()
+        self.setWindowTitle("Vyom Sound Studio")
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.resize(740, 520)
+        self.resize(780, 580)
         self._build_ui()
 
         self.timer = QTimer(self)
@@ -2801,91 +3345,83 @@ class MediaForgeWindow(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("mfShell")
-        shell.setStyleSheet("#mfShell { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet(f"#mfShell {{ {SHELL_FRAME_QSS} }}")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
         root.setContentsMargins(0, 0, 0, 14)
         root.setSpacing(10)
-
-        root.addWidget(ObsidianTitleBar(self, "VYOM MEDIA FORGE", f"Bio-Acoustic Soundscapes & Playback • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/09-media-forge.png"))
+        title = "NADA BRAHMA • SOUND STUDIO" if is_shiv_soul() else "VYOM SOUND STUDIO"
+        root.addWidget(ObsidianTitleBar(self, title, f"Bio-Acoustic Synth & OS Sound Pack • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/09-media-forge.png"))
 
         body = QVBoxLayout()
         body.setContentsMargins(18, 4, 18, 0)
-        body.setSpacing(12)
+        body.setSpacing(11)
 
-        # Bio-Acoustic Soundscape Mixer Card
+        # Ambient Synthesizer Card
         scard = QFrame()
-        scard.setStyleSheet("QFrame { background: #121824; border: 1px solid rgba(245,158,11,0.40); border-radius: 14px; }")
+        scard.setStyleSheet("QFrame { background: #121824; border: 1px solid rgba(245,158,11,0.30); border-radius: 14px; }")
         sl = QVBoxLayout(scard)
         sl.setContentsMargins(16, 12, 16, 12)
         sl.setSpacing(8)
-
         hr = QHBoxLayout()
-        ht = QLabel("LIVE BIO-ACOUSTIC AMBIENT SYNTHESIZER")
-        ht.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 11.5px; border: none;")
-        hr.addWidget(ht)
-        hr.addStretch()
+        ht = QLabel("LIVE BIO-ACOUSTIC AMBIENT SYNTHESIZER (PIPEWIRE)")
+        ht.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 11px; border: none;")
+        hr.addWidget(ht); hr.addStretch()
         self.btn_play = QPushButton("▶  Start Soundscape")
         self.btn_play.setProperty("accent", True)
         self.btn_play.clicked.connect(self._toggle_synth)
         hr.addWidget(self.btn_play)
         sl.addLayout(hr)
 
-        for key, label, default_val in (
-            ("wind", "Himalayan Valley Wind", 45),
-            ("rain", "Soft Rain on Glass", 35),
-            ("drone", "432 Hz Deep Focus Resonance", 25),
-            ("brown", "Warm Brown Noise Blanket", 0),
+        for key, label, val in (
+            ("wind", "Himalayan Altitude Wind", 38),
+            ("rain", "Monsoon Rain on Glass", 30),
+            ("veena", "136.1 Hz Rudra Veena Tanpura Drone", 32),
+            ("damaru", "Soft 60 BPM Damaru Focus Pulse", 0),
+            ("brown", "Deep Obsidian Brown Noise", 0),
         ):
             row = QHBoxLayout()
-            lb = QLabel(label)
-            lb.setFixedWidth(210)
-            lb.setStyleSheet("color: #E2E8F0; border: none;")
-            s = QSlider(Qt.Horizontal)
-            s.setRange(0, 100)
-            s.setValue(default_val)
-            vl = QLabel(f"{default_val}%")
-            vl.setFixedWidth(36)
-            vl.setStyleSheet("color: #FCD34D; font-weight: 700; border: none;")
-            s.valueChanged.connect(lambda val, k=key, l=vl: (self.engine.gains.__setitem__(k, val / 100.0), l.setText(f"{val}%")))
-            row.addWidget(lb)
-            row.addWidget(s, 1)
-            row.addWidget(vl)
+            lb = QLabel(label); lb.setFixedWidth(238); lb.setStyleSheet("color: #E2E8F0; border: none;")
+            s = QSlider(Qt.Horizontal); s.setRange(0, 100); s.setValue(val)
+            vl = QLabel(f"{val}%"); vl.setFixedWidth(36); vl.setStyleSheet("color: #FCD34D; font-weight: 700; border: none;")
+            s.valueChanged.connect(lambda v, k=key, l=vl: (self.engine.gains.__setitem__(k, v / 100.0), l.setText(f"{v}%")))
+            row.addWidget(lb); row.addWidget(s, 1); row.addWidget(vl)
             sl.addLayout(row)
         body.addWidget(scard)
 
-        # System Media Playback Card (playerctl + wpctl)
+        # Preview the 48 kHz OS Sound Pack
+        tcard = QFrame()
+        tcard.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 14px; }")
+        tl = QVBoxLayout(tcard)
+        tl.setContentsMargins(16, 10, 16, 10)
+        tl.setSpacing(7)
+        th = QLabel("PREVIEW BUILT-IN 48 kHz SYSTEM SOUNDS")
+        th.setStyleSheet("color: #BAE6FD; font-weight: 800; font-size: 10.5px; border: none;")
+        tl.addWidget(th)
+        prow1 = QHBoxLayout()
+        for ev, nm in (("startup", "Awakening"), ("ready", "Shakti Bloom"), ("tap", "Damaru Tap"), ("notify", "Ganga Drop"), ("alert", "Kavach Gong"), ("shutdown", "Samadhi Fade")):
+            b = QPushButton(nm)
+            b.clicked.connect(lambda _=False, e=ev: play_vyom_sound(e))
+            prow1.addWidget(b)
+        tl.addLayout(prow1)
+        body.addWidget(tcard)
+
+        # External Media Playback
         mcard = QFrame()
-        mcard.setStyleSheet("QFrame { background: #121824; border: 1px solid #263145; border-radius: 14px; }")
+        mcard.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 14px; }")
         ml = QVBoxLayout(mcard)
-        ml.setContentsMargins(16, 12, 16, 12)
-        ml.setSpacing(8)
-        mt = QLabel("NOW PLAYING & MASTER AUDIO")
-        mt.setStyleSheet("color: #94A3B8; font-weight: 800; font-size: 11px; border: none;")
-        ml.addWidget(mt)
-
+        ml.setContentsMargins(16, 10, 16, 10)
+        ml.setSpacing(7)
         self.now_lbl = QLabel("No active external media player")
-        self.now_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; font-size: 13px; border: none;")
+        self.now_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; font-size: 12.5px; border: none;")
         ml.addWidget(self.now_lbl)
-
         prow = QHBoxLayout()
-        for sym, act in (("⏮  Previous", "previous"), ("⏯  Play / Pause", "play-pause"), ("⏭  Next", "next")):
+        for sym, act in (("⏮ Previous", "previous"), ("⏯ Play / Pause", "play-pause"), ("⏭ Next", "next")):
             b = QPushButton(sym)
             b.clicked.connect(lambda _=False, a=act: subprocess.Popen(["playerctl", a], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
             prow.addWidget(b)
         ml.addLayout(prow)
-
-        vrow = QHBoxLayout()
-        vl = QLabel("Master System Volume:")
-        vl.setStyleSheet("color: #CBD5E1; border: none;")
-        vs = QSlider(Qt.Horizontal)
-        vs.setRange(0, 100)
-        vs.setValue(70)
-        vs.valueChanged.connect(lambda v: subprocess.Popen(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
-        vrow.addWidget(vl)
-        vrow.addWidget(vs, 1)
-        ml.addLayout(vrow)
         body.addWidget(mcard)
 
         root.addLayout(body, 1)
@@ -2902,13 +3438,14 @@ class MediaForgeWindow(QWidget):
         try:
             r = subprocess.run(["playerctl", "metadata", "--format", "{{artist}} — {{title}}"], capture_output=True, text=True, timeout=1.5)
             txt = r.stdout.strip()
-            self.now_lbl.setText(txt if txt and txt != "—" else "No active media player (Spotify, Firefox, VLC auto-sync here)")
+            self.now_lbl.setText(txt if txt and txt != "—" else "Spotify, Firefox, and VLC auto-sync here")
         except Exception:
             pass
 
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-media-forge", f"{ICONS_DIR}/09-media-forge.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = MediaForgeWindow()
     win.show()
@@ -2949,7 +3486,7 @@ except Exception:
     psutil = None
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, get_telemetry
+from vyom_common import SHELL_FRAME_QSS, play_vyom_sound, set_app_identity, ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, get_telemetry
 
 
 class SparklineCard(QFrame):
@@ -3007,7 +3544,7 @@ class TelemetryWindow(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("telShell")
-        shell.setStyleSheet("#telShell { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet("#telShell { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -3097,6 +3634,7 @@ class TelemetryWindow(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-telemetry", f"{ICONS_DIR}/10-telemetry.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = TelemetryWindow()
     win.show()
@@ -3110,11 +3648,7 @@ EOF_MOD_VYOM_TELEMETRY_PY
 
 cat <<'EOF_MOD_VYOM_CHAMELEON_PY' > /usr/lib/vyom/vyom_chameleon.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 — 06 • Chameleon Customization Studio.
-- Natural-Language Mood & Layout Bar (offline parser — instant zero-lag morphing).
-- 4 One-Click Live Layout Morphs (Spatial Horizon | Windows Classic | macOS Studio | Zen Minimal).
-- Living Atmosphere Controls (Auto Solar + Live Weather, or Dawn / Midday / Dusk / Midnight / Rain).
-- Tactile Sliders + .vyomtheme Profile Export / Import + 1-Click Safe Rollback."""
+"""Vyom OS v3.2.0 — 06 • Chameleon Studio (2-Soul Mode + 4 Layouts + 7 Sapta-Shakti Skies + Safe Rollback)."""
 import json
 import subprocess
 import sys
@@ -3142,30 +3676,25 @@ from vyom_common import (
     ICONS_DIR,
     OBSIDIAN_QSS,
     ObsidianTitleBar,
+    SHELL_FRAME_QSS,
     VYOM_VERSION,
+    is_shiv_soul,
     load_ui_settings,
+    play_vyom_sound,
     save_ui_settings,
+    set_app_identity,
     svg_icon,
 )
-from vyom_layouts import apply_layout, apply_life_mode, parse_natural_mood, restore_safe_snapshot
+from vyom_layouts import apply_layout, apply_life_mode, apply_soul_mode, parse_natural_mood, restore_safe_snapshot
 from vyom_atmosphere import apply_atmosphere
 
 
 class ChameleonStudioWindow(QWidget):
     LAYOUTS = [
-        ("horizon", "Spatial Horizon", "Original Vyom floating ribbon\n& minimalist right whisper"),
-        ("windows", "Windows Classic", "Full bottom taskbar, left start\n& Windows 11 (— ▢ ✕) buttons"),
+        ("horizon", "Spatial Horizon", "Original Vyom floating ribbon\n& minimalist status pill"),
+        ("windows", "Windows Classic", "Full bottom taskbar, left start\n& Windows 11 buttons"),
         ("macos", "macOS Studio", "Slim top menu/status bar\n& dodging bottom dock"),
-        ("zen", "Zen Minimal", "Auto-hide compact pill\nfor zero-distraction canvas"),
-    ]
-
-    ATMOS = [
-        ("auto", "Auto (Solar + Weather)"),
-        ("dawn", "Dawn"),
-        ("midday", "Midday"),
-        ("dusk", "Dusk"),
-        ("midnight", "Midnight Meteor"),
-        ("rain", "Rain Mist"),
+        ("zen", "Zen Minimal", "Auto-hide compact pill\nfor pure focus canvas"),
     ]
 
     def __init__(self):
@@ -3173,44 +3702,71 @@ class ChameleonStudioWindow(QWidget):
         self.setWindowTitle("Vyom Chameleon Studio")
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.resize(1020, 680)
+        self.resize(1040, 710)
         self.settings = load_ui_settings()
-        self.layout_btns = {}
-        self.atmo_btns = {}
+        self.soul_btns, self.layout_btns, self.atmo_btns = {}, {}, {}
         self._build_ui()
         self._refresh_highlights()
+
+    def _sky_list(self):
+        if self.settings.get("soul_mode") == "shiv-shakti":
+            return [
+                ("auto", "Auto Sky"), ("dawn", "Brahmi Dawn"), ("zenith", "Maheshwari"),
+                ("dusk", "Kaumari Dusk"), ("twilight", "Vaishnavi"), ("monsoon", "Varahi Rain"),
+                ("aurora", "Indrani Aurora"), ("void", "Chamunda Void"),
+            ]
+        return [
+            ("auto", "Auto Sky"), ("dawn", "Dawn"), ("zenith", "Daylight"),
+            ("dusk", "Copper Dusk"), ("twilight", "Twilight"), ("monsoon", "Rain Glass"),
+            ("aurora", "Aurora"), ("void", "Void Meteor"),
+        ]
 
     def _build_ui(self):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("chShell")
-        shell.setStyleSheet("#chShell { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet(f"#chShell {{ {SHELL_FRAME_QSS} }}")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
         root.setContentsMargins(0, 0, 0, 14)
-        root.setSpacing(12)
-
-        root.addWidget(ObsidianTitleBar(self, "VYOM CHAMELEON STUDIO", f"Infinite Morph Engine & Living Atmosphere • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/06-chameleon-studio.png"))
+        root.setSpacing(10)
+        root.addWidget(ObsidianTitleBar(self, "VYOM CHAMELEON STUDIO", f"2-Soul Identity, Layout Morph & 7 Living Skies • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/06-chameleon-studio.png"))
 
         body = QVBoxLayout()
         body.setContentsMargins(18, 2, 18, 0)
-        body.setSpacing(12)
+        body.setSpacing(10)
 
-        # 1. Natural Language Mood Prompt Bar
+        # 0. OS Soul Identity Switcher (Solves Universal vs Devotional Permanently!)
+        scard = QFrame()
+        scard.setStyleSheet("QFrame { background: #121824; border: 1px solid rgba(186,230,253,0.22); border-radius: 14px; }")
+        sl = QHBoxLayout(scard)
+        sl.setContentsMargins(14, 9, 14, 9)
+        slbl = QLabel("OS SOUL EDITION:")
+        slbl.setStyleSheet("color: #BAE6FD; font-weight: 800; font-size: 10.5px; border: none;")
+        sl.addWidget(slbl)
+        for sk, stxt in (("universal", "Universal Cosmos (Neutral Global)"), ("shiv-shakti", "Shiv–Shakti Signature (Creator Edition)")):
+            b = QPushButton(stxt)
+            b.setProperty("pill", True)
+            b.clicked.connect(lambda _=False, k=sk: self._pick_soul(k))
+            self.soul_btns[sk] = b
+            sl.addWidget(b)
+        sl.addStretch()
+        body.addWidget(scard)
+
+        # 1. Natural Language Mood Bar
         nl_card = QFrame()
-        nl_card.setStyleSheet("QFrame { background: #121824; border: 1px solid rgba(245,158,11,0.45); border-radius: 14px; }")
+        nl_card.setStyleSheet("QFrame { background: #121824; border: 1px solid rgba(245,158,11,0.32); border-radius: 14px; }")
         nll = QVBoxLayout(nl_card)
-        nll.setContentsMargins(14, 10, 14, 10)
-        nll.setSpacing(6)
+        nll.setContentsMargins(14, 9, 14, 9)
+        nll.setSpacing(5)
         nlh = QLabel("NATURAL-LANGUAGE MOOD & LAYOUT MORPH")
-        nlh.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 10.5px; border: none;")
+        nlh.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 10px; border: none;")
         nll.addWidget(nlh)
-
         nrow = QHBoxLayout()
         self.prompt_in = QLineEdit()
-        self.prompt_in.setPlaceholderText("Try: 'Make it a calm rainy Kyoto studio with macOS top bar' or 'Windows classic bright midday'...")
+        self.prompt_in.setPlaceholderText("Try: 'Shiv Shakti rainy macOS studio', 'Windows classic daylight', or 'Zen void meteor'...")
         self.prompt_in.returnPressed.connect(self._apply_prompt)
         nrow.addWidget(self.prompt_in, 1)
         b_gen = QPushButton("  Morph Now")
@@ -3222,106 +3778,79 @@ class ChameleonStudioWindow(QWidget):
         body.addWidget(nl_card)
 
         # 2. One-Click Layout Morphs
-        lh = QLabel("ONE-CLICK DESKTOP LAYOUT MORPHS (AUTO-SNAPSHOTS BEFORE CHANGING)")
-        lh.setStyleSheet("color: #94A3B8; font-weight: 800; font-size: 10.5px;")
-        body.addWidget(lh)
-
         lrow = QHBoxLayout()
         lrow.setSpacing(10)
         for key, title, desc in self.LAYOUTS:
             b = QPushButton(f"{title}\n\n{desc}")
-            b.setFixedHeight(96)
+            b.setFixedHeight(90)
             b.clicked.connect(lambda _=False, k=key: self._pick_layout(k))
             self.layout_btns[key] = b
             lrow.addWidget(b)
         body.addLayout(lrow)
 
-        # 3. Living Atmosphere Control Card
+        # 3. Seven Living Skies Card
         acard = QFrame()
-        acard.setStyleSheet("QFrame { background: #121824; border: 1px solid #263145; border-radius: 14px; }")
+        acard.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 14px; }")
         al = QVBoxLayout(acard)
-        al.setContentsMargins(14, 11, 14, 11)
-        al.setSpacing(8)
+        al.setContentsMargins(14, 10, 14, 10)
+        al.setSpacing(7)
         ahr = QHBoxLayout()
-        ah = QLabel("LIVING ATMOSPHERE ENGINE (SOLAR TIME + LIVE WEATHER)")
-        ah.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 10.5px; border: none;")
-        ahr.addWidget(ah)
-        ahr.addStretch()
+        ah = QLabel("SAPTA-SHAKTI • SEVEN LIVING ATMOSPHERE SKIES")
+        ah.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 10px; border: none;")
+        ahr.addWidget(ah); ahr.addStretch()
         self.chk_weather = QCheckBox("Sync Live Local Weather")
         self.chk_weather.setChecked(bool(self.settings.get("weather_sync", True)))
-        self.chk_weather.toggled.connect(self._toggle_weather)
+        self.chk_weather.toggled.connect(lambda on: (self.settings.__setitem__("weather_sync", on), save_ui_settings(self.settings)))
         ahr.addWidget(self.chk_weather)
         al.addLayout(ahr)
 
         arow = QHBoxLayout()
-        arow.setSpacing(8)
-        for akey, albl in self.ATMOS:
+        arow.setSpacing(6)
+        for akey, albl in self._sky_list():
             ab = QPushButton(albl)
             ab.setProperty("pill", True)
+            ab.setStyleSheet("QPushButton { padding: 5px 8px; font-size: 10.5px; }")
             ab.clicked.connect(lambda _=False, k=akey: self._pick_atmo(k))
             self.atmo_btns[akey] = ab
             arow.addWidget(ab)
         al.addLayout(arow)
-
         self.atmo_status = QLabel(self._read_atmo_text())
         self.atmo_status.setStyleSheet("color: #94A3B8; font-size: 11px; border: none;")
         al.addWidget(self.atmo_status)
         body.addWidget(acard)
 
-        # 4. Tactile Tuning Sliders
+        # 4. Tactile Sliders
         tcard = QFrame()
-        tcard.setStyleSheet("QFrame { background: #121824; border: 1px solid #263145; border-radius: 14px; }")
+        tcard.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 14px; }")
         tl = QHBoxLayout(tcard)
-        tl.setContentsMargins(14, 11, 14, 11)
+        tl.setContentsMargins(14, 10, 14, 10)
         tl.setSpacing(18)
 
-        def make_slider(title, mn, mx, val, unit, cb):
+        def make_sl(title, mn, mx, val, unit, cb):
             col = QVBoxLayout()
-            lb = QLabel(f"{title}: {val}{unit}")
-            lb.setStyleSheet("color: #E2E8F0; font-size: 11.5px; border: none;")
-            sl = QSlider(Qt.Horizontal)
-            sl.setRange(mn, mx)
-            sl.setValue(int(val))
-            sl.valueChanged.connect(lambda v: (lb.setText(f"{title}: {v}{unit}"), cb(v)))
-            col.addWidget(lb)
-            col.addWidget(sl)
+            lb = QLabel(f"{title}: {val}{unit}"); lb.setStyleSheet("color: #E2E8F0; font-size: 11.5px; border: none;")
+            sl_w = QSlider(Qt.Horizontal); sl_w.setRange(mn, mx); sl_w.setValue(int(val))
+            sl_w.valueChanged.connect(lambda v: (lb.setText(f"{title}: {v}{unit}"), cb(v)))
+            col.addWidget(lb); col.addWidget(sl_w)
             return col
 
-        tl.addLayout(make_slider("Glass Opacity", 45, 96, self.settings.get("glass_opacity", 82), "%", lambda v: self.settings.__setitem__("glass_opacity", v)))
-        tl.addLayout(make_slider("Corner Radius", 0, 24, self.settings.get("corner_radius", 14), "px", lambda v: self.settings.__setitem__("corner_radius", v)))
-        tl.addLayout(make_slider("Animation Speed", 0, 100, int(float(self.settings.get("anim_speed", 0.25)) * 100), "%", lambda v: self.settings.__setitem__("anim_speed", round(v / 100.0, 2))))
+        tl.addLayout(make_sl("Glass Opacity", 45, 96, self.settings.get("glass_opacity", 84), "%", lambda v: self.settings.__setitem__("glass_opacity", v)))
+        tl.addLayout(make_sl("Corner Radius", 0, 24, self.settings.get("corner_radius", 14), "px", lambda v: self.settings.__setitem__("corner_radius", v)))
+        tl.addLayout(make_sl("Animation Speed", 0, 100, int(float(self.settings.get("anim_speed", 0.25)) * 100), "%", lambda v: self.settings.__setitem__("anim_speed", round(v / 100.0, 2))))
         body.addWidget(tcard)
 
-        # 5. Profile Portability & 1-Click Safe Rollback Footer
+        # 5. Footer Actions
         frow = QHBoxLayout()
-        frow.setSpacing(10)
-
-        b_apply = QPushButton("Apply Tactile Tuning")
-        b_apply.setProperty("accent", True)
-        b_apply.clicked.connect(self._apply_tuning)
-        frow.addWidget(b_apply)
-
-        b_exp = QPushButton("Export .vyomtheme")
-        b_exp.clicked.connect(self._export_profile)
-        frow.addWidget(b_exp)
-
-        b_imp = QPushButton("Import .vyomtheme")
-        b_imp.clicked.connect(self._import_profile)
-        frow.addWidget(b_imp)
-
-        frow.addStretch()
-
-        b_rb = QPushButton("  1-Click Safe Rollback")
-        b_rb.setIcon(svg_icon("restart", "#FCA5A5", 15))
-        b_rb.setProperty("danger", True)
-        b_rb.clicked.connect(self._rollback)
-        frow.addWidget(b_rb)
+        b_apply = QPushButton("Apply Tactile Tuning"); b_apply.setProperty("accent", True); b_apply.clicked.connect(self._apply_tuning)
+        b_exp = QPushButton("Export .vyomtheme"); b_exp.clicked.connect(self._export_profile)
+        b_imp = QPushButton("Import .vyomtheme"); b_imp.clicked.connect(self._import_profile)
+        b_rb = QPushButton("  1-Click Safe Rollback"); b_rb.setIcon(svg_icon("restart", "#FCA5A5", 15)); b_rb.setProperty("danger", True); b_rb.clicked.connect(self._rollback)
+        frow.addWidget(b_apply); frow.addWidget(b_exp); frow.addWidget(b_imp); frow.addStretch(); frow.addWidget(b_rb)
         body.addLayout(frow)
 
-        self.status_lbl = QLabel("Every morph takes an automatic safety snapshot first — experiment without fear.")
+        self.status_lbl = QLabel("Every morph snapshots your prior setup automatically — customize fearlessly.")
         self.status_lbl.setStyleSheet("color: #64748B; font-size: 11px;")
         body.addWidget(self.status_lbl)
-
         root.addLayout(body, 1)
 
     def _read_atmo_text(self) -> str:
@@ -3331,37 +3860,40 @@ class ChameleonStudioWindow(QWidget):
                 return f"Active Sky: {d.get('active', 'auto').upper()}  •  Weather: {d.get('weather_condition', '—')} ({d.get('temperature', '—')})  •  Updated: {d.get('updated_at', '—')}"
         except Exception:
             pass
-        return "Living Atmosphere ready — automatically shifts across Dawn, Midday, Dusk, Midnight, and Rain Mist."
+        return "Living Atmosphere synced across all 7 Himalayan skies."
 
     def _refresh_highlights(self):
+        cur_s = self.settings.get("soul_mode", "universal")
+        for k, b in self.soul_btns.items():
+            b.setProperty("active", k == cur_s); b.style().unpolish(b); b.style().polish(b)
         cur_l = self.settings.get("layout", "horizon")
         for k, b in self.layout_btns.items():
-            if k == cur_l:
-                b.setStyleSheet("QPushButton { background: #2D2212; border: 2px solid #F59E0B; border-radius: 14px; color: #FCD34D; font-weight: 700; font-size: 12px; }")
-            else:
-                b.setStyleSheet("QPushButton { background: #121824; border: 1px solid #263145; border-radius: 14px; color: #CBD5E1; font-size: 11.5px; } QPushButton:hover { border: 1.5px solid #F59E0B; }")
+            b.setStyleSheet("QPushButton { background: #261E13; border: 1.5px solid #F59E0B; border-radius: 14px; color: #FCD34D; font-weight: 700; font-size: 12px; }" if k == cur_l else "QPushButton { background: #121824; border: 1px solid #222C3F; border-radius: 14px; color: #CBD5E1; font-size: 11.5px; } QPushButton:hover { border: 1px solid #F59E0B; }")
         cur_a = self.settings.get("atmosphere_mode", "auto")
+        sky_labels = dict(self._sky_list())
         for k, b in self.atmo_btns.items():
-            b.setProperty("active", k == cur_a)
-            b.style().unpolish(b)
-            b.style().polish(b)
+            if k in sky_labels:
+                b.setText(sky_labels[k])
+            b.setProperty("active", k == cur_a); b.style().unpolish(b); b.style().polish(b)
+
+    def _pick_soul(self, key: str):
+        apply_soul_mode(key)
+        self.settings["soul_mode"] = key
+        self._refresh_highlights()
+        self.status_lbl.setText(f"Switched Soul Edition to '{key.upper()}' — icon & cosmic naming updated cleanly.")
 
     def _pick_layout(self, key: str):
         apply_layout(key, take_snapshot=True)
         self.settings["layout"] = key
         self._refresh_highlights()
-        self.status_lbl.setText(f"Morphed live into '{key.upper()}' layout (previous state saved for 1-Click Rollback).")
+        self.status_lbl.setText(f"Morphed live into '{key.upper()}' layout (safety snapshot saved).")
 
     def _pick_atmo(self, key: str):
         st = apply_atmosphere(key)
         self.settings["atmosphere_mode"] = key
         self._refresh_highlights()
+        play_vyom_sound("tap")
         self.atmo_status.setText(f"Active Sky: {st['active'].upper()}  •  Weather: {st['weather_condition']} ({st['temperature']})")
-        self.status_lbl.setText(f"Living Atmosphere switched to '{key.upper()}'.")
-
-    def _toggle_weather(self, on: bool):
-        self.settings["weather_sync"] = on
-        save_ui_settings(self.settings)
 
     def _apply_prompt(self):
         txt = self.prompt_in.text().strip()
@@ -3369,24 +3901,20 @@ class ChameleonStudioWindow(QWidget):
             return
         parsed = parse_natural_mood(txt)
         if not parsed:
-            self.status_lbl.setText("Try keywords like: macOS, Windows, Zen, Horizon, rainy, dawn, midnight, gaming, focus.")
+            self.status_lbl.setText("Try keywords: shiv, universal, macOS, Windows, Zen, rainy, dawn, twilight, aurora, void, gaming.")
             return
+        if "soul_mode" in parsed:
+            apply_soul_mode(parsed["soul_mode"]); self.settings["soul_mode"] = parsed["soul_mode"]
         if "layout" in parsed:
-            apply_layout(parsed["layout"], take_snapshot=True)
-            self.settings["layout"] = parsed["layout"]
+            apply_layout(parsed["layout"], take_snapshot=True); self.settings["layout"] = parsed["layout"]
         if "atmosphere_mode" in parsed:
-            st = apply_atmosphere(parsed["atmosphere_mode"])
-            self.settings["atmosphere_mode"] = parsed["atmosphere_mode"]
+            st = apply_atmosphere(parsed["atmosphere_mode"]); self.settings["atmosphere_mode"] = parsed["atmosphere_mode"]
             self.atmo_status.setText(f"Active Sky: {st['active'].upper()}  •  Weather: {st['weather_condition']}")
         if "life_mode" in parsed:
-            apply_life_mode(parsed["life_mode"])
-            self.settings["life_mode"] = parsed["life_mode"]
-        for k in ("glass_opacity", "corner_radius"):
-            if k in parsed:
-                self.settings[k] = parsed[k]
+            apply_life_mode(parsed["life_mode"]); self.settings["life_mode"] = parsed["life_mode"]
         save_ui_settings(self.settings)
         self._refresh_highlights()
-        self.status_lbl.setText(f"Morphed from prompt → {', '.join(f'{k}={v}' for k, v in parsed.items())}")
+        self.status_lbl.setText(f"Morphed → {', '.join(f'{k}={v}' for k, v in parsed.items())}")
 
     def _apply_tuning(self):
         save_ui_settings(self.settings)
@@ -3394,25 +3922,28 @@ class ChameleonStudioWindow(QWidget):
         subprocess.Popen(["kwriteconfig6", "--file", "kwinrc", "--group", "Effect-blur", "--key", "BlurStrength", str(blur)])
         subprocess.Popen(["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor", str(self.settings.get("anim_speed", 0.25))])
         subprocess.Popen(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        play_vyom_sound("seal")
         self.status_lbl.setText("Tactile glass & motion settings applied.")
 
     def _export_profile(self):
-        fp, _ = QFileDialog.getSaveFileName(self, "Export .vyomtheme Profile", str(Path.home() / "my_studio.vyomtheme"), "Vyom Theme (*.vyomtheme)")
+        fp, _ = QFileDialog.getSaveFileName(self, "Export .vyomtheme", str(Path.home() / "my_vyom.vyomtheme"), "Vyom Theme (*.vyomtheme)")
         if fp:
             Path(fp).write_text(json.dumps(self.settings, indent=2))
-            self.status_lbl.setText(f"Exported shareable profile to {fp}")
+            play_vyom_sound("seal")
+            self.status_lbl.setText(f"Exported profile to {fp}")
 
     def _import_profile(self):
-        fp, _ = QFileDialog.getOpenFileName(self, "Import .vyomtheme Profile", str(Path.home()), "Vyom Theme (*.vyomtheme)")
+        fp, _ = QFileDialog.getOpenFileName(self, "Import .vyomtheme", str(Path.home()), "Vyom Theme (*.vyomtheme)")
         if fp:
             try:
                 loaded = json.loads(Path(fp).read_text())
                 self.settings.update(loaded)
                 save_ui_settings(self.settings)
+                apply_soul_mode(self.settings.get("soul_mode", "universal"))
                 apply_layout(self.settings.get("layout", "horizon"), take_snapshot=True)
                 apply_atmosphere(self.settings.get("atmosphere_mode", "auto"))
                 self._refresh_highlights()
-                self.status_lbl.setText(f"Imported & applied profile: {Path(fp).name}")
+                self.status_lbl.setText(f"Imported & applied: {Path(fp).name}")
             except Exception as e:
                 QMessageBox.warning(self, "Import Error", str(e))
 
@@ -3420,13 +3951,14 @@ class ChameleonStudioWindow(QWidget):
         if restore_safe_snapshot():
             self.settings = load_ui_settings()
             self._refresh_highlights()
-            self.status_lbl.setText("Rolled back cleanly to your previous working layout & settings.")
+            self.status_lbl.setText("Rolled back cleanly to your previous working setup.")
         else:
-            self.status_lbl.setText("No previous snapshot yet — morph a layout first to create one.")
+            self.status_lbl.setText("No snapshot yet — morph a layout first to create one.")
 
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-chameleon", f"{ICONS_DIR}/06-chameleon-studio.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = ChameleonStudioWindow()
     win.show()
@@ -3440,9 +3972,7 @@ EOF_MOD_VYOM_CHAMELEON_PY
 
 cat <<'EOF_MOD_VYOM_SHELL_DAEMON_PY' > /usr/lib/vyom/vyom_shell_daemon.py
 #!/usr/bin/env python3
-"""Vyom Shell Daemon v3.0.0 — Instant (<30ms) toggle for:
-  1. Universal Pulse & Life-Mode Command Hub (5-Mode Arc + Live Calculator + Smart OS Commands + All 12 Eternity Apps + Clutter-Filtered All Apps)
-  2. Custom Vyom Desktop Right-Click Context Menu"""
+"""Vyom Shell Daemon v3.2.0 — Instant (<30ms) Universal Pulse, 5 Life Modes & Context Menu."""
 import ast
 import operator
 import os
@@ -3473,6 +4003,7 @@ from vyom_common import (
     ICONS_DIR,
     LOGO_PATH,
     OBSIDIAN_QSS,
+    SHELL_FRAME_QSS,
     SOCK_PATH,
     VYOM_VERSION,
     discover_desktop_apps,
@@ -3480,9 +4011,10 @@ from vyom_common import (
     get_username,
     launch_exec,
     load_ui_settings,
+    play_vyom_sound,
     svg_icon,
 )
-from vyom_layouts import apply_layout, apply_life_mode
+from vyom_layouts import apply_layout, apply_life_mode, apply_soul_mode
 from vyom_atmosphere import apply_atmosphere
 
 SAFE_OPS = {
@@ -3505,30 +4037,26 @@ def safe_eval_math(expr: str):
 
 
 class VyomUniversalPulse(QWidget):
-    """Pillar 3: Life-Mode Workspaces Arc + Universal Pulse Command Bar + All 12 Functional Eternity Suite Icons."""
-
     ETERNITY_SUITE = [
         ("Vyom Core", "Native OS Control", "vyom-system-core", f"{ICONS_DIR}/01-vyom-core.png"),
         ("Kavach Shield", "Defense & Scanner", "vyom-kavach", f"{ICONS_DIR}/02-kavach-shield.png"),
         ("Pocket Sandbox", "Safe Containment", "vyom-sandbox", f"{ICONS_DIR}/03-pocket-sandbox.png"),
         ("Data Fabric", "Spatial Files", "vyom-data-nexus", f"{ICONS_DIR}/04-data-fabric.png"),
         ("Terminal", "Konsole CLI", "konsole", f"{ICONS_DIR}/05-terminal.png"),
-        ("Chameleon Studio", "Morph & Atmosphere", "vyom-chameleon", f"{ICONS_DIR}/06-chameleon-studio.png"),
-        ("Media Forge", "Bio-Acoustic Audio", "vyom-media-forge", f"{ICONS_DIR}/09-media-forge.png"),
+        ("Chameleon Studio", "Soul, Morph & 7 Skies", "vyom-chameleon", f"{ICONS_DIR}/06-chameleon-studio.png"),
+        ("Sound Studio", "Nada Brahma Audio", "vyom-media-forge", f"{ICONS_DIR}/09-media-forge.png"),
         ("Telemetry", "Live CPU/RAM/Net", "vyom-telemetry", f"{ICONS_DIR}/10-telemetry.png"),
         ("Atomic Update", "bootc Upgrade", "vyom-updater", f"{ICONS_DIR}/11-atomic-update.png"),
         ("Quantum Vault", "AES-256 Encryption", "vyom-vault", f"{ICONS_DIR}/12-quantum-vault.png"),
+        ("Quick Control", "Toggles & Sound", "vyom-quick-control", f"{ICONS_DIR}/14-quick-control.png"),
+        ("Drop Clipboard", "Snippets & Stash", "vyom-clipboard", f"{ICONS_DIR}/15-clipboard.png"),
+        ("Phone Bridge", "Smartphone Sync", "vyom-phone-bridge", f"{ICONS_DIR}/16-phone-bridge.png"),
+        ("Focus Sanctuary", "Timer & Eye Care", "vyom-focus", f"{ICONS_DIR}/17-focus-sanctuary.png"),
+        ("Snap & Annotate", "Capture & Markup", "vyom-snap", f"{ICONS_DIR}/18-snap-annotate.png"),
         ("Browser", "Firefox Web", "flatpak run org.mozilla.firefox", f"{ICONS_DIR}/08-browser.png"),
-        ("Setup Wizard", "First-Boot Studio", "vyom-welcome", f"{ICONS_DIR}/07-life-modes.png"),
     ]
 
-    LIFE_MODES = [
-        ("focus", "Focus"),
-        ("engineering", "Engineering"),
-        ("gaming", "Gaming"),
-        ("study", "Study"),
-        ("zen", "Zen"),
-    ]
+    LIFE_MODES = [("focus", "Focus"), ("engineering", "Engineering"), ("gaming", "Gaming"), ("study", "Study"), ("zen", "Zen")]
 
     def __init__(self):
         super().__init__()
@@ -3536,12 +4064,10 @@ class VyomUniversalPulse(QWidget):
         self.setWindowTitle("Vyom Prism")
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.resize(880, 580)
-
+        self.resize(900, 595)
         self.apps = discover_desktop_apps()
-        self.active_tab = "Eternity Suite"
-        self.tab_btns = {}
-        self.mode_btns = {}
+        self.active_tab = "Vyom Suite"
+        self.tab_btns, self.mode_btns = {}, {}
         self._build_ui()
 
     def toggle_open(self, default_tab: str = None):
@@ -3553,13 +4079,11 @@ class VyomUniversalPulse(QWidget):
         self._sync_mode_highlight()
         screen = QApplication.primaryScreen().availableGeometry()
         x = screen.x() + (screen.width() - self.width()) // 2
-        y = screen.y() + screen.height() - self.height() - 74
+        y = screen.y() + screen.height() - self.height() - 72
         self.move(max(screen.x() + 12, x), max(screen.y() + 12, y))
-        self.show()
-        self.raise_()
-        self.activateWindow()
-        self.search.clear()
-        self.search.setFocus()
+        self.show(); self.raise_(); self.activateWindow()
+        self.search.clear(); self.search.setFocus()
+        play_vyom_sound("window")
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape:
@@ -3576,16 +4100,14 @@ class VyomUniversalPulse(QWidget):
         root.setContentsMargins(8, 8, 8, 8)
         shell = QFrame()
         shell.setObjectName("pulseShell")
-        shell.setStyleSheet("#pulseShell { background: #0C111B; border: 1.5px solid #D97706; border-radius: 22px; }")
+        shell.setStyleSheet(f"#pulseShell {{ {SHELL_FRAME_QSS} border-radius: 22px; }}")
         root.addWidget(shell)
 
         main = QVBoxLayout(shell)
         main.setContentsMargins(18, 14, 18, 14)
         main.setSpacing(10)
 
-        # Top Life-Mode Selector Arc
-        mrow = QHBoxLayout()
-        mrow.setSpacing(7)
+        mrow = QHBoxLayout(); mrow.setSpacing(7)
         logo = QLabel()
         if os.path.isfile(LOGO_PATH):
             logo.setPixmap(QPixmap(LOGO_PATH).scaled(30, 30, Qt.KeepAspectRatio, Qt.SmoothTransformation))
@@ -3595,36 +4117,28 @@ class VyomUniversalPulse(QWidget):
         mlbl.setStyleSheet("color: #64748B; font-size: 10px; font-weight: 800; letter-spacing: 1px;")
         mrow.addWidget(mlbl)
         for mk, ml in self.LIFE_MODES:
-            mb = QPushButton(ml)
-            mb.setProperty("pill", True)
+            mb = QPushButton(ml); mb.setProperty("pill", True)
             mb.clicked.connect(lambda _=False, m=mk: self._pick_life_mode(m))
             self.mode_btns[mk] = mb
             mrow.addWidget(mb)
         mrow.addStretch()
 
-        for ik, tip, cmd in (("lock", "Lock", "loginctl lock-session"), ("restart", "Restart", "systemctl reboot"), ("power", "Shut Down", "systemctl poweroff")):
-            pb = QPushButton("")
-            pb.setIcon(svg_icon(ik, "#F59E0B", 16))
-            pb.setToolTip(tip)
-            pb.setFixedSize(34, 30)
+        for ik, tip, cmd in (("lock", "Lock", "loginctl lock-session"), ("power", "Samadhi Power Curtain", "vyom-power")):
+            pb = QPushButton(""); pb.setIcon(svg_icon(ik, "#F59E0B", 16)); pb.setToolTip(tip); pb.setFixedSize(36, 30)
             pb.clicked.connect(lambda _=False, c=cmd: self._run(c))
             mrow.addWidget(pb)
         main.addLayout(mrow)
 
-        # Universal Pulse Command Input
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Universal Pulse — Search apps, type math (=256*14), or run commands (>gaming, >macos, >rain, >sandbox, >update)...")
+        self.search.setPlaceholderText("Universal Pulse — Search apps, type math (=3840*2400), or commands (>shiv, >universal, >macos, >aurora, >snap, >power)...")
         self.search.setFixedHeight(40)
         self.search.textChanged.connect(self._render)
         self.search.returnPressed.connect(self._launch_first)
         main.addWidget(self.search)
 
-        # Tabs Row
         trow = QHBoxLayout()
-        for tb in ("Eternity Suite", "All Apps", "Recent"):
-            b = QPushButton(tb)
-            b.setProperty("pill", True)
-            b.setProperty("active", tb == self.active_tab)
+        for tb in ("Vyom Suite", "All Apps", "Recent"):
+            b = QPushButton(tb); b.setProperty("pill", True); b.setProperty("active", tb == self.active_tab)
             b.clicked.connect(lambda _=False, name=tb: self._switch_tab(name))
             self.tab_btns[tb] = b
             trow.addWidget(b)
@@ -3634,14 +4148,9 @@ class VyomUniversalPulse(QWidget):
         trow.addWidget(self.hint_lbl)
         main.addLayout(trow)
 
-        # Scroll Grid
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.host = QWidget()
-        self.host.setStyleSheet("background: transparent;")
-        self.grid = QGridLayout(self.host)
-        self.grid.setContentsMargins(2, 4, 4, 6)
-        self.grid.setSpacing(10)
+        self.scroll = QScrollArea(); self.scroll.setWidgetResizable(True)
+        self.host = QWidget(); self.host.setStyleSheet("background: transparent;")
+        self.grid = QGridLayout(self.host); self.grid.setContentsMargins(2, 4, 4, 6); self.grid.setSpacing(9)
         self.scroll.setWidget(self.host)
         main.addWidget(self.scroll, 1)
 
@@ -3651,9 +4160,7 @@ class VyomUniversalPulse(QWidget):
     def _sync_mode_highlight(self):
         cur = load_ui_settings().get("life_mode", "focus")
         for mk, b in self.mode_btns.items():
-            b.setProperty("active", mk == cur)
-            b.style().unpolish(b)
-            b.style().polish(b)
+            b.setProperty("active", mk == cur); b.style().unpolish(b); b.style().polish(b)
 
     def _pick_life_mode(self, mode: str):
         apply_life_mode(mode)
@@ -3663,45 +4170,36 @@ class VyomUniversalPulse(QWidget):
     def _switch_tab(self, name: str):
         self.active_tab = name
         for k, b in self.tab_btns.items():
-            b.setProperty("active", k == name)
-            b.style().unpolish(b)
-            b.style().polish(b)
+            b.setProperty("active", k == name); b.style().unpolish(b); b.style().polish(b)
         self._render()
 
     def _render(self):
         while self.grid.count():
-            item = self.grid.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-        q = self.search.text().strip()
-        ql = q.lower()
+            it = self.grid.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        q = self.search.text().strip(); ql = q.lower()
         tiles = []
-
-        # 1. Instant Calculator (=expr)
         if q.startswith("=") and len(q) > 1:
             try:
                 ans = safe_eval_math(q[1:].strip())
                 tiles.append((f"Result: {ans}", "Click to copy answer", f"COPY:{ans}", f"{ICONS_DIR}/01-vyom-core.png"))
             except Exception:
-                tiles.append(("Calculator", "Type valid math e.g. =1920*1080", "NOOP", f"{ICONS_DIR}/01-vyom-core.png"))
-        # 2. Smart Direct Pulse Directives (>cmd)
+                tiles.append(("Calculator", "e.g. =3840*2400", "NOOP", f"{ICONS_DIR}/01-vyom-core.png"))
         elif q.startswith(">"):
             directives = [
-                ("Morph Layout: Spatial Horizon", "Vyom floating horizon", "LAYOUT:horizon", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Morph Layout: Windows Classic", "Bottom taskbar + Win11", "LAYOUT:windows", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Morph Layout: macOS Studio", "Top bar + floating dock", "LAYOUT:macos", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Morph Layout: Zen Minimal", "Auto-hide distraction-free", "LAYOUT:zen", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Life Mode: Gaming", "Max performance + DND", "MODE:gaming", f"{ICONS_DIR}/07-life-modes.png"),
-                ("Life Mode: Focus", "Balanced + silent DND", "MODE:focus", f"{ICONS_DIR}/07-life-modes.png"),
-                ("Life Mode: Engineering", "High speed dev workspace", "MODE:engineering", f"{ICONS_DIR}/07-life-modes.png"),
-                ("Atmosphere: Rain Mist", "Switch living sky to rain", "ATMO:rain", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Atmosphere: Midnight Meteor", "Deep obsidian night sky", "ATMO:midnight", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Atmosphere: Auto Solar", "Live time & weather sync", "ATMO:auto", f"{ICONS_DIR}/06-chameleon-studio.png"),
-                ("Spawn Pocket Sandbox", "Isolated bubblewrap runner", "vyom-sandbox", f"{ICONS_DIR}/03-pocket-sandbox.png"),
-                ("Scan with Kavach Shield", "Open defense hub", "vyom-kavach", f"{ICONS_DIR}/02-kavach-shield.png"),
-                ("Open Quantum Vault", "AES-256 encrypted storage", "vyom-vault", f"{ICONS_DIR}/12-quantum-vault.png"),
-                ("Atomic System Update", "bootc upgrade & rollback", "vyom-updater", f"{ICONS_DIR}/11-atomic-update.png"),
+                ("Soul: Shiv–Shakti Signature", "Creator cosmic edition", "SOUL:shiv-shakti", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Soul: Universal Cosmos", "Neutral global edition", "SOUL:universal", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Layout: Spatial Horizon", "Vyom floating ribbon", "LAYOUT:horizon", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Layout: Windows Classic", "Bottom taskbar + Win11", "LAYOUT:windows", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Layout: macOS Studio", "Top bar + floating dock", "LAYOUT:macos", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Layout: Zen Minimal", "Auto-hide focus pill", "LAYOUT:zen", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Sky: Indrani Aurora", "Solar-gold & cyan aurora", "ATMO:aurora", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Sky: Varahi Monsoon", "Rain on glass peaks", "ATMO:monsoon", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Sky: Chamunda Void", "Starry meteor midnight", "ATMO:void", f"{ICONS_DIR}/06-chameleon-studio.png"),
+                ("Snap & Annotate", "Region capture + markup", "vyom-snap", f"{ICONS_DIR}/18-snap-annotate.png"),
+                ("Power Curtain", "Lock / Sleep / Restart / Off", "vyom-power", f"{ICONS_DIR}/19-power-curtain.png"),
+                ("Pocket Sandbox", "Isolated bubblewrap runner", "vyom-sandbox", f"{ICONS_DIR}/03-pocket-sandbox.png"),
             ]
             tok = ql[1:].strip()
             tiles = [d for d in directives if not tok or tok in d[0].lower() or tok in d[1].lower()]
@@ -3712,32 +4210,24 @@ class VyomUniversalPulse(QWidget):
             for a in self.apps:
                 if ql in a["name"].lower() or ql in a["comment"].lower():
                     tiles.append((a["name"][:18], a["comment"][:20], a["exec"], a["icon"]))
-        elif self.active_tab == "Eternity Suite":
+        elif self.active_tab == "Vyom Suite":
             tiles = list(self.ETERNITY_SUITE)
         elif self.active_tab == "All Apps":
             for a in self.apps:
-                if a["is_noise"]:
-                    continue
-                tiles.append((a["name"][:18], a["comment"][:20], a["exec"], a["icon"]))
+                if not a["is_noise"]:
+                    tiles.append((a["name"][:18], a["comment"][:20], a["exec"], a["icon"]))
         else:
             for p in get_recent_files(12, include_desktop_files=False):
                 tiles.append((p.name[:18], p.parent.name[:20], f"xdg-open '{p}'", "folder" if p.is_dir() else "file"))
 
         self._tiles = tiles
-        cols = 4
         for idx, (name, sub, cmd, ic) in enumerate(tiles):
-            r, c = divmod(idx, cols)
+            r, c = divmod(idx, 4)
             b = QPushButton(f"{name}\n{sub}")
-            b.setFixedHeight(78)
-            if ic in ("folder", "file"):
-                icon = svg_icon(ic, "#FBBF24", 28)
-            elif os.path.isfile(ic):
-                icon = QIcon(ic)
-            else:
-                icon = QIcon.fromTheme(ic, QIcon.fromTheme("application-x-executable"))
-            b.setIcon(icon)
-            b.setIconSize(QSize(34, 34))
-            b.setStyleSheet("QPushButton { text-align: left; padding: 9px 11px; background: #141B29; border: 1px solid #263145; border-radius: 14px; font-size: 11.5px; font-weight: 600; } QPushButton:hover { background: #2C2111; border: 1.5px solid #F59E0B; color: #FFFFFF; }")
+            b.setFixedHeight(74)
+            icon = svg_icon(ic, "#FBBF24", 26) if ic in ("folder", "file") else (QIcon(ic) if os.path.isfile(ic) else QIcon.fromTheme(ic, QIcon.fromTheme("application-x-executable")))
+            b.setIcon(icon); b.setIconSize(QSize(32, 32))
+            b.setStyleSheet("QPushButton { text-align: left; padding: 8px 10px; background: #141B29; border: 1px solid rgba(148,163,184,0.18); border-radius: 13px; font-size: 11px; font-weight: 600; } QPushButton:hover { background: #261E13; border: 1px solid #F59E0B; color: #FFFFFF; }")
             b.clicked.connect(lambda _=False, command=cmd: self._run(command))
             self.grid.addWidget(b, r, c)
 
@@ -3749,11 +4239,12 @@ class VyomUniversalPulse(QWidget):
         if cmd == "NOOP":
             return
         if cmd.startswith("COPY:"):
-            QApplication.clipboard().setText(cmd[5:])
-            self.hint_lbl.setText("Copied result to clipboard!")
-            return
+            QApplication.clipboard().setText(cmd[5:]); play_vyom_sound("tap")
+            self.hint_lbl.setText("Copied answer to clipboard!"); return
         self.hide()
-        if cmd.startswith("LAYOUT:"):
+        if cmd.startswith("SOUL:"):
+            apply_soul_mode(cmd.split(":", 1)[1])
+        elif cmd.startswith("LAYOUT:"):
             apply_layout(cmd.split(":", 1)[1], take_snapshot=True)
         elif cmd.startswith("MODE:"):
             apply_life_mode(cmd.split(":", 1)[1])
@@ -3770,57 +4261,30 @@ class VyomDesktopContextMenu(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setFixedWidth(292)
 
-        root = QVBoxLayout(self)
-        root.setContentsMargins(6, 6, 6, 6)
-        shell = QFrame()
-        shell.setStyleSheet("QFrame { background: #101622; border: 1.5px solid #D97706; border-radius: 16px; }")
+        root = QVBoxLayout(self); root.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame(); shell.setStyleSheet(f"QFrame {{ {SHELL_FRAME_QSS} border-radius: 16px; }}")
         root.addWidget(shell)
 
-        lay = QVBoxLayout(shell)
-        lay.setContentsMargins(10, 10, 10, 10)
-        lay.setSpacing(5)
-
+        lay = QVBoxLayout(shell); lay.setContentsMargins(10, 10, 10, 10); lay.setSpacing(5)
         def add_item(label, ik, cb, primary=False):
             b = QPushButton(f"  {label}")
             b.setIcon(svg_icon(ik, "#FBBF24" if primary else "#CBD5E1", 16))
-            if primary:
-                b.setStyleSheet("QPushButton { text-align: left; padding: 9px 12px; background: rgba(245,158,11,0.22); border: 1px solid #F59E0B; border-radius: 10px; color: #FCD34D; font-weight: 700; }")
-            else:
-                b.setStyleSheet("QPushButton { text-align: left; padding: 7px 12px; background: transparent; border: 1px solid transparent; border-radius: 10px; color: #E2E8F0; } QPushButton:hover { background: #251F14; border: 1px solid rgba(245,158,11,0.65); }")
+            b.setStyleSheet("QPushButton { text-align: left; padding: 9px 12px; background: rgba(245,158,11,0.20); border: 1px solid #F59E0B; border-radius: 10px; color: #FCD34D; font-weight: 700; }" if primary else "QPushButton { text-align: left; padding: 7px 12px; background: transparent; border: 1px solid transparent; border-radius: 10px; color: #E2E8F0; } QPushButton:hover { background: #241D12; border: 1px solid rgba(245,158,11,0.55); }")
             b.clicked.connect(lambda: (self.hide(), cb()))
             lay.addWidget(b)
 
-        add_item("Chameleon Studio (Morph & Sky)", "sparkles", lambda: launch_exec("vyom-chameleon"), primary=True)
-        add_item("Open Vyom System Core", "gear", lambda: launch_exec("vyom-system-core"))
+        add_item("Chameleon Studio (Soul & Skies)", "sparkles", lambda: launch_exec("vyom-chameleon"), primary=True)
+        add_item("Quick Control Center", "sound", lambda: launch_exec("vyom-quick-control"))
+        add_item("Snap & Annotate Screen", "camera", lambda: launch_exec("vyom-snap"))
+        add_item("Open Vyom Core Settings", "gear", lambda: launch_exec("vyom-system-core"))
         add_item("Kavach Immune Shield", "shield", lambda: launch_exec("vyom-kavach"))
-        add_item("Pocket Dimension Sandbox", "cube", lambda: launch_exec("vyom-sandbox"))
         add_item("Open Terminal Here", "terminal", lambda: launch_exec(f"konsole --workdir '{Path.home() / 'Desktop'}'"))
-        add_item("Refresh Desktop & Dock", "restart", lambda: launch_exec("vyom-apply-ui --force"))
-
-        sep = QFrame()
-        sep.setFixedHeight(1)
-        sep.setStyleSheet("background: #253045; border: none;")
-        lay.addWidget(sep)
-
-        lrow = QHBoxLayout()
-        for lk, ll in (("horizon", "Horizon"), ("windows", "Win11"), ("macos", "macOS"), ("zen", "Zen")):
-            lb = QPushButton(ll)
-            lb.setStyleSheet("QPushButton { padding: 4px; font-size: 10px; border-radius: 8px; }")
-            lb.clicked.connect(lambda _=False, k=lk: (self.hide(), apply_layout(k, take_snapshot=True)))
-            lrow.addWidget(lb)
-        lay.addLayout(lrow)
-
-        add_item("Advanced Linux / KDE Settings", "display", lambda: launch_exec("systemsettings"))
+        add_item("Samadhi Power Curtain", "power", lambda: launch_exec("vyom-power"))
 
     def toggle_at_cursor(self):
         if self.isVisible():
-            self.hide()
-            return
-        pos = QCursor.pos()
-        self.move(pos.x(), pos.y())
-        self.show()
-        self.raise_()
-        self.activateWindow()
+            self.hide(); return
+        pos = QCursor.pos(); self.move(pos.x(), pos.y()); self.show(); self.raise_(); self.activateWindow()
 
 
 class CommandBridge(QObject):
@@ -3833,7 +4297,6 @@ def main():
             os.unlink(SOCK_PATH)
     except Exception:
         pass
-
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     app.setStyleSheet(OBSIDIAN_QSS)
@@ -3845,21 +4308,17 @@ def main():
     def handle_cmd(cmd: str):
         c = cmd.strip()
         if c == "toggle:portal":
-            ctx.hide()
-            pulse.toggle_open("Eternity Suite")
+            ctx.hide(); pulse.toggle_open("Vyom Suite")
         elif c in ("toggle:prism", "toggle:canopy"):
-            ctx.hide()
-            pulse.toggle_open("All Apps")
+            ctx.hide(); pulse.toggle_open("All Apps")
         elif c == "toggle:menu":
-            pulse.hide()
-            ctx.toggle_at_cursor()
+            pulse.hide(); ctx.toggle_at_cursor()
 
     bridge.commandReceived.connect(handle_cmd)
 
     def serve():
         srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        srv.bind(SOCK_PATH)
-        srv.listen(8)
+        srv.bind(SOCK_PATH); srv.listen(8)
         while True:
             try:
                 conn, _ = srv.accept()
@@ -3881,8 +4340,7 @@ EOF_MOD_VYOM_SHELL_DAEMON_PY
 
 cat <<'EOF_MOD_VYOM_SYSTEM_CORE_PY' > /usr/lib/vyom/vyom_system_core.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 — 01 • Vyom Core (Native Control Center — Zero External Popups Required)."""
-import os
+"""Vyom OS v3.2.0 — 01 • Vyom Core (FIXED Display Wrapping + 4K Presets + Sound & Cursor Hub)."""
 import re
 import subprocess
 import sys
@@ -3896,6 +4354,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QProgressBar,
     QPushButton,
     QSlider,
@@ -3909,14 +4368,17 @@ from vyom_common import (
     ICONS_DIR,
     OBSIDIAN_QSS,
     ObsidianTitleBar,
+    SHELL_FRAME_QSS,
     VYOM_VERSION,
     get_telemetry,
     get_username,
     launch_exec,
     load_ui_settings,
+    play_vyom_sound,
     save_ui_settings,
+    set_app_identity,
 )
-from vyom_layouts import apply_layout, apply_life_mode
+from vyom_layouts import apply_layout, apply_life_mode, apply_soul_mode
 
 
 def run_quick(cmd: list) -> str:
@@ -3931,7 +4393,7 @@ class TelemetryOrb(QWidget):
     def __init__(self):
         super().__init__()
         self.phase = 35.0
-        self.setFixedSize(110, 110)
+        self.setFixedSize(106, 106)
 
     def set_cpu_phase(self, cpu: int):
         np = (35.0 + cpu * 2.8) % 360.0
@@ -3943,37 +4405,38 @@ class TelemetryOrb(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         cx, cy = self.width() / 2, self.height() / 2
-        for r, alpha, w in ((48, 75, 1.5), (39, 145, 2.5), (29, 210, 3.0)):
-            p.setPen(QPen(QColor(245, 158, 11, alpha), w))
+        for r, col, w in ((46, QColor(186, 230, 253, 60), 1.5), (37, QColor(245, 158, 11, 145), 2.5), (27, QColor(253, 224, 130, 200), 2.5)):
+            p.setPen(QPen(col, w))
             p.drawEllipse(QPointF(cx, cy), r, r)
-        pen = QPen(QColor("#FDE68A"), 3.5)
+        pen = QPen(QColor("#FDE68A"), 3.2)
         pen.setCapStyle(Qt.RoundCap)
         p.setPen(pen)
-        p.drawArc(QRectF(cx - 39, cy - 39, 78, 78), int(self.phase * 16), 115 * 16)
-        grad = QLinearGradient(cx - 12, cy - 12, cx + 12, cy + 12)
+        p.drawArc(QRectF(cx - 37, cy - 37, 74, 74), int(self.phase * 16), 115 * 16)
+        grad = QLinearGradient(cx - 11, cy - 11, cx + 11, cy + 11)
         grad.setColorAt(0, QColor("#FEF08A"))
         grad.setColorAt(1, QColor(245, 158, 11, 45))
         p.setBrush(grad)
         p.setPen(Qt.NoPen)
-        p.drawEllipse(QPointF(cx, cy), 11, 11)
+        p.drawEllipse(QPointF(cx, cy), 10, 10)
 
 
 class VyomSystemCore(QWidget):
     REALMS = [
         ("01 • SYSTEM & UPDATES", [("OS Info & Atomic Updates", "system")]),
-        ("02 • CHAMELEON & SKY", [("Layouts & Living Atmosphere", "chameleon")]),
-        ("03 • DISPLAY & FOCUS", [("Display & Scaling", "display"), ("Notifications & Modes", "notifications")]),
-        ("04 • CONNECTIVITY", [("Wi-Fi & Networks", "network"), ("Audio & Media Forge", "audio")]),
+        ("02 • CHAMELEON & SOUL", [("Soul, Layouts & 7 Skies", "chameleon")]),
+        ("03 • DISPLAY & FOCUS", [("Display & 4K Scaling", "display"), ("Life Modes & Notifications", "notifications")]),
+        ("04 • SOUND & NETWORK", [("Wi-Fi & Phone Bridge", "network"), ("Audio, Sound Pack & Cursor", "audio")]),
         ("05 • PERFORMANCE", [("Power, ZRAM & Telemetry", "performance")]),
-        ("06 • KAVACH & SECURITY", [("Kavach Shield & Sandbox", "security"), ("Vault, Account & Login", "identity")]),
+        ("06 • KAVACH & VAULT", [("Kavach Shield & Sandbox", "security"), ("Vault, Account & Power", "identity")]),
     ]
 
     def __init__(self, initial_key: str = "system"):
         super().__init__()
-        self.setWindowTitle("Vyom System Core")
+        self.setWindowTitle("Vyom Core")
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.resize(1120, 690)
+        self.setMaximumWidth(1480)  # Hard safety guard so NO child widget can ever stretch the window off-screen!
         self.settings = load_ui_settings()
         self.realm_frames = []
         self.sub_btns = []
@@ -3991,7 +4454,7 @@ class VyomSystemCore(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("coreShell")
-        shell.setStyleSheet("#coreShell { background: #0B0F17; border: 1.5px solid #2A364B; border-radius: 18px; }")
+        shell.setStyleSheet(f"#coreShell {{ {SHELL_FRAME_QSS} }}")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -3999,11 +4462,11 @@ class VyomSystemCore(QWidget):
         root.setSpacing(8)
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search settings, Kavach, display, Wi-Fi...")
+        self.search.setPlaceholderText("Search settings, 4K display, sound, cursor...")
         self.search.setFixedWidth(280)
         self.search.textChanged.connect(self._filter_realms)
 
-        root.addWidget(ObsidianTitleBar(self, "VYOM CORE", f"v{VYOM_VERSION} Eternity Edition • Native System Hub", icon_path=f"{ICONS_DIR}/01-vyom-core.png", extra_widget=self.search))
+        root.addWidget(ObsidianTitleBar(self, "VYOM CORE", f"v{VYOM_VERSION} • Native System Hub", icon_path=f"{ICONS_DIR}/01-vyom-core.png", extra_widget=self.search))
 
         body = QHBoxLayout()
         body.setContentsMargins(14, 2, 14, 0)
@@ -4038,7 +4501,7 @@ class VyomSystemCore(QWidget):
         center.setSpacing(10)
 
         top_card = QFrame()
-        top_card.setStyleSheet("QFrame { background: #121824; border: 1px solid #263145; border-radius: 15px; }")
+        top_card.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 15px; }")
         tl = QHBoxLayout(top_card)
         tl.setContentsMargins(14, 9, 14, 9)
         tl.setSpacing(14)
@@ -4048,34 +4511,24 @@ class VyomSystemCore(QWidget):
 
         bars = QVBoxLayout()
         bars.setSpacing(5)
-        self.cpu_lbl = QLabel("CPU: 6%")
-        self.cpu_lbl.setStyleSheet("border: none; font-weight: 600; font-size: 11.5px;")
-        self.cpu_bar = QProgressBar()
-        self.cpu_bar.setFixedHeight(7)
-        self.cpu_bar.setTextVisible(False)
+        self.cpu_lbl = QLabel("CPU: 6%"); self.cpu_lbl.setStyleSheet("border: none; font-weight: 600; font-size: 11.5px;")
+        self.cpu_bar = QProgressBar(); self.cpu_bar.setFixedHeight(7); self.cpu_bar.setTextVisible(False)
         self.cpu_bar.setStyleSheet("QProgressBar { background: #1E293B; border-radius: 3px; } QProgressBar::chunk { background: #F59E0B; border-radius: 3px; }")
-        self.ram_lbl = QLabel("RAM: 30%")
-        self.ram_lbl.setStyleSheet("border: none; font-weight: 600; font-size: 11.5px;")
-        self.ram_bar = QProgressBar()
-        self.ram_bar.setFixedHeight(7)
-        self.ram_bar.setTextVisible(False)
-        self.ram_bar.setStyleSheet("QProgressBar { background: #1E293B; border-radius: 3px; } QProgressBar::chunk { background: #FBBF24; border-radius: 3px; }")
-        self.therm_lbl = QLabel("Thermal: 42°C  •  FOCUS MODE")
-        self.therm_lbl.setStyleSheet("color: #FCD34D; font-size: 11px; font-weight: 600; border: none;")
+        self.ram_lbl = QLabel("RAM: 30%"); self.ram_lbl.setStyleSheet("border: none; font-weight: 600; font-size: 11.5px;")
+        self.ram_bar = QProgressBar(); self.ram_bar.setFixedHeight(7); self.ram_bar.setTextVisible(False)
+        self.ram_bar.setStyleSheet("QProgressBar { background: #1E293B; border-radius: 3px; } QProgressBar::chunk { background: #BAE6FD; border-radius: 3px; }")
+        self.therm_lbl = QLabel("Thermal: 42°C  •  FOCUS MODE"); self.therm_lbl.setStyleSheet("color: #FCD34D; font-size: 11px; font-weight: 600; border: none;")
         for w in (self.cpu_lbl, self.cpu_bar, self.ram_lbl, self.ram_bar, self.therm_lbl):
             bars.addWidget(w)
         tl.addLayout(bars, 1)
 
         upd_box = QFrame()
-        upd_box.setStyleSheet("QFrame { background: #171F2E; border: 1px solid rgba(245,158,11,0.50); border-radius: 13px; }")
+        upd_box.setStyleSheet("QFrame { background: #161E2D; border: 1px solid rgba(245,158,11,0.38); border-radius: 13px; }")
         ul = QVBoxLayout(upd_box)
         ul.setContentsMargins(14, 9, 14, 9)
-        u1 = QLabel(f"Vyom OS v{VYOM_VERSION}  •  Eternity")
-        u1.setStyleSheet("color: #10B981; font-weight: 700; font-size: 12px; border: none;")
-        u2 = QLabel("Atomic Bedrock • Kavach Active")
-        u2.setStyleSheet("color: #94A3B8; font-size: 10.5px; border: none;")
-        ubtn = QPushButton("Atomic Update & Rollback")
-        ubtn.setProperty("accent", True)
+        u1 = QLabel(f"Vyom OS v{VYOM_VERSION}"); u1.setStyleSheet("color: #10B981; font-weight: 700; font-size: 12px; border: none;")
+        u2 = QLabel("Atomic Bedrock • Nada Brahma Audio"); u2.setStyleSheet("color: #94A3B8; font-size: 10.5px; border: none;")
+        ubtn = QPushButton("Atomic Update & Rollback"); ubtn.setProperty("accent", True)
         ubtn.clicked.connect(lambda: launch_exec("vyom-updater"))
         ul.addWidget(u1); ul.addWidget(u2); ul.addWidget(ubtn)
         tl.addWidget(upd_box)
@@ -4102,24 +4555,21 @@ class VyomSystemCore(QWidget):
         self.hw_ram = QLabel("Memory\nDetecting...")
         self.hw_disk = QLabel("Storage\nDetecting...")
         for lbl in (self.hw_cpu, self.hw_ram, self.hw_disk):
-            lbl.setStyleSheet("background: #121824; border: 1px solid #263145; border-radius: 12px; padding: 8px 11px; font-size: 10.8px; color: #CBD5E1;")
+            lbl.setStyleSheet("background: #121824; border: 1px solid #222C3F; border-radius: 12px; padding: 8px 11px; font-size: 10.8px; color: #CBD5E1;")
             hw_row.addWidget(lbl)
         center.addLayout(hw_row)
         body.addLayout(center, 1)
-
         root.addLayout(body, 1)
 
     def _card(self, title: str, kde_kcm: str = None):
         f = QFrame()
-        f.setStyleSheet("QFrame { background: #121824; border: 1px solid #263145; border-radius: 15px; }")
+        f.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 15px; }")
         l = QVBoxLayout(f)
         l.setContentsMargins(16, 13, 16, 13)
         l.setSpacing(10)
         hr = QHBoxLayout()
-        tl = QLabel(title)
-        tl.setStyleSheet("color: #FBBF24; font-weight: 700; font-size: 13.5px; border: none;")
-        hr.addWidget(tl)
-        hr.addStretch()
+        tl = QLabel(title); tl.setStyleSheet("color: #FBBF24; font-weight: 700; font-size: 13.5px; border: none;")
+        hr.addWidget(tl); hr.addStretch()
         if kde_kcm:
             kb = QPushButton("Advanced KDE ↗")
             kb.setStyleSheet("QPushButton { padding: 4px 9px; font-size: 10px; border-radius: 8px; }")
@@ -4131,10 +4581,10 @@ class VyomSystemCore(QWidget):
     def _page_system(self):
         f, l = self._card("01 • System Core — Forever Atomic Bedrock", "kcm_about-distro")
         info = QLabel(
-            f"OS Release:   Vyom OS v{VYOM_VERSION} (Eternity Edition)\n"
+            f"OS Release:   Vyom OS v{VYOM_VERSION} (Universal Cosmos & Shiv-Shakti Signature)\n"
             "Foundation:   Immutable Signed Atomic Core (bootc + composefs + ZRAM tuned)\n"
-            "Security:     Kavach Immune Sentinel + bubblewrap Pocket Sandboxes + AES-256 Vault\n"
-            "Atmosphere:   Living Solar/Weather Sky + 3-Mode Auto-Centered Plymouth VFX"
+            "Audio & Cursor: 48 kHz Nada Brahma Sound Pack + Vyom-Obsidian-Cursor Suite\n"
+            "Boot VFX:     Jyotirlinga Pillar of Light • Winged Shiva Awakening • Tandava • Samadhi"
         )
         info.setStyleSheet("color: #CBD5E1; border: none;")
         l.addWidget(info)
@@ -4154,18 +4604,26 @@ class VyomSystemCore(QWidget):
         return f
 
     def _page_chameleon(self):
-        f, l = self._card("02 • Chameleon Studio & Living Atmosphere")
-        desc = QLabel("Morph instantly between Spatial Horizon, Windows Classic, macOS Studio, and Zen Minimal — or describe your mood in plain words inside Chameleon Studio.")
-        desc.setWordWrap(True)
-        desc.setStyleSheet("color: #CBD5E1; border: none;")
+        f, l = self._card("02 • Soul Mode, Chameleon Layouts & 7 Living Skies")
+        desc = QLabel("Choose between Universal Cosmos (clean neutral global edition) or Shiv–Shakti Signature (devotional cosmic edition), or morph your entire desktop layout in 1 click.")
+        desc.setWordWrap(True); desc.setStyleSheet("color: #CBD5E1; border: none;")
         l.addWidget(desc)
+        srow = QHBoxLayout()
+        b_u = QPushButton("Universal Cosmos (Neutral Global)")
+        b_u.clicked.connect(lambda: apply_soul_mode("universal"))
+        b_s = QPushButton("Shiv–Shakti Signature (Creator Edition)")
+        b_s.clicked.connect(lambda: apply_soul_mode("shiv-shakti"))
+        srow.addWidget(b_u); srow.addWidget(b_s)
+        l.addLayout(srow)
+
         lrow = QHBoxLayout()
         for lk, ll in (("horizon", "Spatial Horizon"), ("windows", "Windows Classic"), ("macos", "macOS Studio"), ("zen", "Zen Minimal")):
             b = QPushButton(ll)
             b.clicked.connect(lambda _=False, k=lk: apply_layout(k, take_snapshot=True))
             lrow.addWidget(b)
         l.addLayout(lrow)
-        big = QPushButton("Launch Full Chameleon Studio (Natural-Language Morph & Living Sky)")
+
+        big = QPushButton("Launch Full Chameleon Studio (7 Skies, Mood Prompt & Rollback)")
         big.setProperty("accent", True)
         big.clicked.connect(lambda: launch_exec("vyom-chameleon"))
         l.addWidget(big)
@@ -4173,16 +4631,21 @@ class VyomSystemCore(QWidget):
         return f
 
     def _page_display(self):
-        f, l = self._card("03 • Display Resolution & Scaling (Native)", "kcm_kscreen")
-        self.disp_info = QLabel("Reading monitor info...")
-        self.disp_info.setStyleSheet("background: #0D121B; border: 1px solid #242E42; border-radius: 10px; padding: 10px; font-family: monospace; font-size: 11px; color: #CBD5E1;")
+        # FIXED: Uses bounded QPlainTextEdit with wrap enabled — NEVER stretches window horizontally!
+        f, l = self._card("03 • Display Resolution & 4K Scaling (Native)", "kcm_kscreen")
+        self.disp_info = QPlainTextEdit("Reading active display modes...")
+        self.disp_info.setReadOnly(True)
+        self.disp_info.setFixedHeight(112)
+        self.disp_info.setLineWrapMode(QPlainTextEdit.WidgetWidth)
         l.addWidget(self.disp_info)
+
         rrow = QHBoxLayout()
-        for res in ("1920x1080", "1600x900", "1280x720"):
+        for res in ("3840x2400", "1920x1200", "1920x1080", "1280x720"):
             b = QPushButton(res)
             b.clicked.connect(lambda _=False, r=res: self._apply_display(r, None))
             rrow.addWidget(b)
         l.addLayout(rrow)
+
         srow = QHBoxLayout()
         for sc in ("1", "1.25", "1.5", "2"):
             b = QPushButton(f"Scale {int(float(sc)*100)}%")
@@ -4193,7 +4656,7 @@ class VyomSystemCore(QWidget):
         return f
 
     def _page_notifications(self):
-        f, l = self._card("03 • Life Modes & Notifications", "kcm_notifications")
+        f, l = self._card("03 • Pancha-Kritya Life Modes & Focus Sanctuary", "kcm_notifications")
         mrow = QHBoxLayout()
         for mk, ml in (("focus", "Focus"), ("engineering", "Engineering"), ("gaming", "Gaming"), ("study", "Study"), ("zen", "Zen")):
             b = QPushButton(ml)
@@ -4203,60 +4666,75 @@ class VyomSystemCore(QWidget):
         chk = QCheckBox("Do Not Disturb (Silence all desktop popups)")
         chk.toggled.connect(lambda on: subprocess.Popen(["kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", "2099-01-01T00:00:00" if on else ""]))
         l.addWidget(chk)
-        tb = QPushButton("Send Test Notification")
-        tb.clicked.connect(lambda: subprocess.Popen(["notify-send", "-a", "Vyom OS", "Vyom Core", "Notification pipeline is active."]))
-        l.addWidget(tb)
+        row = QHBoxLayout()
+        b1 = QPushButton("Open Focus Sanctuary Timer")
+        b1.setProperty("accent", True)
+        b1.clicked.connect(lambda: launch_exec("vyom-focus"))
+        b2 = QPushButton("Test Notification + Sound")
+        b2.clicked.connect(lambda: (play_vyom_sound("notify"), subprocess.Popen(["notify-send", "-a", "Vyom OS", "Vyom Core", "Ganga Jal Drop notification active."])))
+        row.addWidget(b1); row.addWidget(b2)
+        l.addLayout(row)
         l.addStretch()
         return f
 
     def _page_network(self):
-        f, l = self._card("04 • Wi-Fi & Networks (Native)", "kcm_networkmanagement")
-        self.net_status = QLabel("Checking interfaces...")
-        self.net_status.setStyleSheet("background: #0D121B; border: 1px solid #242E42; border-radius: 10px; padding: 10px; font-family: monospace; font-size: 11px; color: #CBD5E1;")
+        f, l = self._card("04 • Wi-Fi, Networks & Phone Bridge", "kcm_networkmanagement")
+        self.net_status = QPlainTextEdit("Checking interfaces...")
+        self.net_status.setReadOnly(True)
+        self.net_status.setFixedHeight(104)
         l.addWidget(self.net_status)
         row = QHBoxLayout()
         for lbl, cmd in (("Wi-Fi On", ["nmcli", "radio", "wifi", "on"]), ("Wi-Fi Off", ["nmcli", "radio", "wifi", "off"]), ("Refresh", None)):
             b = QPushButton(lbl)
             b.clicked.connect(lambda _=False, c=cmd: (subprocess.Popen(c) if c else None, QTimer.singleShot(500, self._refresh_network)))
             row.addWidget(b)
+        b_pb = QPushButton("Open Phone Bridge")
+        b_pb.setProperty("accent", True)
+        b_pb.clicked.connect(lambda: launch_exec("vyom-phone-bridge"))
+        row.addWidget(b_pb)
         l.addLayout(row)
         l.addStretch()
         return f
 
     def _page_audio(self):
-        f, l = self._card("04 • Audio & Media Forge (Native)", "kcm_pulseaudio")
-        self.vol_lbl = QLabel("Master Volume: 70%")
-        self.vol_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; border: none;")
+        f, l = self._card("04 • Audio, Nada Brahma Sound Pack & Obsidian Cursor", "kcm_pulseaudio")
+        self.vol_lbl = QLabel("Master Volume: 70%"); self.vol_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; border: none;")
         l.addWidget(self.vol_lbl)
-        self.vol_slider = QSlider(Qt.Horizontal)
-        self.vol_slider.setRange(0, 100)
-        self.vol_slider.setValue(70)
+        self.vol_slider = QSlider(Qt.Horizontal); self.vol_slider.setRange(0, 100); self.vol_slider.setValue(70)
         self.vol_slider.valueChanged.connect(lambda v: (self.vol_lbl.setText(f"Master Volume: {v}%"), subprocess.Popen(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%"])))
         l.addWidget(self.vol_slider)
-        row = QHBoxLayout()
-        b1 = QPushButton("Toggle Mute")
-        b1.clicked.connect(lambda: subprocess.Popen(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]))
-        b2 = QPushButton("Open Media Forge (Bio-Acoustic Synth)")
-        b2.setProperty("accent", True)
-        b2.clicked.connect(lambda: launch_exec("vyom-media-forge"))
-        row.addWidget(b1); row.addWidget(b2)
-        l.addLayout(row)
+
+        srow = QHBoxLayout()
+        for sk, sl in (("full", "Sounds: Full"), ("quiet", "Sounds: Quiet"), ("silent", "Sounds: Silent")):
+            b = QPushButton(sl)
+            b.clicked.connect(lambda _=False, k=sk: (self.settings.__setitem__("sound_level", k), save_ui_settings(self.settings), play_vyom_sound("tap")))
+            srow.addWidget(b)
+        l.addLayout(srow)
+
+        crow = QHBoxLayout()
+        b_c1 = QPushButton("Use Vyom-Obsidian-Cursor")
+        b_c1.clicked.connect(lambda: self._set_cursor("Vyom-Obsidian-Cursor"))
+        b_c2 = QPushButton("Use Classic Breeze Cursor")
+        b_c2.clicked.connect(lambda: self._set_cursor("breeze_cursors"))
+        b_ns = QPushButton("Open Sound Studio")
+        b_ns.setProperty("accent", True)
+        b_ns.clicked.connect(lambda: launch_exec("vyom-media-forge"))
+        crow.addWidget(b_c1); crow.addWidget(b_c2); crow.addWidget(b_ns)
+        l.addLayout(crow)
         l.addStretch()
         return f
 
     def _page_performance(self):
         f, l = self._card("05 • Power Profiles, ZRAM & Live Telemetry", "kcm_powerdevilprofilesconfig")
-        self.pwr_lbl = QLabel("Power Profile: Checking...")
-        self.pwr_lbl.setStyleSheet("color: #CBD5E1; border: none;")
+        self.pwr_lbl = QLabel("Power Profile: Checking..."); self.pwr_lbl.setStyleSheet("color: #CBD5E1; border: none;")
         l.addWidget(self.pwr_lbl)
         row = QHBoxLayout()
         for pr, lbl in (("power-saver", "Power Saver"), ("balanced", "Balanced"), ("performance", "Performance")):
             b = QPushButton(lbl)
-            b.clicked.connect(lambda _=False, p=pr: (subprocess.Popen(["powerprofilesctl", "set", p]), QTimer.singleShot(400, self._refresh_power)))
+            b.clicked.connect(lambda _=False, p=pr: (subprocess.Popen(["powerprofilesctl", "set", p]), play_vyom_sound("tap"), QTimer.singleShot(400, self._refresh_power)))
             row.addWidget(b)
         l.addLayout(row)
-        bmon = QPushButton("Open Live Telemetry & Process Manager")
-        bmon.setProperty("accent", True)
+        bmon = QPushButton("Open Live Telemetry & Process Manager"); bmon.setProperty("accent", True)
         bmon.clicked.connect(lambda: launch_exec("vyom-telemetry"))
         l.addWidget(bmon)
         l.addStretch()
@@ -4269,31 +4747,30 @@ class VyomSystemCore(QWidget):
         chk.toggled.connect(lambda on: (self.settings.__setitem__("kavach_watch", on), save_ui_settings(self.settings)))
         l.addWidget(chk)
         row = QHBoxLayout()
-        b1 = QPushButton("Open Kavach Defense Hub")
-        b1.setProperty("accent", True)
-        b1.clicked.connect(lambda: launch_exec("vyom-kavach"))
-        b2 = QPushButton("Open Pocket Dimension Sandbox")
-        b2.clicked.connect(lambda: launch_exec("vyom-sandbox"))
+        b1 = QPushButton("Open Kavach Defense Hub"); b1.setProperty("accent", True); b1.clicked.connect(lambda: launch_exec("vyom-kavach"))
+        b2 = QPushButton("Open Pocket Dimension Sandbox"); b2.clicked.connect(lambda: launch_exec("vyom-sandbox"))
         row.addWidget(b1); row.addWidget(b2)
         l.addLayout(row)
         l.addStretch()
         return f
 
     def _page_identity(self):
-        f, l = self._card("06 • Quantum Vault, Account & Login", "kcm_users")
+        f, l = self._card("06 • Quantum Vault, Account & Power Curtain", "kcm_users")
         info = QLabel(f"User: {get_username()} (Administrator)\nLogin Screen: Pure Qt6 Vyom Obsidian Glass\nEncrypted Enclave: OpenSSL AES-256 Quantum Vault")
         info.setStyleSheet("color: #CBD5E1; border: none;")
         l.addWidget(info)
         row = QHBoxLayout()
-        b1 = QPushButton("Open Quantum Vault")
-        b1.setProperty("accent", True)
-        b1.clicked.connect(lambda: launch_exec("vyom-vault"))
-        b2 = QPushButton("Lock Screen Now")
-        b2.clicked.connect(lambda: launch_exec("loginctl lock-session"))
+        b1 = QPushButton("Open Quantum Vault"); b1.setProperty("accent", True); b1.clicked.connect(lambda: launch_exec("vyom-vault"))
+        b2 = QPushButton("Open Power Curtain"); b2.clicked.connect(lambda: launch_exec("vyom-power"))
         row.addWidget(b1); row.addWidget(b2)
         l.addLayout(row)
         l.addStretch()
         return f
+
+    def _set_cursor(self, name: str):
+        subprocess.Popen(["kwriteconfig6", "--file", "kcminputrc", "--group", "Mouse", "--key", "cursorTheme", name])
+        subprocess.Popen(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        play_vyom_sound("tap")
 
     def _open_page(self, key: str):
         if key not in self.pages:
@@ -4307,7 +4784,7 @@ class VyomSystemCore(QWidget):
             else:
                 sb.setStyleSheet("QPushButton { text-align: left; background: transparent; border: none; color: #CBD5E1; font-size: 11px; padding: 2px 4px; border-radius: 6px; } QPushButton:hover { color: #FCD34D; }")
         for i, rf in enumerate(self.realm_frames):
-            rf.setStyleSheet("QFrame { background: #1F1B14; border: 1.5px solid #F59E0B; border-radius: 12px; }" if i == active_r else "QFrame { background: #121824; border: 1px solid #242E42; border-radius: 12px; }")
+            rf.setStyleSheet("QFrame { background: #1C1914; border: 1px solid rgba(245,158,11,0.65); border-radius: 12px; }" if i == active_r else "QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 12px; }")
         if key == "display":
             self._refresh_display()
         elif key == "network":
@@ -4322,8 +4799,15 @@ class VyomSystemCore(QWidget):
 
     def _refresh_display(self):
         clean = re.sub(r"\x1b\[[0-9;]*m", "", run_quick(["kscreen-doctor", "-o"]))
-        lines = [ln for ln in clean.splitlines() if any(k in ln for k in ("Output:", "Geometry:", "Scale:", "Modes:"))][:6]
-        self.disp_info.setText("\n".join(lines) if lines else "Display active")
+        out_lines = []
+        for ln in clean.splitlines():
+            s = ln.strip()
+            if s.startswith(("Output:", "Geometry:", "Scale:")):
+                out_lines.append(s)
+            elif s.startswith("Modes:"):
+                modes = re.findall(r"\d+x\d+@\d+", s)[:8]
+                out_lines.append("Available Modes (top 8): " + ", ".join(modes))
+        self.disp_info.setPlainText("\n".join(out_lines) if out_lines else "Display active (open Advanced KDE ↗ for full multi-monitor controls).")
 
     def _apply_display(self, res=None, scale=None):
         clean = re.sub(r"\x1b\[[0-9;]*m", "", run_quick(["kscreen-doctor", "-o"]))
@@ -4335,20 +4819,19 @@ class VyomSystemCore(QWidget):
         if scale:
             args.append(f"output.{out_name}.scale.{scale}")
         subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        play_vyom_sound("tap")
         QTimer.singleShot(800, self._refresh_display)
 
     def _refresh_network(self):
-        self.net_status.setText(run_quick(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"]) or "NetworkManager active")
+        self.net_status.setPlainText(run_quick(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"]) or "NetworkManager active")
 
     def _refresh_power(self):
         self.pwr_lbl.setText(f"Active Power Profile: {(run_quick(['powerprofilesctl', 'get']) or 'balanced').upper()}  •  ZRAM Tuning: Active")
 
     def _refresh_telemetry(self):
         t = get_telemetry()
-        self.cpu_lbl.setText(f"CPU: {t['cpu']}%")
-        self.cpu_bar.setValue(t["cpu"])
-        self.ram_lbl.setText(f"RAM: {t['ram']}%")
-        self.ram_bar.setValue(t["ram"])
+        self.cpu_lbl.setText(f"CPU: {t['cpu']}%"); self.cpu_bar.setValue(t["cpu"])
+        self.ram_lbl.setText(f"RAM: {t['ram']}%"); self.ram_bar.setValue(t["ram"])
         self.therm_lbl.setText(f"Thermal: {t['temp']}°C  •  {t['life_mode']} MODE")
         self.orb.set_cpu_phase(t["cpu"])
         self.hw_cpu.setText(f"Processor\n{t['cpu_model'][:28]}")
@@ -4358,6 +4841,7 @@ class VyomSystemCore(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-system-core", f"{ICONS_DIR}/01-vyom-core.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     page = "system"
     if "--page" in sys.argv:
@@ -4413,6 +4897,9 @@ from PySide6.QtWidgets import (
 
 sys.path.insert(0, "/usr/lib/vyom")
 from vyom_common import (
+    SHELL_FRAME_QSS,
+    play_vyom_sound,
+    set_app_identity,
     ICONS_DIR,
     OBSIDIAN_QSS,
     ObsidianTitleBar,
@@ -4535,7 +5022,7 @@ class VyomDataNexus(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("dataShell")
-        shell.setStyleSheet("#dataShell { background: #0B0F17; border: 1.5px solid #2A364B; border-radius: 18px; }")
+        shell.setStyleSheet("#dataShell { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -4884,6 +5371,7 @@ class VyomDataNexus(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-data-nexus", f"{ICONS_DIR}/04-data-fabric.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = VyomDataNexus(sys.argv[1] if len(sys.argv) > 1 else None)
     win.show()
@@ -4917,7 +5405,7 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, svg_icon
+from vyom_common import SHELL_FRAME_QSS, play_vyom_sound, set_app_identity, ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, svg_icon
 
 
 class RunnerSignals(QObject):
@@ -4944,7 +5432,7 @@ class VyomUpdaterWindow(QWidget):
         outer.setContentsMargins(6, 6, 6, 6)
         shell = QFrame()
         shell.setObjectName("updShell")
-        shell.setStyleSheet("#updShell { background: #0B0F17; border: 1.5px solid #D97706; border-radius: 18px; }")
+        shell.setStyleSheet("#updShell { background: #0B0F17; border-top: 1px solid rgba(251,191,36,0.42); border-left: 1px solid rgba(251,191,36,0.22); border-right: 1px solid rgba(186,230,253,0.22); border-bottom: 1px solid rgba(186,230,253,0.34); border-radius: 18px; }")
         outer.addWidget(shell)
 
         root = QVBoxLayout(shell)
@@ -4972,7 +5460,7 @@ class VyomUpdaterWindow(QWidget):
         self.reboot_btn.setIcon(svg_icon("restart", "#0B0E14", 16))
         self.reboot_btn.setProperty("accent", True)
         self.reboot_btn.setVisible(False)
-        self.reboot_btn.clicked.connect(lambda: subprocess.Popen(["systemctl", "reboot"]))
+        self.reboot_btn.clicked.connect(lambda: subprocess.Popen(["/usr/bin/vyom-power"]))
         cl.addWidget(self.reboot_btn)
         body.addWidget(card)
 
@@ -5025,6 +5513,7 @@ class VyomUpdaterWindow(QWidget):
             return
         if rc == 0 and action in ("upgrade", "rollback"):
             self.status_sub.setText(f"{action.capitalize()} staged cleanly! Click 'Restart to Apply'.")
+            play_vyom_sound("ready")
             self.reboot_btn.setVisible(True)
         else:
             self.status_sub.setText(f"{action.capitalize()} finished (exit {rc}).")
@@ -5036,6 +5525,7 @@ class VyomUpdaterWindow(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-updater", f"{ICONS_DIR}/11-atomic-update.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = VyomUpdaterWindow()
     win.show()
@@ -5049,7 +5539,7 @@ EOF_MOD_VYOM_UPDATER_PY
 
 cat <<'EOF_MOD_VYOM_WELCOME_PY' > /usr/lib/vyom/vyom_welcome.py
 #!/usr/bin/env python3
-"""Vyom OS v3.0.0 Eternity Edition — First-Boot Studio Setup Wizard."""
+"""Vyom OS v3.2.0 — First-Boot Studio Wizard (Choose Soul Mode, Layout, 7 Skies & Audio)."""
 import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -5064,110 +5554,131 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, "/usr/lib/vyom")
-from vyom_common import ICONS_DIR, OBSIDIAN_QSS, ObsidianTitleBar, VYOM_VERSION, load_ui_settings, save_ui_settings
-from vyom_layouts import apply_layout
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    ObsidianTitleBar,
+    SHELL_FRAME_QSS,
+    VYOM_VERSION,
+    load_ui_settings,
+    play_vyom_sound,
+    save_ui_settings,
+    set_app_identity,
+)
+from vyom_layouts import apply_layout, apply_soul_mode
 from vyom_atmosphere import apply_atmosphere
 
 
 class VyomWelcomeWizard(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Welcome to Vyom OS Eternity Edition")
+        self.setWindowTitle("Welcome to Vyom OS")
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.resize(820, 520)
+        self.resize(860, 580)
         self.settings = load_ui_settings()
+        self.chosen_soul = self.settings.get("soul_mode", "universal")
         self.chosen_layout = self.settings.get("layout", "horizon")
-        self.lbtns = {}
+        self.sbtns, self.lbtns = {}, {}
         self._build_ui()
 
     def _build_ui(self):
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(6, 6, 6, 6)
-        shell = QFrame()
-        shell.setObjectName("wShell")
-        shell.setStyleSheet("#wShell { background: #0B0F17; border: 1.5px solid #F59E0B; border-radius: 20px; }")
+        outer = QVBoxLayout(self); outer.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame(); shell.setObjectName("wShell")
+        shell.setStyleSheet(f"#wShell {{ {SHELL_FRAME_QSS} border-radius: 20px; }}")
         outer.addWidget(shell)
 
-        root = QVBoxLayout(shell)
-        root.setContentsMargins(0, 0, 0, 16)
-        root.setSpacing(12)
-        root.addWidget(ObsidianTitleBar(self, "WELCOME TO VYOM OS ETERNITY", f"v{VYOM_VERSION} • Shape Your Living Studio", icon_path=f"{ICONS_DIR}/07-life-modes.png"))
+        root = QVBoxLayout(shell); root.setContentsMargins(0, 0, 0, 16); root.setSpacing(11)
+        root.addWidget(ObsidianTitleBar(self, "WELCOME TO VYOM OS ETERNITY", f"v{VYOM_VERSION} • Make This World Yours", icon_path=f"{ICONS_DIR}/07-life-modes.png"))
 
-        body = QVBoxLayout()
-        body.setContentsMargins(22, 6, 22, 0)
-        body.setSpacing(14)
+        body = QVBoxLayout(); body.setContentsMargins(22, 4, 22, 0); body.setSpacing(12)
 
-        h1 = QLabel("Choose how your desktop feels today — you can morph it anytime in Chameleon Studio.")
-        h1.setStyleSheet("color: #E2E8F0; font-size: 13.5px; font-weight: 600;")
+        h0 = QLabel("1. Choose Your OS Soul Identity (Switchable Anytime in Chameleon Studio)")
+        h0.setStyleSheet("color: #FBBF24; font-size: 12.5px; font-weight: 700;")
+        body.addWidget(h0)
+
+        srow = QHBoxLayout(); srow.setSpacing(12)
+        for sk, st, sd in (
+            ("universal", "Universal Cosmos (Global Edition)", "Clean, architectural obsidian & copper.\nWelcoming every person of any background or taste."),
+            ("shiv-shakti", "Shiv–Shakti Signature (Creator Edition)", "Winged Shiva & V-Damaru seal, Nada Brahma audio,\nSapta-Shakti skies & Samadhi power rituals."),
+        ):
+            b = QPushButton(f"{st}\n\n{sd}")
+            b.setFixedHeight(88)
+            b.clicked.connect(lambda _=False, k=sk: self._pick_soul(k))
+            self.sbtns[sk] = b
+            srow.addWidget(b)
+        body.addLayout(srow)
+
+        h1 = QLabel("2. Choose Your Starting Desktop Layout")
+        h1.setStyleSheet("color: #BAE6FD; font-size: 12.5px; font-weight: 700;")
         body.addWidget(h1)
 
-        lrow = QHBoxLayout()
-        lrow.setSpacing(10)
+        lrow = QHBoxLayout(); lrow.setSpacing(10)
         for lk, lt, ld in (
-            ("horizon", "Spatial Horizon", "Vyom Original\nSlim Floating Ribbon"),
+            ("horizon", "Spatial Horizon", "Vyom Original\nFloating Ribbon"),
             ("windows", "Windows Classic", "Familiar Bottom Bar\nWin11 Buttons"),
             ("macos", "macOS Studio", "Top Menu Bar\nFloating Dock"),
             ("zen", "Zen Minimal", "Auto-Hide Pill\nPure Focus Canvas"),
         ):
             b = QPushButton(f"{lt}\n\n{ld}")
-            b.setFixedHeight(104)
-            b.clicked.connect(lambda _=False, k=lk: self._pick(k))
+            b.setFixedHeight(92)
+            b.clicked.connect(lambda _=False, k=lk: self._pick_layout(k))
             self.lbtns[lk] = b
             lrow.addWidget(b)
         body.addLayout(lrow)
-        self._highlight()
 
-        ocard = QFrame()
-        ocard.setStyleSheet("QFrame { background: #121824; border: 1px solid #263145; border-radius: 14px; }")
-        ol = QVBoxLayout(ocard)
-        ol.setContentsMargins(16, 12, 16, 12)
-        ol.setSpacing(8)
-        self.chk_atmo = QCheckBox("Enable Living Atmosphere (Solar Dawn / Midday / Dusk / Midnight Meteor + Live Weather Rain)")
+        ocard = QFrame(); ocard.setStyleSheet("QFrame { background: #121824; border: 1px solid #222C3F; border-radius: 14px; }")
+        ol = QVBoxLayout(ocard); ol.setContentsMargins(16, 10, 16, 10); ol.setSpacing(6)
+        self.chk_atmo = QCheckBox("Enable 7 Living Skies (Solar Arc + Live Local Weather)")
         self.chk_atmo.setChecked(True)
-        self.chk_kavach = QCheckBox("Enable Kavach Immune Sentinel (Auto-inspects untrusted downloads & offers Pocket Sandbox)")
+        self.chk_sound = QCheckBox("Enable 48 kHz Bio-Resonant Nada Brahma System Sound Effects")
+        self.chk_sound.setChecked(True)
+        self.chk_kavach = QCheckBox("Enable Kavach Immune Sentinel & Pocket Dimension Sandboxes")
         self.chk_kavach.setChecked(True)
-        ol.addWidget(self.chk_atmo); ol.addWidget(self.chk_kavach)
+        ol.addWidget(self.chk_atmo); ol.addWidget(self.chk_sound); ol.addWidget(self.chk_kavach)
         body.addWidget(ocard)
 
+        self._highlight()
         body.addStretch()
 
-        frow = QHBoxLayout()
-        frow.addStretch()
-        b_go = QPushButton("Enter Vyom OS Eternity →")
-        b_go.setProperty("accent", True)
-        b_go.setFixedHeight(42)
+        frow = QHBoxLayout(); frow.addStretch()
+        b_go = QPushButton("Enter Vyom OS Eternity →"); b_go.setProperty("accent", True); b_go.setFixedHeight(42)
         b_go.clicked.connect(self._finish)
         frow.addWidget(b_go)
         body.addLayout(frow)
-
         root.addLayout(body, 1)
 
-    def _pick(self, key: str):
-        self.chosen_layout = key
-        self._highlight()
+    def _pick_soul(self, k: str):
+        self.chosen_soul = k; self._highlight(); play_vyom_sound("tap")
+
+    def _pick_layout(self, k: str):
+        self.chosen_layout = k; self._highlight(); play_vyom_sound("tap")
 
     def _highlight(self):
+        for k, b in self.sbtns.items():
+            b.setStyleSheet("QPushButton { background: #261E13; border: 1.5px solid #F59E0B; border-radius: 14px; color: #FCD34D; font-weight: 700; }" if k == self.chosen_soul else "QPushButton { background: #121824; border: 1px solid #222C3F; border-radius: 14px; color: #CBD5E1; }")
         for k, b in self.lbtns.items():
-            if k == self.chosen_layout:
-                b.setStyleSheet("QPushButton { background: #2D2212; border: 2px solid #F59E0B; border-radius: 14px; color: #FCD34D; font-weight: 700; }")
-            else:
-                b.setStyleSheet("QPushButton { background: #121824; border: 1px solid #263145; border-radius: 14px; color: #CBD5E1; }")
+            b.setStyleSheet("QPushButton { background: #1A2434; border: 1.5px solid #BAE6FD; border-radius: 14px; color: #E0F2FE; font-weight: 700; }" if k == self.chosen_layout else "QPushButton { background: #121824; border: 1px solid #222C3F; border-radius: 14px; color: #CBD5E1; }")
 
     def _finish(self):
+        self.settings["soul_mode"] = self.chosen_soul
         self.settings["layout"] = self.chosen_layout
-        self.settings["atmosphere_mode"] = "auto" if self.chk_atmo.isChecked() else "midnight"
+        self.settings["atmosphere_mode"] = "auto" if self.chk_atmo.isChecked() else "void"
         self.settings["weather_sync"] = self.chk_atmo.isChecked()
+        self.settings["sound_level"] = "full" if self.chk_sound.isChecked() else "silent"
         self.settings["kavach_watch"] = self.chk_kavach.isChecked()
         self.settings["welcome_done"] = True
         save_ui_settings(self.settings)
+        apply_soul_mode(self.chosen_soul)
         apply_layout(self.chosen_layout, take_snapshot=True)
         apply_atmosphere(self.settings["atmosphere_mode"])
+        play_vyom_sound("ready")
         self.close()
 
 
 def main():
     app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-welcome", f"{ICONS_DIR}/07-life-modes.png")
     app.setStyleSheet(OBSIDIAN_QSS)
     win = VyomWelcomeWizard()
     win.show()
@@ -5179,73 +5690,1223 @@ if __name__ == "__main__":
 
 EOF_MOD_VYOM_WELCOME_PY
 
+cat <<'EOF_MOD_VYOM_QUICK_CONTROL_PY' > /usr/lib/vyom/vyom_quick_control.py
+#!/usr/bin/env python3
+"""Vyom OS v3.2.0 — Vyom Quick Control Center (Floating Obsidian Popover)."""
+import re
+import subprocess
+import sys
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    SHELL_FRAME_QSS,
+    is_shiv_soul,
+    launch_exec,
+    load_ui_settings,
+    play_vyom_sound,
+    save_ui_settings,
+    set_app_identity,
+    svg_icon,
+)
+
+
+def run_q(cmd):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=2.0)
+        return (r.stdout or r.stderr or "").strip()
+    except Exception:
+        return ""
+
+
+class QuickControlWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Vyom Quick Control")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setFixedSize(368, 496)
+        self.settings = load_ui_settings()
+        self.sound_btns = {}
+        self.pwr_btns = {}
+        self._build_ui()
+        self._position_bottom_right()
+        self._sync_live_state()
+
+    def _position_bottom_right(self):
+        sc = QApplication.primaryScreen().availableGeometry()
+        self.move(sc.x() + sc.width() - self.width() - 18, sc.y() + sc.height() - self.height() - 68)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self.close()
+        super().keyPressEvent(event)
+
+    def changeEvent(self, event):
+        if event.type() == event.Type.ActivationChange and not self.isActiveWindow():
+            self.close()
+        super().changeEvent(event)
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame()
+        shell.setObjectName("qcShell")
+        shell.setStyleSheet(f"#qcShell {{ {SHELL_FRAME_QSS} }}")
+        outer.addWidget(shell)
+
+        lay = QVBoxLayout(shell)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(11)
+
+        # Header
+        hr = QHBoxLayout()
+        title = QLabel("Quick Control Center")
+        title.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 13.5px; border: none;")
+        hr.addWidget(title)
+        hr.addStretch()
+        b_pwr = QPushButton("")
+        b_pwr.setIcon(svg_icon("power", "#F59E0B", 15))
+        b_pwr.setToolTip("Power Curtain")
+        b_pwr.setFixedSize(30, 28)
+        b_pwr.clicked.connect(lambda: (self.close(), launch_exec("vyom-power")))
+        hr.addWidget(b_pwr)
+        b_x = QPushButton("✕")
+        b_x.setFixedSize(28, 28)
+        b_x.clicked.connect(self.close)
+        hr.addWidget(b_x)
+        lay.addLayout(hr)
+
+        # 2x2 Quick Toggle Grid
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        self.btn_wifi = QPushButton("Wi-Fi\nChecking...")
+        self.btn_wifi.setFixedHeight(54)
+        self.btn_wifi.clicked.connect(self._toggle_wifi)
+        grid.addWidget(self.btn_wifi, 0, 0)
+
+        self.btn_bt = QPushButton("Bluetooth\nChecking...")
+        self.btn_bt.setFixedHeight(54)
+        self.btn_bt.clicked.connect(self._toggle_bt)
+        grid.addWidget(self.btn_bt, 0, 1)
+
+        self.btn_dnd = QPushButton("Do Not Disturb\nOff")
+        self.btn_dnd.setFixedHeight(54)
+        self.btn_dnd.clicked.connect(self._toggle_dnd)
+        grid.addWidget(self.btn_dnd, 1, 0)
+
+        self.btn_night = QPushButton("Night Warmth\nOff")
+        self.btn_night.setFixedHeight(54)
+        self.btn_night.clicked.connect(self._toggle_night)
+        grid.addWidget(self.btn_night, 1, 1)
+        lay.addLayout(grid)
+
+        # Master Volume Slider
+        self.vol_lbl = QLabel("Master Volume: 70%")
+        self.vol_lbl.setStyleSheet("color: #CBD5E1; font-size: 11px; font-weight: 600;")
+        lay.addWidget(self.vol_lbl)
+        self.vol_sl = QSlider(Qt.Horizontal)
+        self.vol_sl.setRange(0, 100)
+        self.vol_sl.setValue(70)
+        self.vol_sl.valueChanged.connect(self._on_vol)
+        lay.addWidget(self.vol_sl)
+
+        # Acoustic Intensity Switch (Full / Quiet / Silence)
+        albl = QLabel("NADA BRAHMA SOUND PACK" if is_shiv_soul() else "SYSTEM SOUND EFFECTS")
+        albl.setStyleSheet("color: #64748B; font-size: 10px; font-weight: 800; letter-spacing: 0.8px;")
+        lay.addWidget(albl)
+        arow = QHBoxLayout()
+        for sk, sl in (("full", "Full"), ("quiet", "Quiet"), ("silent", "Silent")):
+            b = QPushButton(sl)
+            b.setProperty("pill", True)
+            b.clicked.connect(lambda _=False, k=sk: self._set_sound_level(k))
+            self.sound_btns[sk] = b
+            arow.addWidget(b)
+        lay.addLayout(arow)
+
+        # Power Profile Switch
+        plbl = QLabel("POWER PROFILE")
+        plbl.setStyleSheet("color: #64748B; font-size: 10px; font-weight: 800; letter-spacing: 0.8px;")
+        lay.addWidget(plbl)
+        prow = QHBoxLayout()
+        for pk, pl in (("power-saver", "Saver"), ("balanced", "Balanced"), ("performance", "Perf")):
+            b = QPushButton(pl)
+            b.setProperty("pill", True)
+            b.clicked.connect(lambda _=False, k=pk: self._set_power(k))
+            self.pwr_btns[pk] = b
+            prow.addWidget(b)
+        lay.addLayout(prow)
+
+        # Quick Everyday App Strip
+        sep = QFrame()
+        sep.setFixedHeight(1)
+        sep.setStyleSheet("background: rgba(148,163,184,0.16); border: none;")
+        lay.addWidget(sep)
+
+        qrow = QHBoxLayout()
+        for lbl, cmd in (
+            ("Sound Studio", "vyom-media-forge"),
+            ("Clipboard", "vyom-clipboard"),
+            ("Focus", "vyom-focus"),
+            ("Snap", "vyom-snap"),
+        ):
+            qb = QPushButton(lbl)
+            qb.setStyleSheet("QPushButton { padding: 6px 6px; font-size: 10.5px; }")
+            qb.clicked.connect(lambda _=False, c=cmd: (self.close(), launch_exec(c)))
+            qrow.addWidget(qb)
+        lay.addLayout(qrow)
+
+    def _style_toggle(self, btn, active: bool):
+        if active:
+            btn.setStyleSheet("QPushButton { background: rgba(245,158,11,0.20); border: 1px solid #F59E0B; border-radius: 12px; color: #FCD34D; font-weight: 700; font-size: 11px; }")
+        else:
+            btn.setStyleSheet("QPushButton { background: #141B29; border: 1px solid rgba(148,163,184,0.20); border-radius: 12px; color: #CBD5E1; font-size: 11px; }")
+
+    def _sync_live_state(self):
+        w = run_q(["nmcli", "radio", "wifi"]).lower() == "enabled"
+        self.btn_wifi.setText(f"Wi-Fi\n{'Connected / On' if w else 'Off'}")
+        self._style_toggle(self.btn_wifi, w)
+
+        bt = "powered: yes" in run_q(["bluetoothctl", "show"]).lower()
+        self.btn_bt.setText(f"Bluetooth\n{'On' if bt else 'Off'}")
+        self._style_toggle(self.btn_bt, bt)
+
+        dnd_val = run_q(["kreadconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until"])
+        dnd_on = bool(dnd_val.strip())
+        self.btn_dnd.setText(f"Do Not Disturb\n{'Silenced' if dnd_on else 'Off'}")
+        self._style_toggle(self.btn_dnd, dnd_on)
+
+        nw = bool(self.settings.get("night_warmth", False))
+        self.btn_night.setText(f"Night Warmth\n{'Active (4500K)' if nw else 'Off'}")
+        self._style_toggle(self.btn_night, nw)
+
+        vol_out = run_q(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
+        m = re.search(r"([0-9.]+)", vol_out)
+        pct = int(round(float(m.group(1)) * 100)) if m else 70
+        self.vol_sl.blockSignals(True)
+        self.vol_sl.setValue(max(0, min(100, pct)))
+        self.vol_sl.blockSignals(False)
+        self.vol_lbl.setText(f"Master Volume: {pct}%")
+
+        cur_s = self.settings.get("sound_level", "full")
+        for k, b in self.sound_btns.items():
+            b.setProperty("active", k == cur_s); b.style().unpolish(b); b.style().polish(b)
+
+        cur_p = run_q(["powerprofilesctl", "get"]) or "balanced"
+        for k, b in self.pwr_btns.items():
+            b.setProperty("active", k == cur_p); b.style().unpolish(b); b.style().polish(b)
+
+    def _toggle_wifi(self):
+        cur = run_q(["nmcli", "radio", "wifi"]).lower() == "enabled"
+        subprocess.Popen(["nmcli", "radio", "wifi", "off" if cur else "on"])
+        play_vyom_sound("tap")
+        self._style_toggle(self.btn_wifi, not cur)
+        self.btn_wifi.setText(f"Wi-Fi\n{'Off' if cur else 'On'}")
+
+    def _toggle_bt(self):
+        cur = "powered: yes" in run_q(["bluetoothctl", "show"]).lower()
+        subprocess.Popen(["bluetoothctl", "power", "off" if cur else "on"])
+        play_vyom_sound("tap")
+        self._style_toggle(self.btn_bt, not cur)
+        self.btn_bt.setText(f"Bluetooth\n{'Off' if cur else 'On'}")
+
+    def _toggle_dnd(self):
+        cur = bool(run_q(["kreadconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until"]).strip())
+        subprocess.Popen(["kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", "" if cur else "2099-01-01T00:00:00"])
+        play_vyom_sound("tap")
+        self._style_toggle(self.btn_dnd, not cur)
+        self.btn_dnd.setText(f"Do Not Disturb\n{'Off' if cur else 'Silenced'}")
+
+    def _toggle_night(self):
+        nw = not bool(self.settings.get("night_warmth", False))
+        self.settings["night_warmth"] = nw
+        save_ui_settings(self.settings)
+        subprocess.Popen(["kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Active", "true" if nw else "false"])
+        subprocess.Popen(["kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Mode", "Constant"])
+        subprocess.Popen(["kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "NightTemperature", "4500"])
+        subprocess.Popen(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        play_vyom_sound("tap")
+        self._style_toggle(self.btn_night, nw)
+        self.btn_night.setText(f"Night Warmth\n{'Active (4500K)' if nw else 'Off'}")
+
+    def _on_vol(self, v: int):
+        self.vol_lbl.setText(f"Master Volume: {v}%")
+        subprocess.Popen(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def _set_sound_level(self, level: str):
+        self.settings["sound_level"] = level
+        save_ui_settings(self.settings)
+        for k, b in self.sound_btns.items():
+            b.setProperty("active", k == level); b.style().unpolish(b); b.style().polish(b)
+        if level != "silent":
+            play_vyom_sound("tap")
+
+    def _set_power(self, prof: str):
+        subprocess.Popen(["powerprofilesctl", "set", prof], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        play_vyom_sound("tap")
+        for k, b in self.pwr_btns.items():
+            b.setProperty("active", k == prof); b.style().unpolish(b); b.style().polish(b)
+
+
+def main():
+    app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-quick-control", f"{ICONS_DIR}/14-quick-control.png")
+    app.setStyleSheet(OBSIDIAN_QSS)
+    win = QuickControlWindow()
+    win.show()
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()
+
+EOF_MOD_VYOM_QUICK_CONTROL_PY
+
+cat <<'EOF_MOD_VYOM_CLIPBOARD_PY' > /usr/lib/vyom/vyom_clipboard.py
+#!/usr/bin/env python3
+"""Vyom OS v3.2.0 — Vyom Drop Shelf & Smart Clipboard (Last 30 Snippets + File Stash)."""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_common import (
+    CLIP_FILE,
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    ObsidianTitleBar,
+    SHELL_FRAME_QSS,
+    VYOM_VERSION,
+    launch_exec,
+    play_vyom_sound,
+    set_app_identity,
+)
+
+
+def load_shelf() -> dict:
+    try:
+        if CLIP_FILE.exists():
+            return json.loads(CLIP_FILE.read_text())
+    except Exception:
+        pass
+    return {"snippets": [], "files": []}
+
+
+def save_shelf(data: dict):
+    try:
+        CLIP_FILE.write_text(json.dumps(data, indent=2))
+    except Exception:
+        pass
+
+
+class ClipboardShelfWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Vyom Drop Shelf & Smart Clipboard")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.resize(840, 540)
+        self.data = load_shelf()
+        self._last_clip = ""
+        self._build_ui()
+        self._render()
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self._poll_clip)
+        self.timer.start(1000)
+        self._poll_clip()
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame()
+        shell.setObjectName("clShell")
+        shell.setStyleSheet(f"#clShell {{ {SHELL_FRAME_QSS} }}")
+        outer.addWidget(shell)
+
+        root = QVBoxLayout(shell)
+        root.setContentsMargins(0, 0, 0, 14)
+        root.setSpacing(10)
+        root.addWidget(ObsidianTitleBar(self, "DROP SHELF & SMART CLIPBOARD", f"Last 30 Snippets + File Pocket • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/15-clipboard.png"))
+
+        body = QHBoxLayout()
+        body.setContentsMargins(16, 4, 16, 0)
+        body.setSpacing(12)
+
+        # Left: Smart Clipboard History
+        lc = QVBoxLayout()
+        lh = QHBoxLayout()
+        t1 = QLabel("CLIPBOARD HISTORY (DOUBLE-CLICK TO COPY BACK)")
+        t1.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 10.5px;")
+        lh.addWidget(t1)
+        lh.addStretch()
+        b_clr = QPushButton("Clear")
+        b_clr.clicked.connect(self._clear_clips)
+        lh.addWidget(b_clr)
+        lc.addLayout(lh)
+
+        self.clip_list = QListWidget()
+        self.clip_list.setStyleSheet("QListWidget { background: #101622; border: 1px solid #222C3F; border-radius: 12px; padding: 6px; } QListWidget::item { padding: 8px; border-radius: 8px; } QListWidget::item:selected { background: #292014; color: #FCD34D; }")
+        self.clip_list.itemDoubleClicked.connect(self._copy_back)
+        lc.addWidget(self.clip_list, 1)
+        body.addLayout(lc, 3)
+
+        # Right: File Drop Shelf
+        rc = QVBoxLayout()
+        rh = QHBoxLayout()
+        t2 = QLabel("FILE DROP SHELF")
+        t2.setStyleSheet("color: #BAE6FD; font-weight: 800; font-size: 10.5px;")
+        rh.addWidget(t2)
+        rh.addStretch()
+        b_add = QPushButton("+ Stash File")
+        b_add.setProperty("accent", True)
+        b_add.clicked.connect(self._add_file)
+        rh.addWidget(b_add)
+        rc.addLayout(rh)
+
+        self.file_list = QListWidget()
+        self.file_list.setStyleSheet("QListWidget { background: #101622; border: 1px solid #222C3F; border-radius: 12px; padding: 6px; } QListWidget::item { padding: 8px; border-radius: 8px; } QListWidget::item:selected { background: #1A2538; color: #BAE6FD; }")
+        self.file_list.itemDoubleClicked.connect(self._open_file)
+        rc.addWidget(self.file_list, 1)
+
+        frow = QHBoxLayout()
+        b_cp = QPushButton("Copy Path")
+        b_cp.clicked.connect(self._copy_file_path)
+        b_rm = QPushButton("Remove")
+        b_rm.clicked.connect(self._remove_file)
+        frow.addWidget(b_cp); frow.addWidget(b_rm)
+        rc.addLayout(frow)
+        body.addLayout(rc, 2)
+
+        root.addLayout(body, 1)
+        self.status = QLabel("Watching system clipboard automatically while open.")
+        self.status.setStyleSheet("color: #64748B; font-size: 11px; margin-left: 16px;")
+        root.addWidget(self.status)
+
+    def _poll_clip(self):
+        txt = QApplication.clipboard().text().strip()
+        if txt and txt != self._last_clip:
+            self._last_clip = txt
+            snips = [s for s in self.data.get("snippets", []) if s != txt]
+            snips.insert(0, txt)
+            self.data["snippets"] = snips[:30]
+            save_shelf(self.data)
+            self._render()
+
+    def _render(self):
+        self.clip_list.clear()
+        for s in self.data.get("snippets", []):
+            preview = s.replace("\n", " ↵ ")[:75]
+            it = QListWidgetItem(preview)
+            it.setData(Qt.UserRole, s)
+            self.clip_list.addItem(it)
+
+        self.file_list.clear()
+        for fp in self.data.get("files", []):
+            p = Path(fp)
+            it = QListWidgetItem(f"{p.name}  ({p.parent.name})")
+            it.setData(Qt.UserRole, fp)
+            self.file_list.addItem(it)
+
+    def _copy_back(self, item):
+        val = item.data(Qt.UserRole)
+        self._last_clip = val
+        QApplication.clipboard().setText(val)
+        play_vyom_sound("tap")
+        self.status.setText("Copied snippet back to active clipboard!")
+
+    def _clear_clips(self):
+        self.data["snippets"] = []
+        save_shelf(self.data)
+        self._render()
+
+    def _add_file(self):
+        fp, _ = QFileDialog.getOpenFileName(self, "Stash File on Vyom Drop Shelf", str(Path.home()))
+        if fp and fp not in self.data.get("files", []):
+            self.data.setdefault("files", []).insert(0, fp)
+            save_shelf(self.data)
+            play_vyom_sound("tap")
+            self._render()
+
+    def _open_file(self, item):
+        fp = item.data(Qt.UserRole)
+        if fp and os.path.exists(fp):
+            launch_exec(f"xdg-open '{fp}'")
+
+    def _copy_file_path(self):
+        it = self.file_list.currentItem()
+        if it:
+            QApplication.clipboard().setText(it.data(Qt.UserRole))
+            play_vyom_sound("tap")
+            self.status.setText("Copied file path to clipboard.")
+
+    def _remove_file(self):
+        it = self.file_list.currentItem()
+        if it:
+            fp = it.data(Qt.UserRole)
+            self.data["files"] = [x for x in self.data.get("files", []) if x != fp]
+            save_shelf(self.data)
+            self._render()
+
+
+def main():
+    app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-clipboard", f"{ICONS_DIR}/15-clipboard.png")
+    app.setStyleSheet(OBSIDIAN_QSS)
+    win = ClipboardShelfWindow()
+    win.show()
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()
+
+EOF_MOD_VYOM_CLIPBOARD_PY
+
+cat <<'EOF_MOD_VYOM_PHONE_BRIDGE_PY' > /usr/lib/vyom/vyom_phone_bridge.py
+#!/usr/bin/env python3
+"""Vyom OS v3.2.0 — Vyom Phone Bridge (Seamless Smartphone Continuity via KDE Connect)."""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    ObsidianTitleBar,
+    SHELL_FRAME_QSS,
+    VYOM_VERSION,
+    launch_exec,
+    play_vyom_sound,
+    set_app_identity,
+)
+
+
+class PhoneBridgeWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Vyom Phone Bridge")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.resize(720, 480)
+        self._build_ui()
+        self._refresh()
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame()
+        shell.setObjectName("pbShell")
+        shell.setStyleSheet(f"#pbShell {{ {SHELL_FRAME_QSS} }}")
+        outer.addWidget(shell)
+
+        root = QVBoxLayout(shell)
+        root.setContentsMargins(0, 0, 0, 14)
+        root.setSpacing(10)
+        root.addWidget(ObsidianTitleBar(self, "VYOM PHONE BRIDGE", f"Smartphone Continuity • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/16-phone-bridge.png"))
+
+        body = QVBoxLayout()
+        body.setContentsMargins(18, 4, 18, 0)
+        body.setSpacing(10)
+
+        info = QLabel("Connect your Android or iPhone via the free KDE Connect app on the same Wi-Fi to beam files, share clipboard, check battery, or ring your phone.")
+        info.setWordWrap(True)
+        info.setStyleSheet("color: #94A3B8; font-size: 11.5px;")
+        body.addWidget(info)
+
+        self.dev_list = QListWidget()
+        self.dev_list.setStyleSheet("QListWidget { background: #101622; border: 1px solid #222C3F; border-radius: 12px; padding: 6px; } QListWidget::item { padding: 10px; border-radius: 8px; } QListWidget::item:selected { background: #292014; color: #FCD34D; }")
+        body.addWidget(self.dev_list, 1)
+
+        arow = QHBoxLayout()
+        for lbl, acc, cb in (
+            ("Send File to Phone", True, self._send_file),
+            ("Send Clipboard", False, self._send_clip),
+            ("Ring My Phone", False, self._ring),
+            ("Pair New Device", False, lambda: launch_exec("kdeconnect-app")),
+            ("Refresh", False, self._refresh),
+        ):
+            b = QPushButton(lbl)
+            if acc:
+                b.setProperty("accent", True)
+            b.clicked.connect(cb)
+            arow.addWidget(b)
+        body.addLayout(arow)
+
+        self.status = QLabel("Scanning local network for paired devices...")
+        self.status.setStyleSheet("color: #CBD5E1; font-size: 11px;")
+        body.addWidget(self.status)
+        root.addLayout(body, 1)
+
+    def _selected_id(self):
+        it = self.dev_list.currentItem()
+        return it.data(Qt.UserRole) if it else None
+
+    def _refresh(self):
+        self.dev_list.clear()
+        if not shutil.which("kdeconnect-cli"):
+            self.dev_list.addItem("KDE Connect CLI not installed — click 'Pair New Device' or install via Discover.")
+            return
+        try:
+            out = subprocess.run(["kdeconnect-cli", "-l"], capture_output=True, text=True, timeout=3).stdout
+            for ln in out.splitlines():
+                m = re.match(r"^-\s+(.+?):\s+([a-zA-Z0-9_-]+)\s+\((.+)\)$", ln.strip())
+                if m:
+                    name, did, state = m.groups()
+                    it = QListWidgetItem(f"{name}   •   {state}")
+                    it.setData(Qt.UserRole, did)
+                    self.dev_list.addItem(it)
+            if self.dev_list.count() == 0:
+                self.dev_list.addItem("No phones detected on this Wi-Fi yet. Open KDE Connect on your phone & click 'Pair New Device'.")
+            else:
+                self.dev_list.setCurrentRow(0)
+            self.status.setText(f"Found {self.dev_list.count()} entry(s).")
+        except Exception as e:
+            self.status.setText(f"Scan note: {e}")
+
+    def _send_file(self):
+        did = self._selected_id()
+        if not did:
+            self.status.setText("Select a paired phone first.")
+            return
+        fp, _ = QFileDialog.getOpenFileName(self, "Choose File to Beam to Phone", str(Path.home()))
+        if fp:
+            subprocess.Popen(["kdeconnect-cli", "-d", did, "--share", fp])
+            play_vyom_sound("connect")
+            self.status.setText(f"Beaming {Path(fp).name} to phone...")
+
+    def _send_clip(self):
+        did = self._selected_id()
+        txt = QApplication.clipboard().text().strip()
+        if did and txt:
+            subprocess.Popen(["kdeconnect-cli", "-d", did, "--share-text", txt])
+            play_vyom_sound("tap")
+            self.status.setText("Sent active clipboard text to phone.")
+
+    def _ring(self):
+        did = self._selected_id()
+        if did:
+            subprocess.Popen(["kdeconnect-cli", "-d", did, "--ring"])
+            play_vyom_sound("notify")
+            self.status.setText("Ringing your phone now!")
+
+
+def main():
+    app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-phone-bridge", f"{ICONS_DIR}/16-phone-bridge.png")
+    app.setStyleSheet(OBSIDIAN_QSS)
+    win = PhoneBridgeWindow()
+    win.show()
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()
+
+EOF_MOD_VYOM_PHONE_BRIDGE_PY
+
+cat <<'EOF_MOD_VYOM_FOCUS_PY' > /usr/lib/vyom/vyom_focus.py
+#!/usr/bin/env python3
+"""Vyom OS v3.2.0 — Focus Sanctuary (Pomodoro / Deep Study Timer + 20-20-20 Eye-Rest)."""
+import subprocess
+import sys
+
+from PySide6.QtCore import Qt, QRectF, QTimer
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    ObsidianTitleBar,
+    SHELL_FRAME_QSS,
+    VYOM_VERSION,
+    launch_exec,
+    play_vyom_sound,
+    set_app_identity,
+)
+
+
+class FocusRing(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.ratio = 1.0
+        self.text = "25:00"
+        self.sub = "READY"
+        self.setFixedSize(220, 220)
+
+    def set_state(self, ratio: float, text: str, sub: str):
+        self.ratio, self.text, self.sub = max(0.0, min(1.0, ratio)), text, sub
+        self.update()
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        rect = QRectF(14, 14, self.width() - 28, self.height() - 28)
+        p.setPen(QPen(QColor("#1E293B"), 10))
+        p.drawArc(rect, 0, 360 * 16)
+        pen = QPen(QColor("#F59E0B"), 10)
+        pen.setCapStyle(Qt.RoundCap)
+        p.setPen(pen)
+        p.drawArc(rect, 90 * 16, int(-360 * 16 * self.ratio))
+        p.setPen(QColor("#F8FAFC"))
+        p.setFont(QFont("Inter", 32, QFont.Bold))
+        p.drawText(QRectF(0, 68, self.width(), 50), Qt.AlignCenter, self.text)
+        p.setPen(QColor("#BAE6FD"))
+        p.setFont(QFont("Inter", 10, QFont.Bold))
+        p.drawText(QRectF(0, 124, self.width(), 24), Qt.AlignCenter, self.sub)
+
+
+class FocusSanctuaryWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Vyom Focus Sanctuary")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.resize(520, 500)
+
+        self.total_sec = 25 * 60
+        self.left_sec = self.total_sec
+        self.running = False
+        self.eye_counter = 0
+        self._build_ui()
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self._tick)
+        self.timer.start(1000)
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame()
+        shell.setObjectName("fsShell")
+        shell.setStyleSheet(f"#fsShell {{ {SHELL_FRAME_QSS} }}")
+        outer.addWidget(shell)
+
+        root = QVBoxLayout(shell)
+        root.setContentsMargins(0, 0, 0, 16)
+        root.setSpacing(10)
+        root.addWidget(ObsidianTitleBar(self, "FOCUS SANCTUARY", f"Human Rhythm & Eye Care • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/17-focus-sanctuary.png"))
+
+        body = QVBoxLayout()
+        body.setContentsMargins(22, 6, 22, 0)
+        body.setSpacing(12)
+
+        prow = QHBoxLayout()
+        for mins, lbl in ((25, "Pomodoro 25m"), (50, "Deep Study 50m"), (5, "Rest 5m"), (15, "Meditation 15m")):
+            b = QPushButton(lbl)
+            b.setProperty("pill", True)
+            b.clicked.connect(lambda _=False, m=mins: self._set_preset(m))
+            prow.addWidget(b)
+        body.addLayout(prow)
+
+        self.ring = FocusRing()
+        body.addWidget(self.ring, alignment=Qt.AlignCenter)
+
+        self.chk_eye = QCheckBox("Gentle 20-20-20 Eye-Rest reminder every 20 minutes")
+        self.chk_eye.setChecked(True)
+        body.addWidget(self.chk_eye)
+
+        self.chk_dnd = QCheckBox("Silence desktop notifications while timer runs")
+        self.chk_dnd.setChecked(True)
+        body.addWidget(self.chk_dnd)
+
+        brow = QHBoxLayout()
+        self.btn_go = QPushButton("▶  Begin Session")
+        self.btn_go.setProperty("accent", True)
+        self.btn_go.clicked.connect(self._toggle)
+        brow.addWidget(self.btn_go)
+
+        b_res = QPushButton("Reset")
+        b_res.clicked.connect(self._reset)
+        brow.addWidget(b_res)
+
+        b_snd = QPushButton("Sound Studio")
+        b_snd.clicked.connect(lambda: launch_exec("vyom-media-forge"))
+        brow.addWidget(b_snd)
+        body.addLayout(brow)
+
+        root.addLayout(body, 1)
+
+    def _fmt(self, s: int) -> str:
+        return f"{s // 60:02d}:{s % 60:02d}"
+
+    def _set_preset(self, mins: int):
+        self.running = False
+        self.total_sec = mins * 60
+        self.left_sec = self.total_sec
+        self.btn_go.setText("▶  Begin Session")
+        self.ring.set_state(1.0, self._fmt(self.left_sec), "READY")
+        play_vyom_sound("tap")
+
+    def _toggle(self):
+        self.running = not self.running
+        self.btn_go.setText("⏸  Pause" if self.running else "▶  Resume")
+        play_vyom_sound("tap")
+        if self.chk_dnd.isChecked():
+            subprocess.Popen(["kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", "2099-01-01T00:00:00" if self.running else ""])
+        self.ring.set_state(self.left_sec / max(1, self.total_sec), self._fmt(self.left_sec), "FOCUSING" if self.running else "PAUSED")
+
+    def _reset(self):
+        self.running = False
+        self.left_sec = self.total_sec
+        self.btn_go.setText("▶  Begin Session")
+        self.ring.set_state(1.0, self._fmt(self.left_sec), "READY")
+
+    def _tick(self):
+        if not self.running:
+            return
+        self.left_sec -= 1
+        self.eye_counter += 1
+        if self.chk_eye.isChecked() and self.eye_counter >= 1200:
+            self.eye_counter = 0
+            play_vyom_sound("notify")
+            subprocess.Popen(["notify-send", "-a", "Focus Sanctuary", "20-20-20 Eye Care", "Look 20 feet away for 20 seconds to relax your eyes."])
+
+        if self.left_sec <= 0:
+            self.running = False
+            self.left_sec = 0
+            self.btn_go.setText("▶  Start Again")
+            self.ring.set_state(0.0, "00:00", "COMPLETE")
+            play_vyom_sound("ready")
+            subprocess.Popen(["kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", ""])
+            subprocess.Popen(["notify-send", "-a", "Focus Sanctuary", "Session Complete", "Take a calm breath and stretch."])
+        else:
+            self.ring.set_state(self.left_sec / max(1, self.total_sec), self._fmt(self.left_sec), "FOCUSING")
+
+
+def main():
+    app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-focus", f"{ICONS_DIR}/17-focus-sanctuary.png")
+    app.setStyleSheet(OBSIDIAN_QSS)
+    win = FocusSanctuaryWindow()
+    win.show()
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()
+
+EOF_MOD_VYOM_FOCUS_PY
+
+cat <<'EOF_MOD_VYOM_SNAP_PY' > /usr/lib/vyom/vyom_snap.py
+#!/usr/bin/env python3
+"""Vyom OS v3.2.0 — Vyom Snap & Annotate (Region Capture + Solar-Gold Box/Draw/Redact + Auto-Copy)."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QPoint, QRect
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    ObsidianTitleBar,
+    SHELL_FRAME_QSS,
+    VYOM_VERSION,
+    play_vyom_sound,
+    set_app_identity,
+)
+
+
+class AnnotateCanvas(QLabel):
+    def __init__(self, pix: QPixmap):
+        super().__init__()
+        self.base_pix = pix.copy()
+        self.tool = "pen"  # pen | box | redact
+        self.start_pt = None
+        self.last_pt = None
+        self.setAlignment(Qt.AlignCenter)
+        self.setPixmap(self.base_pix)
+
+    def _map_pt(self, pos: QPoint) -> QPoint:
+        pm = self.pixmap()
+        if not pm or pm.isNull():
+            return pos
+        ox = (self.width() - pm.width()) // 2
+        oy = (self.height() - pm.height()) // 2
+        sx = self.base_pix.width() / max(1, pm.width())
+        sy = self.base_pix.height() / max(1, pm.height())
+        return QPoint(int((pos.x() - ox) * sx), int((pos.y() - oy) * sy))
+
+    def _refresh(self):
+        self.setPixmap(self.base_pix.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._refresh()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            pt = self._map_pt(event.position().toPoint())
+            self.start_pt = pt
+            self.last_pt = pt
+
+    def mouseMoveEvent(self, event):
+        if self.tool == "pen" and self.last_pt is not None and (event.buttons() & Qt.LeftButton):
+            pt = self._map_pt(event.position().toPoint())
+            p = QPainter(self.base_pix)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(QPen(QColor("#F59E0B"), 4, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(self.last_pt, pt)
+            p.end()
+            self.last_pt = pt
+            self._refresh()
+
+    def mouseReleaseEvent(self, event):
+        if self.start_pt is not None and self.tool in ("box", "redact"):
+            end_pt = self._map_pt(event.position().toPoint())
+            rect = QRect(self.start_pt, end_pt).normalized()
+            p = QPainter(self.base_pix)
+            p.setRenderHint(QPainter.Antialiasing)
+            if self.tool == "box":
+                p.setPen(QPen(QColor("#F59E0B"), 4))
+                p.drawRect(rect)
+            else:
+                p.fillRect(rect, QColor("#0B0F17"))
+            p.end()
+            self._refresh()
+        self.start_pt = None
+        self.last_pt = None
+
+
+class SnapWindow(QWidget):
+    def __init__(self, pix: QPixmap):
+        super().__init__()
+        self.setWindowTitle("Vyom Snap & Annotate")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.resize(940, 620)
+        self._build_ui(pix)
+
+    def _build_ui(self, pix: QPixmap):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(6, 6, 6, 6)
+        shell = QFrame()
+        shell.setObjectName("snShell")
+        shell.setStyleSheet(f"#snShell {{ {SHELL_FRAME_QSS} }}")
+        outer.addWidget(shell)
+
+        root = QVBoxLayout(shell)
+        root.setContentsMargins(0, 0, 0, 14)
+        root.setSpacing(8)
+        root.addWidget(ObsidianTitleBar(self, "VYOM SNAP & ANNOTATE", f"Capture & Markup • v{VYOM_VERSION}", icon_path=f"{ICONS_DIR}/18-snap-annotate.png"))
+
+        tbar = QHBoxLayout()
+        tbar.setContentsMargins(16, 2, 16, 0)
+        self.tbtns = {}
+        for k, lbl in (("pen", "Amber Pen"), ("box", "Highlight Box"), ("redact", "Privacy Redact")):
+            b = QPushButton(lbl)
+            b.setProperty("pill", True)
+            b.setProperty("active", k == "pen")
+            b.clicked.connect(lambda _=False, tk=k: self._set_tool(tk))
+            self.tbtns[k] = b
+            tbar.addWidget(b)
+        tbar.addStretch()
+        b_copy = QPushButton("Copy to Clipboard")
+        b_copy.setProperty("accent", True)
+        b_copy.clicked.connect(self._copy)
+        b_save = QPushButton("Save to Pictures")
+        b_save.clicked.connect(self._save)
+        tbar.addWidget(b_copy); tbar.addWidget(b_save)
+        root.addLayout(tbar)
+
+        self.canvas = AnnotateCanvas(pix)
+        self.canvas.setStyleSheet("background: #070A10; border-radius: 10px; margin: 4px 14px;")
+        root.addWidget(self.canvas, 1)
+
+        self.status = QLabel("Draw with Amber Pen, drag Highlight Boxes, or Redact private details.")
+        self.status.setStyleSheet("color: #94A3B8; font-size: 11px; margin-left: 16px;")
+        root.addWidget(self.status)
+
+    def _set_tool(self, k: str):
+        self.canvas.tool = k
+        for tk, b in self.tbtns.items():
+            b.setProperty("active", tk == k); b.style().unpolish(b); b.style().polish(b)
+
+    def _copy(self):
+        QApplication.clipboard().setPixmap(self.canvas.base_pix)
+        play_vyom_sound("seal")
+        self.status.setText("Annotated screenshot copied to clipboard!")
+
+    def _save(self):
+        out_dir = Path.home() / "Pictures" / "VyomSnaps"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out = out_dir / f"VyomSnap_{time.strftime('%Y%m%d_%H%M%S')}.png"
+        self.canvas.base_pix.save(str(out), "PNG")
+        play_vyom_sound("seal")
+        self.status.setText(f"Saved cleanly to {out}")
+
+
+def capture_screen() -> QPixmap:
+    tmp = os.path.join(tempfile.gettempdir(), f"vyom_snap_{int(time.time())}.png")
+    if shutil.which("spectacle"):
+        subprocess.run(["spectacle", "-r", "-b", "-n", "-o", tmp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.isfile(tmp):
+            px = QPixmap(tmp)
+            try:
+                os.unlink(tmp)
+            except Exception:
+                pass
+            if not px.isNull():
+                return px
+    return QApplication.primaryScreen().grabWindow(0)
+
+
+def main():
+    app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-snap", f"{ICONS_DIR}/18-snap-annotate.png")
+    app.setStyleSheet(OBSIDIAN_QSS)
+    pix = capture_screen()
+    play_vyom_sound("tap")
+    win = SnapWindow(pix)
+    win.show()
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()
+
+EOF_MOD_VYOM_SNAP_PY
+
+cat <<'EOF_MOD_VYOM_POWER_PY' > /usr/lib/vyom/vyom_power.py
+#!/usr/bin/env python3
+"""Vyom OS v3.2.0 — Samadhi Obsidian Power Curtain (Replaces Stock Gray KDE Logout Box)."""
+import subprocess
+import sys
+
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_common import (
+    ICONS_DIR,
+    OBSIDIAN_QSS,
+    is_shiv_soul,
+    play_vyom_sound,
+    set_app_identity,
+    svg_icon,
+)
+
+
+class PowerCurtainWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Vyom Power Curtain")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        sc = QApplication.primaryScreen().geometry()
+        self.setGeometry(sc)
+        self._build_ui()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self.close()
+        super().keyPressEvent(event)
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        bg = QFrame()
+        bg.setStyleSheet("QFrame { background: rgba(7, 10, 16, 228); border: none; }")
+        outer.addWidget(bg)
+
+        lay = QVBoxLayout(bg)
+        lay.addStretch()
+
+        shiv = is_shiv_soul()
+        hdr = QLabel("SAMADHI POWER CURTAIN" if shiv else "VYOM OS POWER")
+        hdr.setStyleSheet("color: #FBBF24; font-weight: 800; font-size: 20px; letter-spacing: 3px;")
+        lay.addWidget(hdr, alignment=Qt.AlignCenter)
+
+        sub = QLabel("Choose a graceful transition — press Esc to return to your workspace")
+        sub.setStyleSheet("color: #94A3B8; font-size: 12px; margin-bottom: 18px;")
+        lay.addWidget(sub, alignment=Qt.AlignCenter)
+
+        row = QHBoxLayout()
+        row.setSpacing(18)
+        row.addStretch()
+        cards = [
+            ("Lock", "Lock Session", "lock", "#BAE6FD", self._do_lock),
+            ("Sleep" if not shiv else "Nidra • Sleep", "Suspend to RAM", "moon", "#A78BFA", self._do_sleep),
+            ("Restart" if not shiv else "Tandava • Restart", "Reinitialize Core", "restart", "#38BDF8", self._do_reboot),
+            ("Shut Down" if not shiv else "Samadhi • Power Off", "Enter Slumber", "power", "#F97316", self._do_poweroff),
+        ]
+        for title, desc, ik, col, cb in cards:
+            b = QPushButton(f"\n{title}\n{desc}")
+            b.setFixedSize(176, 152)
+            b.setIcon(svg_icon(ik, col, 36))
+            b.setIconSize(QSize(36, 36))
+            b.setStyleSheet(
+                f"QPushButton {{ background: #101622; border: 1px solid rgba(148,163,184,0.22); border-radius: 18px; color: #F8FAFC; font-weight: 700; font-size: 12.5px; }}"
+                f"QPushButton:hover {{ background: #1B2030; border: 1.5px solid {col}; }}"
+            )
+            b.clicked.connect(cb)
+            row.addWidget(b)
+        row.addStretch()
+        lay.addLayout(row)
+
+        b_cancel = QPushButton("Return to Workspace (Esc)")
+        b_cancel.setFixedWidth(220)
+        b_cancel.clicked.connect(self.close)
+        lay.addSpacing(22)
+        lay.addWidget(b_cancel, alignment=Qt.AlignCenter)
+        lay.addStretch()
+
+    def _do_lock(self):
+        play_vyom_sound("seal")
+        self.close()
+        subprocess.Popen(["loginctl", "lock-session"])
+
+    def _do_sleep(self):
+        play_vyom_sound("shutdown")
+        self.close()
+        subprocess.Popen(["systemctl", "suspend"])
+
+    def _do_reboot(self):
+        self.hide()
+        play_vyom_sound("shutdown", block=True)
+        subprocess.Popen(["systemctl", "reboot"])
+        self.close()
+
+    def _do_poweroff(self):
+        self.hide()
+        play_vyom_sound("shutdown", block=True)
+        subprocess.Popen(["systemctl", "poweroff"])
+        self.close()
+
+
+def main():
+    app = QApplication(sys.argv)
+    set_app_identity(app, "vyom-power", f"{ICONS_DIR}/19-power-curtain.png")
+    app.setStyleSheet(OBSIDIAN_QSS)
+    win = PowerCurtainWindow()
+    win.show()
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()
+
+EOF_MOD_VYOM_POWER_PY
+
 chmod +x /usr/lib/vyom/*.py
 
-# Run asset, 12-icon, 5-atmosphere & 3-mode Plymouth VFX generator now!
+# Generate ALL 19 Icons, 7 Sapta-Shakti Skies, 9 48kHz Sounds, XCursor Theme & Jyotirlinga VFX!
 python3 /usr/lib/vyom/process_assets.py || true
 
 # ------------------------------------------------------------------
-# Executable Launchers for ALL 12 Functional Systems + Unified `vyom` CLI
+# Executable Binaries for ALL Systems + Unified `vyom` & `vyom-sound` CLI
 # ------------------------------------------------------------------
-cat <<'EOF_B1' > /usr/bin/vyom-system-core
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_system_core.py "$@"
-EOF_B1
+for pair in \
+  "vyom-system-core:vyom_system_core.py" \
+  "vyom-kavach:vyom_kavach.py" \
+  "vyom-sandbox:vyom_sandbox.py" \
+  "vyom-data-nexus:vyom_data_nexus.py" \
+  "vyom-chameleon:vyom_chameleon.py" \
+  "vyom-media-forge:vyom_media_forge.py" \
+  "vyom-telemetry:vyom_telemetry.py" \
+  "vyom-updater:vyom_updater.py" \
+  "vyom-vault:vyom_vault.py" \
+  "vyom-welcome:vyom_welcome.py" \
+  "vyom-atmosphere:vyom_atmosphere.py" \
+  "vyom-shell-daemon:vyom_shell_daemon.py" \
+  "vyom-quick-control:vyom_quick_control.py" \
+  "vyom-clipboard:vyom_clipboard.py" \
+  "vyom-phone-bridge:vyom_phone_bridge.py" \
+  "vyom-focus:vyom_focus.py" \
+  "vyom-snap:vyom_snap.py" \
+  "vyom-power:vyom_power.py"
+do
+  BIN="${pair%%:*}"
+  PY="${pair##*:}"
+  printf '#!/usr/bin/env bash\nexec python3 /usr/lib/vyom/%s "$@"\n' "$PY" > "/usr/bin/$BIN"
+done
 
-cat <<'EOF_B2' > /usr/bin/vyom-kavach
+cat <<'EOF_SOUND_BIN' > /usr/bin/vyom-sound
 #!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_kavach.py "$@"
-EOF_B2
-
-cat <<'EOF_B3' > /usr/bin/vyom-sandbox
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_sandbox.py "$@"
-EOF_B3
-
-cat <<'EOF_B4' > /usr/bin/vyom-data-nexus
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_data_nexus.py "$@"
-EOF_B4
-
-cat <<'EOF_B5' > /usr/bin/vyom-chameleon
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_chameleon.py "$@"
-EOF_B5
-
-cat <<'EOF_B6' > /usr/bin/vyom-media-forge
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_media_forge.py "$@"
-EOF_B6
-
-cat <<'EOF_B7' > /usr/bin/vyom-telemetry
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_telemetry.py "$@"
-EOF_B7
-
-cat <<'EOF_B8' > /usr/bin/vyom-updater
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_updater.py "$@"
-EOF_B8
-
-cat <<'EOF_B9' > /usr/bin/vyom-vault
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_vault.py "$@"
-EOF_B9
-
-cat <<'EOF_B10' > /usr/bin/vyom-welcome
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_welcome.py "$@"
-EOF_B10
-
-cat <<'EOF_B11' > /usr/bin/vyom-atmosphere
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_atmosphere.py "$@"
-EOF_B11
-
-cat <<'EOF_B12' > /usr/bin/vyom-shell-daemon
-#!/usr/bin/env bash
-exec python3 /usr/lib/vyom/vyom_shell_daemon.py "$@"
-EOF_B12
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/vyom'); from vyom_common import play_vyom_sound; play_vyom_sound('${1:-tap}', block=('${2:-}'=='--wait'))"
+EOF_SOUND_BIN
 
 cat <<'EOF_B13' > /usr/bin/vyom-nexus-portal
 #!/usr/bin/env bash
@@ -5317,7 +6978,6 @@ esac
 busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
 EOF_B16
 
-# Unified Power-User CLI: `vyom status | layout | mode | atmosphere | sandbox | scan | vault | rollback`
 cat <<'EOF_CLI' > /usr/bin/vyom
 #!/usr/bin/env bash
 set -euo pipefail
@@ -5329,6 +6989,9 @@ case "$CMD" in
     echo "---"
     cat "$HOME/.config/vyom/atmosphere.json" 2>/dev/null || true
     ;;
+  soul)
+    python3 -c "import sys; sys.path.insert(0,'/usr/lib/vyom'); from vyom_layouts import apply_soul_mode; apply_soul_mode('${1:-universal}')"
+    ;;
   layout)
     python3 -c "import sys; sys.path.insert(0,'/usr/lib/vyom'); from vyom_layouts import apply_layout; apply_layout('${1:-horizon}', True)"
     ;;
@@ -5337,6 +7000,9 @@ case "$CMD" in
     ;;
   atmosphere)
     exec /usr/bin/vyom-atmosphere "${1:-auto}"
+    ;;
+  sound)
+    exec /usr/bin/vyom-sound "${1:-startup}"
     ;;
   sandbox)
     exec /usr/bin/vyom-sandbox "$@"
@@ -5347,12 +7013,18 @@ case "$CMD" in
   vault)
     exec /usr/bin/vyom-vault "$@"
     ;;
+  snap)
+    exec /usr/bin/vyom-snap
+    ;;
+  power)
+    exec /usr/bin/vyom-power
+    ;;
   rollback)
     python3 -c "import sys; sys.path.insert(0,'/usr/lib/vyom'); from vyom_layouts import restore_safe_snapshot; print('Rolled back:', restore_safe_snapshot())"
     ;;
   *)
-    echo "Vyom OS v3.0.0 Eternity CLI"
-    echo "Usage: vyom <status|layout [horizon|windows|macos|zen]|mode [focus|engineering|gaming|study|zen]|atmosphere [auto|dawn|midday|dusk|midnight|rain]|sandbox <file>|scan <file>|vault|rollback>"
+    echo "Vyom OS v3.2.0 Eternity CLI"
+    echo "Usage: vyom <status|soul [universal|shiv-shakti]|layout [horizon|windows|macos|zen]|mode [focus|engineering|gaming|study|zen]|atmosphere [auto|dawn|zenith|dusk|twilight|monsoon|aurora|void]|sound [startup|ready|tap|notify|alert|seal|shutdown]|sandbox|scan|vault|snap|power|rollback>"
     ;;
 esac
 EOF_CLI
@@ -5360,7 +7032,7 @@ EOF_CLI
 chmod +x /usr/bin/vyom /usr/bin/vyom-*
 
 # ------------------------------------------------------------------
-# Background Autostart Daemons (Pulse Shell, Kavach Sentinel, Living Sky)
+# Autostart Services (Pulse, Kavach Sentinel, 7 Skies & Startup Chime)
 # ------------------------------------------------------------------
 cat <<'EOF_AS1' > /etc/xdg/autostart/vyom-shell-daemon.desktop
 [Desktop Entry]
@@ -5389,8 +7061,17 @@ OnlyShowIn=KDE;
 X-KDE-autostart-phase=2
 EOF_AS3
 
+cat <<'EOF_AS4' > /etc/xdg/autostart/vyom-login-sound.desktop
+[Desktop Entry]
+Type=Application
+Name=Vyom Nada Brahma Awakening Chime
+Exec=/usr/bin/vyom-sound startup
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+EOF_AS4
+
 # ------------------------------------------------------------------
-# All 12 Sculpted Desktop Entries (Zero Gimmicks — Every Icon Opens Real Software)
+# All 18 Sculpted Application Desktop Entries
 # ------------------------------------------------------------------
 cat <<'EOF_D01' > /usr/share/applications/vyom-system-core.desktop
 [Desktop Entry]
@@ -5446,7 +7127,7 @@ cat <<'EOF_D06' > /usr/share/applications/vyom-chameleon.desktop
 [Desktop Entry]
 Type=Application
 Name=Chameleon Studio
-GenericName=Layout Morph & Living Atmosphere
+GenericName=Soul, Layout Morph & 7 Living Skies
 Exec=/usr/bin/vyom-chameleon
 Icon=/usr/share/vyom/icons/06-chameleon-studio.png
 Categories=Settings;System;
@@ -5477,8 +7158,8 @@ EOF_D07B
 cat <<'EOF_D09' > /usr/share/applications/vyom-media-forge.desktop
 [Desktop Entry]
 Type=Application
-Name=Media Forge
-GenericName=Bio-Acoustic Soundscapes & Media
+Name=Sound Studio
+GenericName=Nada Brahma Bio-Acoustic Studio
 Exec=/usr/bin/vyom-media-forge
 Icon=/usr/share/vyom/icons/09-media-forge.png
 Categories=AudioVideo;Audio;
@@ -5514,6 +7195,68 @@ Icon=/usr/share/vyom/icons/12-quantum-vault.png
 Categories=System;Security;Utility;
 EOF_D12
 
+cat <<'EOF_D14' > /usr/share/applications/vyom-quick-control.desktop
+[Desktop Entry]
+Type=Application
+Name=Quick Control
+GenericName=Quick Toggles, Audio & Night Warmth
+Exec=/usr/bin/vyom-quick-control
+Icon=/usr/share/vyom/icons/14-quick-control.png
+Categories=System;
+StartupNotify=false
+EOF_D14
+
+cat <<'EOF_D15' > /usr/share/applications/vyom-clipboard.desktop
+[Desktop Entry]
+Type=Application
+Name=Drop Shelf & Clipboard
+GenericName=Smart Clipboard History & File Stash
+Exec=/usr/bin/vyom-clipboard
+Icon=/usr/share/vyom/icons/15-clipboard.png
+Categories=Utility;
+EOF_D15
+
+cat <<'EOF_D16' > /usr/share/applications/vyom-phone-bridge.desktop
+[Desktop Entry]
+Type=Application
+Name=Phone Bridge
+GenericName=Smartphone Sync & File Drop
+Exec=/usr/bin/vyom-phone-bridge
+Icon=/usr/share/vyom/icons/16-phone-bridge.png
+Categories=Network;Utility;
+EOF_D16
+
+cat <<'EOF_D17' > /usr/share/applications/vyom-focus.desktop
+[Desktop Entry]
+Type=Application
+Name=Focus Sanctuary
+GenericName=Pomodoro Timer & Eye Care
+Exec=/usr/bin/vyom-focus
+Icon=/usr/share/vyom/icons/17-focus-sanctuary.png
+Categories=Utility;
+EOF_D17
+
+cat <<'EOF_D18' > /usr/share/applications/vyom-snap.desktop
+[Desktop Entry]
+Type=Application
+Name=Snap & Annotate
+GenericName=Region Capture & Markup
+Exec=/usr/bin/vyom-snap
+Icon=/usr/share/vyom/icons/18-snap-annotate.png
+Categories=Graphics;Utility;
+EOF_D18
+
+cat <<'EOF_D19' > /usr/share/applications/vyom-power.desktop
+[Desktop Entry]
+Type=Application
+Name=Vyom Power Curtain
+GenericName=Lock, Sleep, Restart & Shut Down
+Exec=/usr/bin/vyom-power
+Icon=/usr/share/vyom/icons/19-power-curtain.png
+Categories=System;
+StartupNotify=false
+EOF_D19
+
 cat <<'EOF_DWEL' > /usr/share/applications/vyom-welcome.desktop
 [Desktop Entry]
 Type=Application
@@ -5524,18 +7267,28 @@ Icon=/usr/share/vyom/icons/07-life-modes.png
 Categories=System;
 EOF_DWEL
 
-# Top-Level KIO Context Menus (Desktop + Any File Right-Click!)
+# Top-Level Context Menus
 cat <<'EOF_KIO1' > /usr/share/kio/servicemenus/vyom-desktop-actions.desktop
 [Desktop Entry]
 Type=Service
 MimeType=inode/directory;
-Actions=VyomChameleon;VyomCore;VyomKavach;VyomQuick;VyomTerm;VyomKDE;
+Actions=VyomChameleon;VyomQC;VyomSnap;VyomCore;VyomKavach;VyomTerm;VyomPower;
 X-KDE-Priority=TopLevel
 
 [Desktop Action VyomChameleon]
-Name=Chameleon Studio (Morph & Living Sky)
+Name=Chameleon Studio (Soul, Morph & 7 Skies)
 Icon=/usr/share/vyom/icons/06-chameleon-studio.png
 Exec=/usr/bin/vyom-chameleon
+
+[Desktop Action VyomQC]
+Name=Quick Control Center
+Icon=/usr/share/vyom/icons/14-quick-control.png
+Exec=/usr/bin/vyom-quick-control
+
+[Desktop Action VyomSnap]
+Name=Snap & Annotate Screen
+Icon=/usr/share/vyom/icons/18-snap-annotate.png
+Exec=/usr/bin/vyom-snap
 
 [Desktop Action VyomCore]
 Name=Open Vyom Core Settings
@@ -5547,20 +7300,15 @@ Name=Kavach Immune Shield
 Icon=/usr/share/vyom/icons/02-kavach-shield.png
 Exec=/usr/bin/vyom-kavach
 
-[Desktop Action VyomQuick]
-Name=Vyom Quick Context Menu
-Icon=/usr/share/vyom/icons/07-life-modes.png
-Exec=/usr/bin/vyom-context-menu
-
 [Desktop Action VyomTerm]
 Name=Open Terminal Here
 Icon=/usr/share/vyom/icons/05-terminal.png
 Exec=konsole --workdir %f
 
-[Desktop Action VyomKDE]
-Name=Advanced Linux / KDE Settings
-Icon=preferences-system
-Exec=systemsettings
+[Desktop Action VyomPower]
+Name=Samadhi Power Curtain
+Icon=/usr/share/vyom/icons/19-power-curtain.png
+Exec=/usr/bin/vyom-power
 EOF_KIO1
 
 cat <<'EOF_KIO2' > /usr/share/kio/servicemenus/vyom-file-security.desktop
@@ -5587,14 +7335,14 @@ Exec=/usr/bin/vyom-vault %f
 EOF_KIO2
 
 # ------------------------------------------------------------------
-# vyom-apply-ui v3.0.0 — Applies Living Atmosphere, Spatial Horizon,
-# Left-Edge Icons, Daemons & First-Boot Setup Wizard
+# vyom-apply-ui v3.2.0 — Applies Obsidian Cursor, Nada Brahma Theme,
+# Spatial Horizon Layout, Zero Post-Login Blink & 2-Soul Welcome Wizard
 # ------------------------------------------------------------------
 cat <<'EOF_APPLY_UI' > /usr/bin/vyom-apply-ui
 #!/usr/bin/env bash
 set -euo pipefail
 
-TARGET_REV="3.0.0"
+TARGET_REV="3.2.0"
 STATE_FILE="$HOME/.config/vyom-ui-version"
 FORCE="${1:-}"
 
@@ -5627,13 +7375,18 @@ else
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "breeze-dark"
 fi
 
-# Eliminate stock "Plasma Made by KDE" post-login loading splash
+# Activate Vyom-Obsidian-Cursor & Nada Brahma Sound Theme
+kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "Vyom-Obsidian-Cursor"
+kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize 32
+kwriteconfig6 --file kdeglobals --group Sounds --key Theme "vyom"
+
+# Disable stock "Plasma Made by KDE" gear splash permanently
 kwriteconfig6 --file ksplashrc --group KSplash --key Engine "none"
 kwriteconfig6 --file ksplashrc --group KSplash --key Theme "None"
 mkdir -p "$HOME/.config/kdedefaults"
 printf '[KSplash]\nEngine=none\nTheme=None\n' > "$HOME/.config/kdedefaults/ksplashrc"
 
-# Hide Vyom Pulse launcher from taskbar thumbnails
+# Hide Pulse & Quick Control overlays from taskbar thumbnails
 cat <<'EOF_KWINRULES' > "$HOME/.config/kwinrulesrc"
 [1]
 Description=Hide Vyom Prism from Taskbar
@@ -5646,9 +7399,18 @@ skiptaskbarrule=2
 title=Vyom Prism
 titlematch=1
 
+[2]
+Description=Hide Vyom Quick Control from Taskbar
+skippager=true
+skippagerrule=2
+skiptaskbar=true
+skiptaskbarrule=2
+title=Vyom Quick Control
+titlematch=1
+
 [General]
-count=1
-rules=1
+count=2
+rules=1,2
 EOF_KWINRULES
 
 # Populate 6 Sculpted Left-Edge Desktop Shortcuts
@@ -5706,7 +7468,6 @@ EOF_DS6
 
 chmod +x "$DESKTOP_DIR"/*.desktop || true
 
-# Zero-Lag VM Detection & Klassy Win11 Buttons
 kwriteconfig6 --file kwinrc --group Plugins --key shakecursorEnabled false
 kwriteconfig6 --file kwinrc --group ElectricBorders --key TopLeft None
 kwriteconfig6 --file kwinrc --group ElectricBorders --key TopRight None
@@ -5739,14 +7500,12 @@ if command -v klassy-settings >/dev/null 2>&1 || \
     cp -f /etc/xdg/klassy/klassyrc "$HOME/.config/klassy/klassyrc" 2>/dev/null || true
 fi
 
-# Strip KDE stock desktop right-click actions so Vyom actions lead
 kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group ActionPlugins --group 0 --group "RightButton;NoModifier" --key "add panel" false
 kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group ActionPlugins --group 0 --group "RightButton;NoModifier" --key "add widgets" false
 kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group ActionPlugins --group 0 --group "RightButton;NoModifier" --key "configure" false
 kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group ActionPlugins --group 0 --group "RightButton;NoModifier" --key "configure shortcuts" false
 kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group ActionPlugins --group 0 --group "RightButton;NoModifier" --key "manage containments" false
 
-# Force Vertical Left-Edge Desktop Icon Arrangement
 DESK_JS='
 var allDesktops = desktops();
 for (var i = 0; i < allDesktops.length; i++) {
@@ -5759,11 +7518,11 @@ for (var i = 0; i < allDesktops.length; i++) {
 '
 busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$DESK_JS" >/dev/null 2>&1 || true
 
-# Apply Spatial Horizon Layout + Living Atmosphere
+# Apply Spatial Horizon Layout + Living Atmosphere WITHOUT causing a jarring plasmashell blink on later boots!
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/vyom'); from vyom_layouts import apply_layout; apply_layout('horizon', False)" >/dev/null 2>&1 || true
 /usr/bin/vyom-atmosphere >/dev/null 2>&1 || true
+busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
 
-# Launch all 3 resident background daemons cleanly
 pkill -f vyom_shell_daemon.py >/dev/null 2>&1 || true
 pkill -f vyom_kavach.py >/dev/null 2>&1 || true
 pkill -f vyom_atmosphere.py >/dev/null 2>&1 || true
@@ -5774,13 +7533,12 @@ nohup /usr/bin/vyom-atmosphere --daemon >/dev/null 2>&1 &
 mkdir -p "$(dirname "$STATE_FILE")"
 echo "$TARGET_REV" > "$STATE_FILE"
 
-sleep 1
-systemctl --user restart plasma-plasmashell.service >/dev/null 2>&1 || true
-
-# Launch First-Boot Studio Setup Wizard once so the user chooses their preferred layout
-if ! grep -q '"welcome_done": true' "$HOME/.config/vyom/ui_settings.json" 2>/dev/null; then
-    (sleep 4 && nohup /usr/bin/vyom-welcome >/dev/null 2>&1 &)
+if [[ "$FORCE" == "--force" ]]; then
+    systemctl --user restart plasma-plasmashell.service >/dev/null 2>&1 || true
 fi
+
+# Launch 2-Soul Setup Wizard once on first v3.2.0 upgrade so user can choose Universal Cosmos or Shiv-Shakti Signature!
+(sleep 3 && nohup /usr/bin/vyom-welcome >/dev/null 2>&1 &)
 EOF_APPLY_UI
 
 chmod +x /usr/bin/vyom /usr/bin/vyom-*
@@ -5791,8 +7549,9 @@ fi
 
 gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 gtk-update-icon-cache -f /usr/share/icons/Papirus-Dark >/dev/null 2>&1 || true
+gtk-update-icon-cache -f /usr/share/icons/Vyom-Obsidian-Cursor >/dev/null 2>&1 || true
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 
-echo "==================================================================="
-echo "  Vyom OS v3.0.0 ETERNITY EDITION installed cleanly!"
-echo "==================================================================="
+echo "======================================================================"
+echo "  Vyom OS v3.2.0 — Installed Cleanly!"
+echo "======================================================================"
