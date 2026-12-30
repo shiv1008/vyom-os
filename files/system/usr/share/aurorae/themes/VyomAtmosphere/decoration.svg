@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="glassAct" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8A968E" stop-opacity="0.46"/>
+      <stop offset="55%" stop-color="#4B564E" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#C8B488" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="rimAct" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F2E8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#E2BC80" stop-opacity="0.58"/>
+    </linearGradient>
+    <linearGradient id="glassInact" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5C6660" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#303834" stop-opacity="0.30"/>
+    </linearGradient>
+  </defs>
+  <g id="decoration-center">
+    <rect x="20" y="20" width="40" height="40" fill="url(#glassAct)"/>
+  </g>
+  <g id="decoration-top">
+    <rect x="20" y="0" width="40" height="20" fill="url(#glassAct)"/>
+    <rect x="20" y="0" width="40" height="1.5" fill="url(#rimAct)"/>
+  </g>
+  <g id="decoration-bottom">
+    <rect x="20" y="60" width="40" height="20" fill="url(#glassAct)"/>
+    <rect x="20" y="78.5" width="40" height="1.5" fill="url(#rimAct)"/>
+  </g>
+  <g id="decoration-left">
+    <rect x="0" y="20" width="20" height="40" fill="url(#glassAct)"/>
+    <rect x="0" y="20" width="1.5" height="40" fill="url(#rimAct)"/>
+  </g>
+  <g id="decoration-right">
+    <rect x="60" y="20" width="20" height="40" fill="url(#glassAct)"/>
+    <rect x="78.5" y="20" width="1.5" height="40" fill="url(#rimAct)"/>
+  </g>
+  <g id="decoration-topleft">
+    <path d="M 20 0 L 20 20 L 0 20 L 0 12 Q 0 0 12 0 Z" fill="url(#glassAct)"/>
+    <path d="M 0.75 20 L 0.75 12 Q 0.75 0.75 12 0.75 L 20 0.75" fill="none" stroke="url(#rimAct)" stroke-width="1.5"/>
+  </g>
+  <g id="decoration-topright">
+    <path d="M 60 0 L 68 0 Q 80 0 80 12 L 80 20 L 60 20 Z" fill="url(#glassAct)"/>
+    <path d="M 60 0.75 L 68 0.75 Q 79.25 0.75 79.25 12 L 79.25 20" fill="none" stroke="url(#rimAct)" stroke-width="1.5"/>
+  </g>
+  <g id="decoration-bottomleft">
+    <path d="M 0 60 L 20 60 L 20 80 L 12 80 Q 0 80 0 68 Z" fill="url(#glassAct)"/>
+    <path d="M 0.75 60 L 0.75 68 Q 0.75 79.25 12 79.25 L 20 79.25" fill="none" stroke="url(#rimAct)" stroke-width="1.5"/>
+  </g>
+  <g id="decoration-bottomright">
+    <path d="M 60 60 L 80 60 L 80 68 Q 80 80 68 80 L 60 80 Z" fill="url(#glassAct)"/>
+    <path d="M 79.25 60 L 79.25 68 Q 79.25 79.25 68 79.25 L 60 79.25" fill="none" stroke="url(#rimAct)" stroke-width="1.5"/>
+  </g>
+  <!-- Inactive frame -->
+  <g id="decoration-inactive-center"><rect x="100" y="20" width="40" height="40" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-top"><rect x="100" y="0" width="40" height="20" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-bottom"><rect x="100" y="60" width="40" height="20" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-left"><rect x="80" y="20" width="20" height="40" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-right"><rect x="140" y="20" width="20" height="40" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-topleft"><path d="M 100 0 L 100 20 L 80 20 L 80 12 Q 80 0 92 0 Z" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-topright"><path d="M 140 0 L 148 0 Q 160 0 160 12 L 160 20 L 140 20 Z" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-bottomleft"><path d="M 80 60 L 100 60 L 100 80 L 92 80 Q 80 80 80 68 Z" fill="url(#glassInact)"/></g>
+  <g id="decoration-inactive-bottomright"><path d="M 140 60 L 160 60 L 160 68 Q 160 80 148 80 L 140 80 Z" fill="url(#glassInact)"/></g>
+</svg>

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAMP_DIR="${HOME}/.config/vyom"
+STAMP_FILE="${STAMP_DIR}/v501_atmosphere.done"
+LOG_FILE="${STAMP_DIR}/atmosphere-firstboot.log"
+mkdir -p "${STAMP_DIR}"
+
+if [ -f "${STAMP_FILE}" ]; then
+  exit 0
+fi
+
+# Wait cleanly for Plasma 6 session D-Bus
+for _ in $(seq 1 20); do
+  if command -v qdbus-qt6 >/dev/null 2>&1 && qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("OK")' >/dev/null 2>&1; then
+    break
+  elif command -v busctl >/dev/null 2>&1 && busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print("OK")' >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+rm -rf "${HOME}/.cache/icon-cache.kcache" "${HOME}/.cache/plasma_theme_"* "${HOME}/.cache/ksycoca6"* 2>/dev/null || true
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >> "${LOG_FILE}" 2>&1 || true
+
+if /usr/bin/vyom-atmos-ctl apply-theme >> "${LOG_FILE}" 2>&1; then
+  echo "v501_atmosphere_initialized" > "${STAMP_FILE}"
+  /usr/bin/vyom-atmos-ctl start >> "${LOG_FILE}" 2>&1 || true
+fi

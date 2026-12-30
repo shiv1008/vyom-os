@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Vyom OS" }],
+        "Description": "Live misty pine forest dawn wallpaper with gentle animated rain and drifting fog",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.vyom.atmosphere",
+        "License": "MIT",
+        "Name": "Vyom Living Atmosphere",
+        "Version": "5.0"
+    },
+    "KPackageStructure": "Plasma/Wallpaper",
+    "X-Plasma-API": "declarativeappletscript"
+}

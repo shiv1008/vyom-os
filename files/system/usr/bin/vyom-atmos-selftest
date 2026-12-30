@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Vyom OS v5.0.1 (Living Atmosphere) — Mandatory 10-Suite Automated CI & Runtime Gate."""
+import ast
+import builtins
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+from PIL import Image
+
+ROOT = Path(os.environ.get("VYOM_ROOT", "") or "/")
+FAILURES = []
+PASSES = 0
+
+
+def check(cond: bool, msg: str):
+    global PASSES
+    if cond:
+        PASSES += 1
+        print(f"  [PASS] {msg}")
+    else:
+        FAILURES.append(msg)
+        print(f"  [FAIL] {msg}")
+
+
+def check_py(path: Path):
+    if not path.exists():
+        check(False, f"Missing Python file: {path}")
+        return
+    src = path.read_text(encoding="utf-8")
+    try:
+        tree = ast.parse(src, filename=str(path))
+        compile(tree, str(path), "exec")
+        check(True, f"AST & bytecode OK: {path.name}")
+    except SyntaxError as e:
+        check(False, f"Syntax error in {path.name}: {e}")
+        return
+
+    defined = set(dir(builtins)) | {"__name__", "__file__", "__doc__", "__package__", "self"}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            defined.add(node.name)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for a in node.args.args + node.args.kwonlyargs:
+                    defined.add(a.arg)
+                if node.args.vararg:
+                    defined.add(node.args.vararg.arg)
+                if node.args.kwarg:
+                    defined.add(node.args.kwarg.arg)
+        elif isinstance(node, ast.Import):
+            for al in node.names:
+                defined.add(al.asname or al.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            for al in node.names:
+                defined.add(al.asname or al.name)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            defined.add(node.id)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            defined.add(node.name)
+        elif isinstance(node, ast.arg):
+            defined.add(node.arg)
+
+    missing = sorted({n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in defined})
+    check(len(missing) == 0, f"Zero undefined symbols: {path.name} (missing={missing})")
+
+
+def main():
+    print("==================================================================")
+    print("  VYOM OS v5.0.1 (LIVING ATMOSPHERE) — 10-SUITE SELF-TEST GATE")
+    print(f"  Root: {ROOT}")
+    print("==================================================================")
+
+    print("\n[Suite 1/10] Python AST, Bytecode & Symbol Verification")
+    py_files = [
+        ROOT / "usr/lib/vyom-atmosphere/atmos_common.py",
+        ROOT / "usr/lib/vyom-atmosphere/atmos_backends.py",
+        ROOT / "usr/bin/vyom-atmos-system",
+        ROOT / "usr/bin/vyom-atmos-media",
+        ROOT / "usr/bin/vyom-atmos-blob",
+        ROOT / "usr/bin/vyom-atmos-clock",
+        ROOT / "usr/bin/vyom-atmos-sandbox",
+        ROOT / "usr/bin/vyom-atmos-updater",
+        ROOT / "usr/bin/vyom-atmos-power",
+        ROOT / "usr/bin/vyom-atmos-selftest",
+    ]
+    for pf in py_files:
+        check_py(pf)
+
+    print("\n[Suite 2/10] Misty Pine Forest Wallpaper & 7 Liquid-Glass Icons")
+    wp = ROOT / "usr/share/vyom-atmosphere/wallpapers/atmosphere-forest.jpg"
+    ok_wp = False
+    if wp.exists() and wp.stat().st_size > 100000:
+        with Image.open(wp) as im:
+            ok_wp = im.size[0] >= 1920 and im.size[1] >= 1080
+    check(ok_wp, f"Clean forest wallpaper verified ({wp.stat().st_size // 1024 if wp.exists() else 0} KB)")
+    for ic in ("vyom-atmos-system", "vyom-atmos-media", "vyom-atmos-blob", "vyom-atmos-clock",
+               "vyom-atmos-sandbox", "vyom-atmos-updater", "vyom-atmos-power"):
+        ip = ROOT / "usr/share/vyom-atmosphere/icons" / f"{ic}.png"
+        check(ip.exists() and ip.stat().st_size > 500, f"Icon present: {ic}.png")
+
+    print("\n[Suite 3/10] 48 kHz Stereo Audio Pack (Seamless Rain Loop + Chimes)")
+    for wname in ("rain_forest_48k", "droplet_tap", "chime_dawn", "chime_sleep"):
+        wf_p = ROOT / "usr/share/sounds/vyom-atmosphere" / f"{wname}.wav"
+        ok = False
+        if wf_p.exists():
+            with wave.open(str(wf_p), "rb") as wf:
+                ok = wf.getframerate() == 48000 and wf.getnchannels() == 2 and wf.getsampwidth() == 2 and wf.getnframes() > 1000
+        check(ok, f"48kHz stereo WAV OK: {wname}.wav")
+
+    print("\n[Suite 4/10] Native Xcursor Binaries (Vyom-Obsidian-Cursor)")
+    cur = ROOT / "usr/share/icons/Vyom-Obsidian-Cursor/cursors"
+    for cname in ("default", "pointer", "text", "crosshair", "wait", "left_ptr", "left_ptr_watch"):
+        cp = cur / cname
+        ok = cp.exists() and cp.read_bytes()[:4] == b"Xcur"
+        check(ok, f"Valid Xcur magic: {cname}")
+
+    print("\n[Suite 5/10] Frosted Glass Themes (Aurorae 3-Dot, Kvantum, Plasma 6, Konsole)")
+    aur = ROOT / "usr/share/aurorae/themes/VyomAtmosphere"
+    check((aur / "metadata.json").exists() and json.loads((aur / "metadata.json").read_text())["KPlugin"]["Id"] == "VyomAtmosphere", "Aurorae metadata.json valid")
+    for svg in ("decoration.svg", "close.svg", "minimize.svg", "maximize.svg", "restore.svg"):
+        check((aur / svg).exists() and "<svg" in (aur / svg).read_text(), f"Aurorae SVG OK: {svg}")
+    kv = ROOT / "usr/share/Kvantum/VyomAtmosphere"
+    check((kv / "VyomAtmosphere.kvconfig").exists() and "blurring=true" in (kv / "VyomAtmosphere.kvconfig").read_text(), "Kvantum blur config present")
+    check((kv / "VyomAtmosphere.svg").exists(), "Kvantum SVG present")
+    pt = ROOT / "usr/share/plasma/desktoptheme/VyomAtmosphere"
+    check((pt / "metadata.json").exists() and (pt / "widgets/panel-background.svg").exists(), "Plasma 6 desktoptheme valid")
+    lw = ROOT / "usr/share/plasma/wallpapers/org.vyom.atmosphere"
+    qml_wp = lw / "contents/ui/main.qml"
+    check(qml_wp.exists() and "WallpaperItem" in qml_wp.read_text() and "Qt5Compat" not in qml_wp.read_text(), "Plasma 6 Live Rain Wallpaper QML clean")
+    check((ROOT / "usr/share/color-schemes/VyomAtmosphere.colors").exists() and "AccentColor=226,188,128" in (ROOT / "usr/share/color-schemes/VyomAtmosphere.colors").read_text(), "VyomAtmosphere.colors sets warm dawn-gold accent")
+    check((ROOT / "usr/share/konsole/VyomAtmosphere.colorscheme").exists() and "Opacity=0.72" in (ROOT / "usr/share/konsole/VyomAtmosphere.colorscheme").read_text(), "Konsole glass profile opacity & blur OK")
+    check((ROOT / "etc/xdg/konsolerc").exists(), "konsolerc default present")
+
+    print("\n[Suite 6/10] Plymouth Teardrop Boot VFX & Pure Qt6 SDDM Login Curtain")
+    ply = ROOT / "usr/share/plymouth/themes/vyom-atmosphere"
+    ps = ply / "vyom-atmosphere.script"
+    check(ps.exists(), "Plymouth script exists")
+    if ps.exists():
+        code = "\n".join(ln.split("//")[0] for ln in ps.read_text().splitlines())
+        check("?" not in code and code.count("{") == code.count("}"), "Plymouth strict if/else & balanced braces")
+        for img_nm in set(re.findall(r'Image\("([^"]+)"\)', code)):
+            check((ply / img_nm).exists() and (ply / img_nm).stat().st_size > 200, f"Plymouth sprite valid: {img_nm}")
+    sddm = ROOT / "usr/share/sddm/themes/vyom-atmosphere"
+    check((sddm / "metadata.desktop").exists() and "QtVersion=6" in (sddm / "metadata.desktop").read_text(), "SDDM metadata QtVersion=6")
+    sq = sddm / "Main.qml"
+    check(sq.exists() and "Qt5Compat" not in sq.read_text() and sq.read_text().count("{") == sq.read_text().count("}"), "SDDM Main.qml balanced & Qt6-only")
+    check((sddm / "background.jpg").exists() and (sddm / "emblem.png").exists(), "SDDM backdrop & teardrop emblem present")
+    check((ROOT / "etc/sddm.conf.d/zz-vyom.conf").exists(), "zz-vyom.conf activates vyom-atmosphere")
+
+    print("\n[Suite 7/10] Desktop Launchers, Wayland Identity & Autostart")
+    for aid in ("vyom-atmos-system", "vyom-atmos-media", "vyom-atmos-blob", "vyom-atmos-clock",
+                "vyom-atmos-sandbox", "vyom-atmos-updater", "vyom-atmos-power"):
+        df = ROOT / "usr/share/applications" / f"{aid}.desktop"
+        exe = ROOT / "usr/bin" / aid
+        check(df.exists() and exe.exists() and bool(exe.stat().st_mode & stat.S_IXUSR), f"App +x & launcher OK: {aid}")
+        if exe.exists():
+            check(f'"{aid}"' in exe.read_text(encoding="utf-8"), f"Wayland desktopFileName bound: {aid}")
+    check((ROOT / "etc/xdg/autostart/vyom-atmosphere-firstboot.desktop").exists(), "Firstboot autostart entry present")
+    check((ROOT / "etc/xdg/autostart/vyom-atmosphere-shell.desktop").exists(), "Shell autostart entry present")
+
+    print("\n[Suite 8/10] Shell Scripts (bash -n + Multi-DBus qdbus-qt6/busctl/gdbus)")
+    for sp in (ROOT / "usr/bin/vyom-atmos-ctl", ROOT / "usr/libexec/vyom-atmosphere-firstboot"):
+        check(sp.exists() and bool(sp.stat().st_mode & stat.S_IXUSR), f"Shell script +x: {sp.name}")
+        r = subprocess.run(["bash", "-n", str(sp)], capture_output=True, text=True, check=False)
+        check(r.returncode == 0, f"bash -n clean: {sp.name}")
+    ctl_txt = (ROOT / "usr/bin/vyom-atmos-ctl").read_text()
+    check("qdbus-qt6" in ctl_txt and "busctl" in ctl_txt and "gdbus" in ctl_txt, "vyom-atmos-ctl handles qdbus-qt6/busctl/gdbus")
+    check("loadEffect blur" in ctl_txt and "reconfigureEffect blur" in ctl_txt and 'NoiseStrength "0"' in ctl_txt, "vyom-atmos-ctl auto-loads KWin blur with NoiseStrength=0")
+    check('self.metrics["home_pct"]' in (ROOT / "usr/bin/vyom-atmos-system").read_text(encoding="utf-8"), "vyom-atmos-system uses home_pct instead of read-only root disk_pct")
+    check("self.lbl_track.setWordWrap(True)" in (ROOT / "usr/bin/vyom-atmos-media").read_text(encoding="utf-8"), "vyom-atmos-media wraps track status label cleanly")
+
+    print("\n[Suite 9/10] Backend Functional Unit Tests")
+    sys.path.insert(0, str(ROOT / "usr/lib/vyom-atmosphere"))
+    try:
+        import atmos_common as ac
+        import atmos_backends as ab
+        check(ac.VYOM_VERSION == "5.0.1-atmosphere", f"atmos_common version={ac.VYOM_VERSION}")
+        check(ab.eval_safe_math("=3840*2400") == "9216000", "Safe math works (=3840*2400 -> 9216000)")
+        check(ab.eval_safe_math("=__import__('os').system('x')") is None, "Safe math blocks injection")
+        check(ab._parse_busctl_val("i 4500") == "4500" and ab._parse_busctl_val('s "OK"') == "OK", "busctl scalar parser OK")
+        argv = ab.build_bwrap_argv(["/bin/bash"], isolate_network=True, gpu_passthrough=False)
+        check(argv[0] == "bwrap" and "--unshare-net" in argv and "/home/sandbox" in argv, "bwrap isolation builder OK")
+        with tempfile.TemporaryDirectory() as td:
+            sp = Path(td) / "stash.json"
+            fp = Path(td) / "sample.txt"
+            fp.write_text("hi")
+            ab.add_drop_file(str(fp), path=sp)
+            check(len(ab.load_stash(path=sp)["drops"]) == 1, "Drop Shelf JSON round-trip OK")
+        apps = ab.scan_installed_apps([ROOT / "usr/share/applications"])
+        check(len(apps) >= 6, f"App scanner discovered {len(apps)} apps cleanly")
+    except Exception as e:
+        check(False, f"Backend test crashed: {e}")
+
+    print("\n[Suite 10/10] Host Linux Container Subsystems Check")
+    if str(ROOT) == "/":
+        for cmd in ("bootc", "plymouth", "bwrap", "openssl", "wl-copy", "wl-paste"):
+            check(shutil.which(cmd) is not None, f"System binary present: {cmd}")
+        check(shutil.which("pw-play") is not None or shutil.which("paplay") is not None, "PipeWire player present")
+        check(any(shutil.which(x) for x in ("qdbus6", "qdbus-qt6", "qdbus", "busctl", "gdbus")), "At least one D-Bus CLI present")
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        try:
+            import PySide6.QtWidgets  # noqa: F401
+            import PySide6.QtNetwork  # noqa: F401
+            check(True, "PySide6 QtWidgets + QtNetwork headless import OK")
+        except Exception as e:
+            check(False, f"PySide6 import failed: {e}")
+    else:
+        print("  [SKIP] Sandbox VYOM_ROOT mode — container binaries checked in GitHub Actions.")
+
+    print("\n==================================================================")
+    print(f"  RESULT: {PASSES} PASSED | {len(FAILURES)} FAILED")
+    print("==================================================================")
+    if FAILURES:
+        for item in FAILURES:
+            print(f"  - {item}")
+        sys.exit(1)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

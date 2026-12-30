@@ -1,0 +1,76 @@
+// Vyom OS v5.0 — Living Atmosphere Plymouth Script (strict if/else, no ternary)
+
+Window.SetBackgroundTopColor(0.055, 0.075, 0.067);
+Window.SetBackgroundBottomColor(0.031, 0.043, 0.039);
+
+mode = Plymouth.GetMode();
+if (mode != "boot" && mode != "reboot" && mode != "shutdown") {
+    mode = "boot";
+}
+
+img_emblem = Image("emblem.png");
+img_ring   = Image("ring.png");
+if (mode == "reboot") {
+    img_wm = Image("wordmark_restart.png");
+} else if (mode == "shutdown") {
+    img_wm = Image("wordmark_shutdown.png");
+} else {
+    img_wm = Image("wordmark_boot.png");
+}
+
+sp_ring   = Sprite(img_ring);
+sp_emblem = Sprite(img_emblem);
+sp_wm     = Sprite(img_wm);
+
+sp_ring.SetZ(10);
+sp_emblem.SetZ(20);
+sp_wm.SetZ(30);
+
+tick = 0;
+
+fun place_center(sp, img, yoff) {
+    sp.SetX(Math.Int((Window.GetWidth() - img.GetWidth()) / 2));
+    sp.SetY(Math.Int((Window.GetHeight() - img.GetHeight()) / 2) + yoff);
+}
+
+fun refresh_callback() {
+    tick = tick + 1;
+    t = tick * 0.04;
+    place_center(sp_emblem, img_emblem, -30);
+    place_center(sp_wm, img_wm, 198);
+
+    rot_img = img_ring.Rotate(t * 0.9);
+    sp_ring.SetImage(rot_img);
+    place_center(sp_ring, rot_img, -30);
+
+    if (mode == "shutdown") {
+        fade = 1.0 - (tick / 90.0);
+        if (fade < 0.0) { fade = 0.0; }
+        sp_emblem.SetOpacity(fade * 0.92);
+        sp_wm.SetOpacity(fade * 0.92);
+        sp_ring.SetOpacity(fade * 0.60);
+    } else if (mode == "reboot") {
+        pulse = 0.55 + 0.35 * Math.Sin(t * 2.0);
+        sp_ring.SetOpacity(pulse);
+        sp_emblem.SetOpacity(0.96);
+        sp_wm.SetOpacity(0.96);
+    } else {
+        fade_in = tick / 28.0;
+        if (fade_in > 1.0) { fade_in = 1.0; }
+        pulse = 0.35 + 0.25 * Math.Sin(t * 1.4);
+        sp_ring.SetOpacity(fade_in * pulse);
+        sp_emblem.SetOpacity(fade_in * 0.98);
+        sp_wm.SetOpacity(fade_in * 0.96);
+    }
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+
+// Clean password prompt support for encrypted root drives
+msg_sprite = Sprite();
+fun message_callback(text) {
+    mi = Image.Text(text, 0.95, 0.92, 0.85, 1.0, "DejaVu Sans 13");
+    msg_sprite.SetImage(mi);
+    place_center(msg_sprite, mi, 265);
+}
+Plymouth.SetMessageFunction(message_callback);

@@ -1,0 +1,8 @@
+[Desktop Entry]
+DefaultProfile=VyomAtmosphere.profile
+
+[KonsoleWindow]
+ShowMenuBarByDefault=false
+
+[MainWindow]
+ToolBarsMovable=Disabled

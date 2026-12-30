@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom Liquid Controls
+Comment=Organic liquid-glass blob with 4 real hardware sliders (VOL/LUM/WARM/MIC-RAIN)
+Exec=/usr/bin/vyom-atmos-blob
+Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-blob.png
+Categories=Settings;System;
+Terminal=false
+StartupWMClass=vyom-atmos-blob

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom System Atmosphere
+Comment=Live golden CPU/RAM wave, thermal contours, net ripples & disk cells
+Exec=/usr/bin/vyom-atmos-system
+Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-system.png
+Categories=System;Monitor;
+Terminal=false
+StartupWMClass=vyom-atmos-system

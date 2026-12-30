@@ -1,0 +1,258 @@
+#!/usr/bin/env bash
+# Vyom OS v5.0 (Living Atmosphere) — Shell Controller
+# Commands: start | stop | restart | toggle-panels | toggle-dock | apply-theme | restore | status
+set -euo pipefail
+
+CMD="${1:-start}"
+CFG_DIR="${HOME}/.config/vyom"
+BACKUP_DIR="${CFG_DIR}/backup"
+LOG_FILE="${CFG_DIR}/atmosphere.log"
+PID_DIR="${CFG_DIR}/pids"
+mkdir -p "${BACKUP_DIR}" "${PID_DIR}"
+
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "${LOG_FILE}"; }
+
+resolve_bin() {
+  local name="$1"
+  if [ -x "${HOME}/.local/bin/${name}" ]; then
+    echo "${HOME}/.local/bin/${name}"
+  elif [ -x "/usr/bin/${name}" ]; then
+    echo "/usr/bin/${name}"
+  fi
+}
+
+eval_plasma_js() {
+  local js="$1"
+  local out="" rc=0
+  if command -v qdbus6 >/dev/null 2>&1; then
+    out="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${js}" 2>&1)" || rc=$?
+  elif command -v qdbus-qt6 >/dev/null 2>&1; then
+    out="$(qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${js}" 2>&1)" || rc=$?
+  elif command -v qdbus >/dev/null 2>&1; then
+    out="$(qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${js}" 2>&1)" || rc=$?
+  elif command -v busctl >/dev/null 2>&1; then
+    out="$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "${js}" 2>&1)" || rc=$?
+  elif command -v gdbus >/dev/null 2>&1; then
+    local gv
+    gv="$(python3 -c 'import sys; s = sys.argv[1]; print("\"" + s.replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n") + "\"")' "${js}")"
+    out="$(gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "${gv}" 2>&1)" || rc=$?
+  else
+    log "ERROR: No D-Bus CLI found."
+    return 1
+  fi
+  log "Plasma JS rc=${rc} out=${out}"
+  return "${rc}"
+}
+
+start_widget() {
+  local name="$1"
+  local bin
+  bin="$(resolve_bin "${name}")"
+  if [ -z "${bin}" ]; then
+    log "WARN: ${name} not found"
+    return 0
+  fi
+  if [ -f "${PID_DIR}/${name}.pid" ] && kill -0 "$(cat "${PID_DIR}/${name}.pid")" 2>/dev/null; then
+    return 0
+  fi
+  # Prefer XWayland/xcb when xprop is installed so KWin X11 blur property works directly; else Wayland
+  local plat="${QT_QPA_PLATFORM:-}"
+  if [ -z "${plat}" ]; then
+    if command -v xprop >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+      plat="xcb"
+    else
+      plat="wayland"
+    fi
+  fi
+  QT_QPA_PLATFORM="${plat}" nohup python3 "${bin}" >> "${LOG_FILE}" 2>&1 &
+  echo $! > "${PID_DIR}/${name}.pid"
+  log "Started ${name} (pid=$!, platform=${plat})"
+}
+
+stop_widget() {
+  local name="$1"
+  if [ -f "${PID_DIR}/${name}.pid" ]; then
+    local pid
+    pid="$(cat "${PID_DIR}/${name}.pid")"
+    kill "${pid}" 2>/dev/null || true
+    rm -f "${PID_DIR}/${name}.pid"
+  fi
+  pkill -f "vyom-atmos-${name#vyom-atmos-}" 2>/dev/null || true
+}
+
+ensure_kwin_blur() {
+  local qcli=""
+  for c in qdbus6 qdbus-qt6 qdbus; do
+    if command -v "${c}" >/dev/null 2>&1; then
+      qcli="${c}"
+      break
+    fi
+  done
+  if [ -n "${qcli}" ]; then
+    "${qcli}" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect blur >> "${LOG_FILE}" 2>&1 || true
+    "${qcli}" org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect blur >> "${LOG_FILE}" 2>&1 || true
+  elif command -v busctl >/dev/null 2>&1; then
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s blur >> "${LOG_FILE}" 2>&1 || true
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects reconfigureEffect s blur >> "${LOG_FILE}" 2>&1 || true
+  fi
+}
+
+apply_plasma_atmosphere() {
+  local applets="${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+  if [ -f "${applets}" ] && [ ! -f "${BACKUP_DIR}/appletsrc.pre-atmosphere.bak" ]; then
+    cp "${applets}" "${BACKUP_DIR}/appletsrc.pre-atmosphere.bak"
+    log "Backed up Plasma appletsrc -> ${BACKUP_DIR}/appletsrc.pre-atmosphere.bak"
+  fi
+
+  # Apply Plasma Theme, ColorScheme, Copper-Gold Accent, Cursor, Aurorae 3-dot glass, KWin Blur
+  if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
+    plasma-apply-desktoptheme VyomAtmosphere >> "${LOG_FILE}" 2>&1 || true
+  fi
+  if command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwriteconfig6 --file kdeglobals --group General --key ColorScheme "VyomAtmosphere" || true
+    kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper "false" || true
+    kwriteconfig6 --file kdeglobals --group General --key AccentColor "226,188,128" || true
+    kwriteconfig6 --file kdeglobals --group General --key LastUsedCustomAccentColor "226,188,128" || true
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "breeze-dark" || true
+    kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "Vyom-Obsidian-Cursor" || true
+    kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize "24" || true
+    kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "VyomAtmosphere.profile" || true
+    kwriteconfig6 --file konsolerc --group "KonsoleWindow" --key ShowMenuBarByDefault "false" || true
+    # KWin GPU Kawase blur + Aurorae 3-dot top-left frosted glass frames
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "true" || true
+    kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled "true" || true
+    kwriteconfig6 --file kwinrc --group Plugins --key translucencyEnabled "true" || true
+    kwriteconfig6 --file kwinrc --group "Effect-blur" --key BlurStrength "12" || true
+    kwriteconfig6 --file kwinrc --group "Effect-blur" --key NoiseStrength "0" || true
+    kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key library "org.kde.kwin.aurorae" || true
+    kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key theme "__aurorae__svg__VyomAtmosphere" || true
+    kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key ButtonsOnLeft "XIA" || true
+    kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key ButtonsOnRight "" || true
+    kwriteconfig6 --file kglobalshortcutsrc --group "services" --group "vyom-atmos-clock.desktop" --key "_launch" "Ctrl+Space" || true
+    if command -v kvantummanager >/dev/null 2>&1; then
+      kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "kvantum" || true
+      kvantummanager --set VyomAtmosphere >> "${LOG_FILE}" 2>&1 || true
+    fi
+  fi
+  if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+    plasma-apply-colorscheme VyomAtmosphere >> "${LOG_FILE}" 2>&1 || true
+  fi
+  if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+    plasma-apply-cursortheme Vyom-Obsidian-Cursor >> "${LOG_FILE}" 2>&1 || true
+  fi
+
+  # Switch desktop wallpaper to live rain QML plugin if installed, else static misty forest PNG
+  local wall_jpg="${HOME}/.local/share/vyom-atmosphere/wallpapers/atmosphere-forest.jpg"
+  [ -f "${wall_jpg}" ] || wall_jpg="/usr/share/vyom-atmosphere/wallpapers/atmosphere-forest.jpg"
+  if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && [ -f "${wall_jpg}" ]; then
+    plasma-apply-wallpaperimage "${wall_jpg}" >> "${LOG_FILE}" 2>&1 || true
+  fi
+
+  # Activate live rain wallpaper plugin + minimal slim transparent top-right tray pill (replaces stock heavy bottom bar!)
+  read -r -d '' JS <<'JSEOF' || true
+var ds = desktops();
+for (var i = 0; i < ds.length; i++) {
+    ds[i].wallpaperPlugin = "org.vyom.atmosphere";
+}
+var ps = panels();
+for (var j = 0; j < ps.length; j++) {
+    ps[j].remove();
+}
+var topBar = new Panel();
+topBar.location = "top";
+topBar.height = 28;
+try { topBar.floating = true; } catch (e) {}
+try { topBar.lengthMode = "fit"; } catch (e) {}
+try { topBar.alignment = "right"; } catch (e) {}
+try { topBar.hiding = "dodgewindows"; } catch (e) {}
+var tray = topBar.addWidget("org.kde.plasma.systemtray");
+tray.currentConfigGroup = ["General"];
+tray.writeConfig("scaleIconsToFit", false);
+print("ATMOS_OK:" + panels().length);
+JSEOF
+  eval_plasma_js "${JS}" || true
+
+  # Reconfigure KWin and force-load blur effect (KWin /KWin reconfigure alone does not load new effects)
+  if command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >> "${LOG_FILE}" 2>&1 || true
+  elif command -v qdbus-qt6 >/dev/null 2>&1; then
+    qdbus-qt6 org.kde.KWin /KWin org.kde.KWin.reconfigure >> "${LOG_FILE}" 2>&1 || true
+  elif command -v qdbus >/dev/null 2>&1; then
+    qdbus org.kde.KWin /KWin org.kde.KWin.reconfigure >> "${LOG_FILE}" 2>&1 || true
+  elif command -v busctl >/dev/null 2>&1; then
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >> "${LOG_FILE}" 2>&1 || true
+  fi
+  ensure_kwin_blur
+}
+
+case "${CMD}" in
+  apply-theme)
+    apply_plasma_atmosphere
+    ;;
+  start)
+    ensure_kwin_blur
+    start_widget vyom-atmos-system
+    start_widget vyom-atmos-media
+    start_widget vyom-atmos-blob
+    start_widget vyom-atmos-clock
+    ;;
+  stop)
+    for w in vyom-atmos-system vyom-atmos-media vyom-atmos-blob vyom-atmos-clock; do
+      stop_widget "${w}"
+    done
+    if [ -f "${CFG_DIR}/rain.pid" ]; then
+      kill -- -"$(cat "${CFG_DIR}/rain.pid")" 2>/dev/null || kill "$(cat "${CFG_DIR}/rain.pid")" 2>/dev/null || true
+      rm -f "${CFG_DIR}/rain.pid"
+    fi
+    log "Stopped Atmosphere shell."
+    ;;
+  restart)
+    "$0" stop
+    sleep 0.5
+    "$0" start
+    ;;
+  toggle-panels)
+    if [ -f "${PID_DIR}/vyom-atmos-system.pid" ] && kill -0 "$(cat "${PID_DIR}/vyom-atmos-system.pid")" 2>/dev/null; then
+      stop_widget vyom-atmos-system
+      stop_widget vyom-atmos-media
+    else
+      start_widget vyom-atmos-system
+      start_widget vyom-atmos-media
+    fi
+    ;;
+  toggle-dock)
+    clk="$(resolve_bin vyom-atmos-clock)"
+    [ -n "${clk}" ] && python3 "${clk}" --toggle-dock || true
+    ;;
+  restore)
+    "$0" stop
+    if [ -f "${BACKUP_DIR}/appletsrc.pre-atmosphere.bak" ]; then
+      cp "${BACKUP_DIR}/appletsrc.pre-atmosphere.bak" "${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    fi
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+      kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key library "org.kde.breeze" || true
+      kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key theme "Breeze" || true
+      kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key ButtonsOnLeft "MS" || true
+      kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key ButtonsOnRight "IAX" || true
+      kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "Breeze" || true
+      kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "" || true
+    fi
+    command -v plasma-apply-desktoptheme >/dev/null 2>&1 && plasma-apply-desktoptheme breeze-dark || true
+    command -v plasma-apply-colorscheme >/dev/null 2>&1 && plasma-apply-colorscheme BreezeDark || true
+    systemctl --user restart plasma-plasmashell.service || true
+    log "Restored stock Plasma shell."
+    ;;
+  status)
+    for w in vyom-atmos-system vyom-atmos-media vyom-atmos-blob vyom-atmos-clock; do
+      if [ -f "${PID_DIR}/${w}.pid" ] && kill -0 "$(cat "${PID_DIR}/${w}.pid")" 2>/dev/null; then
+        echo "  [RUNNING] ${w} (pid=$(cat "${PID_DIR}/${w}.pid"))"
+      else
+        echo "  [STOPPED] ${w}"
+      fi
+    done
+    ;;
+  *)
+    echo "Usage: vyom-atmos-ctl {start|stop|restart|toggle-panels|toggle-dock|apply-theme|restore|status}"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom Power Curtain
+Comment=Translucent misty-forest Lock, Sleep, Restart, Shut Down curtain
+Exec=/usr/bin/vyom-atmos-power
+Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-power.png
+Categories=System;
+Terminal=false
+StartupWMClass=vyom-atmos-power

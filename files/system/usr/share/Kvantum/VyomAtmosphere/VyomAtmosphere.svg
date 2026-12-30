@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#35403A" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#222925" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F2E8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#E2BC80" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <g id="window-normal"><rect x="0" y="0" width="60" height="60" fill="url(#bg)"/></g>
+  <g id="windowframe-normal"><rect x="0" y="0" width="60" height="60" fill="none" stroke="url(#rim)" stroke-width="1.5"/></g>
+  <g id="button-normal"><rect x="70" y="0" width="48" height="32" rx="8" fill="#3B4640" fill-opacity="0.62" stroke="#E8E4D8" stroke-opacity="0.28" stroke-width="1"/></g>
+  <g id="button-focus"><rect x="70" y="40" width="48" height="32" rx="8" fill="#5A6356" fill-opacity="0.74" stroke="#E2BC80" stroke-opacity="0.80" stroke-width="1.2"/></g>
+  <g id="button-pressed"><rect x="70" y="80" width="48" height="32" rx="8" fill="#E2BC80" fill-opacity="0.88" stroke="#FAF2DE" stroke-width="1"/></g>
+  <g id="button-toggled"><rect x="70" y="120" width="48" height="32" rx="8" fill="#E2BC80" fill-opacity="0.85" stroke="#FAF2DE" stroke-width="1"/></g>
+  <g id="lineedit-normal"><rect x="130" y="0" width="64" height="32" rx="7" fill="#1C2320" fill-opacity="0.62" stroke="#E8E4D8" stroke-opacity="0.24" stroke-width="1"/></g>
+  <g id="lineedit-focus"><rect x="130" y="40" width="64" height="32" rx="7" fill="#1C2320" fill-opacity="0.72" stroke="#E2BC80" stroke-opacity="0.82" stroke-width="1.2"/></g>
+  <g id="itemview-normal"><rect x="210" y="0" width="64" height="64" rx="6" fill="#1D2421" fill-opacity="0.56" stroke="#E2E0D6" stroke-opacity="0.16" stroke-width="1"/></g>
+  <g id="menu-normal"><rect x="210" y="80" width="64" height="64" rx="10" fill="#232B27" fill-opacity="0.82" stroke="url(#rim)" stroke-width="1.2"/></g>
+  <g id="dockframe-normal"><rect x="0" y="80" width="60" height="60" fill="none" stroke="#E2BC80" stroke-opacity="0.24" stroke-width="1"/></g>
+</svg>

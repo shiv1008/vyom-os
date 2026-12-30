@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kavach Pocket Dimension
+Comment=Real Linux bubblewrap namespace isolation sandbox
+Exec=/usr/bin/vyom-atmos-sandbox
+Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-sandbox.png
+Categories=System;Security;
+Terminal=false
+StartupWMClass=vyom-atmos-sandbox

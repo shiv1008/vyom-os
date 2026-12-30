@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Vyom OS v5.0 — Kavach Pocket Dimension Sandbox (Real Linux bubblewrap)."""
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+for lp in (str(Path.home() / ".local/lib/vyom-atmosphere"), "/usr/lib/vyom-atmosphere"):
+    if os.path.isdir(lp) and lp not in sys.path:
+        sys.path.insert(0, lp)
+
+from PySide6.QtWidgets import (
+    QApplication, QCheckBox, QFileDialog, QFrame, QHBoxLayout,
+    QLabel, QLineEdit, QMainWindow, QPlainTextEdit, QPushButton,
+    QVBoxLayout, QWidget,
+)
+from atmos_backends import build_bwrap_argv
+from atmos_common import ATMOS_QSS, VYOM_VERSION, bind_identity, play_audio
+
+
+class PocketSandbox(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(f"Kavach Pocket Dimension — v{VYOM_VERSION}")
+        self.resize(680, 490)
+        root = QWidget()
+        lay = QVBoxLayout(root)
+        lay.setContentsMargins(20, 18, 20, 18)
+        lay.setSpacing(12)
+
+        t = QLabel("Kavach Pocket Dimension Sandbox")
+        t.setObjectName("Title")
+        s = QLabel("Real Linux bubblewrap namespace isolation — your real /home is hidden inside, and ephemeral RAM wipes cleanly on exit.")
+        s.setObjectName("Subtitle")
+        s.setWordWrap(True)
+        lay.addWidget(t)
+        lay.addWidget(s)
+
+        card = QFrame()
+        card.setObjectName("Card")
+        c = QVBoxLayout(card)
+        c.setContentsMargins(16, 14, 16, 14)
+        c.setSpacing(10)
+        self.chk_net = QCheckBox("Network Kill-Switch (--unshare-net: offline air-gap)")
+        self.chk_net.setChecked(True)
+        self.chk_gpu = QCheckBox("Allow GPU Passthrough (/dev/dri for 3D apps)")
+        c.addWidget(self.chk_net)
+        c.addWidget(self.chk_gpu)
+
+        rf = QHBoxLayout()
+        self.file_edit = QLineEdit()
+        self.file_edit.setPlaceholderText("Optional: pick an untrusted file to mount read-only...")
+        bp = QPushButton("Pick File")
+        bp.clicked.connect(self._pick)
+        rf.addWidget(self.file_edit, 1)
+        rf.addWidget(bp)
+        c.addLayout(rf)
+
+        rc = QHBoxLayout()
+        self.cmd_edit = QLineEdit("/bin/bash")
+        rc.addWidget(QLabel("Command:"))
+        rc.addWidget(self.cmd_edit, 1)
+        c.addLayout(rc)
+
+        rb = QHBoxLayout()
+        b_go = QPushButton("Launch Isolated Terminal")
+        b_go.setObjectName("CyanBtn")
+        b_go.clicked.connect(self._launch)
+        b_pr = QPushButton("Run Live Isolation Proof")
+        b_pr.clicked.connect(self._proof)
+        rb.addWidget(b_go, 1)
+        rb.addWidget(b_pr)
+        c.addLayout(rb)
+        lay.addWidget(card)
+
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setPlainText("Standing by. Click 'Run Live Isolation Proof' to verify container isolation.")
+        lay.addWidget(self.log, 1)
+        self.setCentralWidget(root)
+
+    def _pick(self):
+        fp, _ = QFileDialog.getOpenFileName(self, "Pick File", str(Path.home()))
+        if fp:
+            self.file_edit.setText(fp)
+
+    def _launch(self):
+        play_audio("droplet_tap")
+        try:
+            inner = shlex.split(self.cmd_edit.text().strip() or "/bin/bash")
+        except ValueError:
+            inner = ["/bin/bash"]
+        argv = build_bwrap_argv(inner, self.chk_net.isChecked(), self.chk_gpu.isChecked(), self.file_edit.text().strip())
+        term = shutil.which("konsole") or shutil.which("xterm")
+        if not term or not shutil.which("bwrap"):
+            self.log.appendPlainText("\n[ERROR] Requires bwrap and konsole.")
+            return
+        if os.path.basename(term) == "konsole" and (
+            os.path.exists("/usr/share/konsole/VyomAtmosphere.profile")
+            or (Path.home() / ".local/share/konsole/VyomAtmosphere.profile").exists()
+        ):
+            cmd = [term, "--profile", "VyomAtmosphere", "-e"] + argv
+        else:
+            cmd = [term, "-e"] + argv
+        self.log.appendPlainText(f"\n[LAUNCH] {' '.join(argv)}")
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def _proof(self):
+        play_audio("droplet_tap")
+        if not shutil.which("bwrap"):
+            self.log.appendPlainText("\n[ERROR] bwrap not found.")
+            return
+        proof = ["/bin/sh", "-c", "echo HOME=$HOME; echo ITEMS=$(ls -A /home/sandbox | wc -l); echo PID=$$; ip link 2>/dev/null | head -n 4 || true"]
+        argv = build_bwrap_argv(proof, self.chk_net.isChecked(), self.chk_gpu.isChecked(), self.file_edit.text().strip())
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=5, check=False)
+        self.log.setPlainText("=== LIVE BUBBLEWRAP PROOF ===\n" + (r.stdout or "") + (r.stderr or "") + f"\n[EXIT {r.returncode}]")
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setStyleSheet(ATMOS_QSS)
+    bind_identity(app, "vyom-atmos-sandbox", "vyom-atmos-sandbox")
+    w = PocketSandbox()
+    w.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
