@@ -1,21 +1,21 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS — Stage 1: The Unbreakable Bedrock + Automated CI Self-Test Gate
+# Vyom OS — Stage 2: Unbreakable Bedrock + Unified Command Hub + CI Self-Test Gate
 # Place this file at: recipes/recipe.yml
 
 name: vyom-os
-description: "Vyom OS v4.0 Stage 1 — Unbreakable Atomic Bedrock (Fedora Kinoite + Wayland + PipeWire)"
+description: "Vyom OS v4.1 Stage 2 — Unified Command Hub & Atomic Bedrock (Fedora Kinoite + Wayland + PipeWire)"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
 modules:
-  # Optional custom assets folder (if you upload custom wallpapers/emblems to files/system/usr/share/vyom/custom/)
+  # Optional custom assets folder (upload custom wallpapers/emblems to files/system/usr/share/vyom/custom/)
   - type: files
     files:
       - source: system
         destination: /
 
-  # Verified official Fedora DNF packages ONLY (zero third-party COPR outage risk)
+  # Verified official Fedora DNF packages ONLY (100% green on Run #41)
   - type: dnf
     install:
       packages:
@@ -33,7 +33,7 @@ modules:
         - openssl
         - wl-clipboard
 
-  # Stage 1 Atomic Installer + Mandatory vyom-selftest CI Gate
+  # Stage 1 + Stage 2 Atomic Installer + Mandatory vyom-selftest CI Gate
   - type: script
     scripts:
       - install-vyom-v2.sh
