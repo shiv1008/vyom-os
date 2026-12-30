@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v4.2 — Unified Sovereign Shell + Real Wallpapers + Pocket Sandbox + CI Gate
+# Vyom OS v5.0 — Organic & Living Atmosphere (Modular Phase 2 BlueBuild Recipe)
 # Place this file at: recipes/recipe.yml
 
 name: vyom-os
-description: "Vyom OS v4.2 — Unified Sovereign Shell, Floating Horizon Dock, Real Wallpapers & Kavach Sandbox"
+description: "Vyom OS v5.0 — Organic & Living Atmosphere (Misty Pine Dawn, Frosted Glass, Liquid 4-Slider Blob, Teardrop Clock/Dock)"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
@@ -14,7 +14,7 @@ modules:
       - source: system
         destination: /
 
-  # 100% Official Fedora DNF packages (proven green on Run #41)
+  # 100% Official Fedora DNF packages (same proven set green on Run #41)
   - type: dnf
     install:
       packages:
@@ -32,12 +32,12 @@ modules:
         - openssl
         - wl-clipboard
 
-  # Vyom OS v4.2 Complete Installer + Mandatory 11-Suite vyom-selftest CI Gate
+  # Post-copy permissions, optional kvantum/xprop enhancement & mandatory 10-suite CI gate
   - type: script
     scripts:
-      - install-vyom-v2.sh
+      - install-atmosphere.sh
 
-  # Bake updated pitch-black Plymouth VFX cleanly into early-boot initramfs
+  # Bake teardrop living-atmosphere Plymouth VFX cleanly into early-boot initramfs
   - type: initramfs
 
   - type: signing
