@@ -1,44 +1,45 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Vyom OS — Stage 1: The Unbreakable Bedrock + Automated CI Self-Test Gate
+# Place this file at: recipes/recipe.yml
+
 name: vyom-os
-description: Vyom OS v3.2.0 (Universal Cosmos & Shiv-Shakti Signature — Jyotirlinga 3D VFX, Nada Brahma 48kHz Audio, Obsidian Cursors, 7 Shakti Skies & 5 New Daily Apps)
+description: "Vyom OS v4.0 Stage 1 — Unbreakable Atomic Bedrock (Fedora Kinoite + Wayland + PipeWire)"
+
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
 modules:
+  # Optional custom assets folder (if you upload custom wallpapers/emblems to files/system/usr/share/vyom/custom/)
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  # Verified official Fedora DNF packages ONLY (zero third-party COPR outage risk)
   - type: dnf
-    repos:
-      copr:
-        - errornointernet/klassy
     install:
       packages:
-        - klassy
         - plymouth-plugin-script
         - papirus-icon-theme
         - papirus-icon-theme-dark
         - rsms-inter-fonts
-        - bubblewrap
-        - playerctl
         - python3-pyside6
         - python3-pillow
         - python3-numpy
         - python3-psutil
+        - bubblewrap
+        - playerctl
+        - pipewire-utils
+        - openssl
+        - wl-clipboard
 
-  - type: default-flatpaks
-    configurations:
-      - notify: true
-        scope: system
-        install:
-          - org.mozilla.firefox
-      - scope: user
-
-  - type: files
-    files:
-      - source: vyom-v2
-        destination: /
-
+  # Stage 1 Atomic Installer + Mandatory vyom-selftest CI Gate
   - type: script
     scripts:
       - install-vyom-v2.sh
 
+  # CRITICAL: Regenerate initramfs AFTER installing Plymouth theme so 3D Boot VFX plays on cold boot
   - type: initramfs
 
+  # Sign container image for bootc / cosign verification
   - type: signing
