@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v5.0 — Organic & Living Atmosphere (Modular Phase 2 BlueBuild Recipe)
+# Vyom OS v5.0.1 — Organic & Living Atmosphere (Modular Phase 2 BlueBuild Recipe)
 # Place this file at: recipes/recipe.yml
 
 name: vyom-os
-description: "Vyom OS v5.0 — Organic & Living Atmosphere (Misty Pine Dawn, Frosted Glass, Liquid 4-Slider Blob, Teardrop Clock/Dock)"
+description: "Vyom OS v5.0.1 — Organic & Living Atmosphere (Misty Pine Dawn, Frosted Glass, Liquid 4-Slider Blob, Teardrop Clock/Dock)"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
