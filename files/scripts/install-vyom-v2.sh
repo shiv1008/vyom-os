@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# VYOM OS v4.0.0 — STAGE 1: THE UNBREAKABLE BEDROCK
+# VYOM OS v4.0.0 — STAGE 2: BEDROCK + UNIFIED COMMAND HUB
 # Atomic Fedora Kinoite (KDE Plasma 6 / Wayland / PipeWire / BlueBuild)
 # Place this file at: files/scripts/install-vyom-v2.sh
 # ==============================================================================
@@ -8,10 +8,10 @@ set -euo pipefail
 
 # Optional sandbox root for offline CI testing (empty = real system root "/")
 R="${VYOM_ROOT:-}"
-VYOM_VERSION="4.0.0-stage1"
+VYOM_VERSION="4.1.0-stage2"
 
 echo "=================================================================="
-echo "  VYOM OS ${VYOM_VERSION} — Stage 1 Bedrock Installer"
+echo "  VYOM OS ${VYOM_VERSION} — Stage 1 + Stage 2 Unified Hub Installer"
 echo "  Target root: ${R:-/}"
 echo "=================================================================="
 
@@ -77,8 +77,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-VYOM_VERSION = "4.0.0-stage1"
-VYOM_EDITION = "Unified Sovereign — Stage 1 Bedrock"
+VYOM_VERSION = "4.1.0-stage2"
+VYOM_EDITION = "Unified Sovereign — Stage 2 Unified Hub"
 
 SHARE_DIR = Path("/usr/share/vyom")
 ASSETS_DIR = SHARE_DIR / "assets"
@@ -469,6 +469,12 @@ def draw_app_icon(path: Path, glyph: str, accent=(226, 169, 82, 255), size: int 
         pts = [(cx, cy - 62), (cx + 54, cy - 36), (cx + 44, cy + 28), (cx, cy + 62), (cx - 44, cy + 28), (cx - 54, cy - 36)]
         d.polygon(pts, outline=accent, fill=(22, 34, 48, 220))
         d.line([(cx - 24, cy + 2), (cx - 6, cy + 22), (cx + 28, cy - 20)], fill=(16, 185, 129, 255), width=11)
+    elif glyph == "hub":
+        d.ellipse((cx - 56, cy - 56, cx + 56, cy + 56), outline=accent, width=lw)
+        d.ellipse((cx - 26, cy - 26, cx + 26, cy + 26), outline=(147, 197, 253, 255), width=7)
+        d.polygon([(cx, cy - 14), (cx + 12, cy), (cx, cy + 14), (cx - 12, cy)], fill=(255, 246, 214, 255))
+        d.line((cx - 72, cy, cx - 44, cy), fill=(147, 197, 253, 220), width=6)
+        d.line((cx + 44, cy, cx + 72, cy), fill=(147, 197, 253, 220), width=6)
     img.save(path, format="PNG")
 
 
@@ -503,6 +509,7 @@ draw_app_icon(ICON_DIR / "vyom-display.png", "display", accent=(98, 200, 242, 25
 draw_app_icon(ICON_DIR / "vyom-updater.png", "updater", accent=(226, 169, 82, 255))
 draw_app_icon(ICON_DIR / "vyom-power.png", "power", accent=(239, 128, 86, 255))
 draw_app_icon(ICON_DIR / "vyom-selftest.png", "selftest", accent=(16, 185, 129, 255))
+draw_app_icon(ICON_DIR / "vyom-hub.png", "hub", accent=(226, 169, 82, 255))
 
 # 3) Plymouth 3D VFX Sprites
 if custom_hero:
@@ -2007,7 +2014,7 @@ cat > "${R}/usr/libexec/vyom-firstboot" <<'EOF'
 set -euo pipefail
 
 STAMP_DIR="${HOME}/.config/vyom"
-STAMP_FILE="${STAMP_DIR}/stage1_v400.done"
+STAMP_FILE="${STAMP_DIR}/stage2_v410.done"
 mkdir -p "${STAMP_DIR}"
 
 if [ -f "${STAMP_FILE}" ]; then
@@ -2016,15 +2023,29 @@ if [ -f "${STAMP_FILE}" ]; then
   exit 0
 fi
 
-# One-time clean Plasma 6 defaults for this user
+# Clean stale v3.2.0 desktop shortcuts & icon caches safely once on upgrade
+mkdir -p "${HOME}/vyom-old-backup"
+for oldf in "Chameleon Studio.desktop" "Data Fabric.desktop" "Kavach Shield.desktop" "Pocket Sandbox.desktop"; do
+  if [ -f "${HOME}/Desktop/${oldf}" ]; then
+    mv "${HOME}/Desktop/${oldf}" "${HOME}/vyom-old-backup/" 2>/dev/null || true
+  fi
+done
+rm -rf "${HOME}/.cache/icon-cache.kcache" "${HOME}/.cache/ksycoca6"* 2>/dev/null || true
+
+# One-time clean Plasma 6 defaults (dark obsidian panels + crisp icons + Ctrl+Space Hub shortcut)
 if command -v kwriteconfig6 >/dev/null 2>&1; then
   kwriteconfig6 --file ksplashrc --group KSplash --key Engine "none" || true
   kwriteconfig6 --file ksplashrc --group KSplash --key Theme "None" || true
   kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "Vyom-Obsidian-Cursor" || true
   kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize "24" || true
   kwriteconfig6 --file kdeglobals --group General --key font "Inter,10,-1,5,400,0,0,0,0,0" || true
-  kwriteconfig6 --file kdeglobals --group Icons --key Theme "Papirus-Dark" || true
+  kwriteconfig6 --file kdeglobals --group Icons --key Theme "breeze-dark" || true
   kwriteconfig6 --file kwinrc --group Windows --key BorderlessMaximizedWindows "false" || true
+  kwriteconfig6 --file kglobalshortcutsrc --group "services" --group "vyom-hub.desktop" --key "_launch" "Ctrl+Space" || true
+fi
+
+if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
+  plasma-apply-desktoptheme breeze-dark || true
 fi
 
 if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
@@ -2039,7 +2060,11 @@ if command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && [ -f /usr/share/vyo
   plasma-apply-wallpaperimage /usr/share/vyom/wallpapers/vyom-midnight.png || true
 fi
 
-echo "stage1_v400_initialized" > "${STAMP_FILE}"
+if command -v kbuildsycoca6 >/dev/null 2>&1; then
+  kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+fi
+
+echo "stage2_v410_initialized" > "${STAMP_FILE}"
 /usr/bin/vyom-sound pranava_awakening >/dev/null 2>&1 &
 EOF
 chmod 755 "${R}/usr/libexec/vyom-firstboot"
@@ -2055,16 +2080,1563 @@ NoDisplay=true
 EOF
 
 # ------------------------------------------------------------------------------
-# 9. MANDATORY AUTOMATED BUILD-TIME & RUNTIME CI GATE (/usr/bin/vyom-selftest)
-#    If ANY check fails, GitHub Actions fails RED immediately!
+# 9. STAGE 2 — REAL LINUX BACKENDS, SMART STASH DAEMON & UNIFIED COMMAND HUB
 # ------------------------------------------------------------------------------
-echo "[9/9] Installing & executing mandatory vyom-selftest CI gate..."
+echo "[9/10] Installing Stage 2 Unified Command Hub, backends, and clipboard stash..."
+
+cat > "${R}/usr/lib/vyom/vyom_backends.py" <<'EOF'
+"""
+Vyom OS Stage 2 — Real Linux System Backends for the Unified Command Hub.
+Zero mock data: wires directly to PipeWire (wpctl), NetworkManager (nmcli),
+Bluetooth (bluetoothctl), Power Profiles (powerprofilesctl), KDE NightLight,
+psutil telemetry, KDE Connect (kdeconnect-cli), and Wayland clipboard (wl-copy).
+"""
+import ast
+import json
+import math
+import operator
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import time
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
+STASH_DIR = Path.home() / ".config" / "vyom"
+STASH_FILE = STASH_DIR / "stash.json"
+MAX_CLIPS = 30
+MAX_DROPS = 16
+
+
+_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+_UNARY_OPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+_SAFE_FUNCS = {
+    "sqrt": math.sqrt,
+    "abs": abs,
+    "round": round,
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "log": math.log10,
+    "ln": math.log,
+    "pow": pow,
+    "pi": math.pi,
+    "e": math.e,
+}
+
+
+def _eval_ast(node):
+    if isinstance(node, ast.Expression):
+        return _eval_ast(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.Name) and node.id in ("pi", "e"):
+        return float(_SAFE_FUNCS[node.id])
+    if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
+        left = _eval_ast(node.left)
+        right = _eval_ast(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+            raise ValueError("Exponent too large")
+        return _BIN_OPS[type(node.op)](left, right)
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
+        return _UNARY_OPS[type(node.op)](_eval_ast(node.operand))
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        fn = _SAFE_FUNCS.get(node.func.id)
+        if callable(fn) and len(node.args) <= 2 and not node.keywords:
+            args = [_eval_ast(a) for a in node.args]
+            return float(fn(*args))
+    raise ValueError("Unsupported math expression")
+
+
+def eval_safe_math(expr: str) -> Optional[str]:
+    """Evaluate a user math expression safely (strip leading '=' if present)."""
+    cleaned = expr.strip()
+    if cleaned.startswith("="):
+        cleaned = cleaned[1:].strip()
+    if not cleaned or len(cleaned) > 120:
+        return None
+    cleaned = cleaned.replace("^", "**")
+    try:
+        tree = ast.parse(cleaned, mode="eval")
+        val = _eval_ast(tree)
+        if math.isnan(val) or math.isinf(val):
+            return None
+        if abs(val - round(val)) < 1e-9 and abs(val) < 1e15:
+            return str(int(round(val)))
+        return f"{val:.6g}"
+    except Exception:
+        return None
+
+
+def _run(cmd: List[str], timeout: float = 2.0) -> Tuple[int, str]:
+    if not cmd or not shutil.which(cmd[0]):
+        return 127, ""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+        return r.returncode, (r.stdout or "").strip()
+    except Exception:
+        return 1, ""
+
+
+def get_volume() -> Tuple[int, bool]:
+    rc, out = _run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
+    if rc == 0 and "Volume:" in out:
+        m = re.search(r"Volume:\s*([0-9.]+)", out)
+        if m:
+            pct = max(0, min(100, int(round(float(m.group(1)) * 100))))
+            return pct, ("[MUTED]" in out)
+    rc, out = _run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
+    if rc == 0:
+        m = re.search(r"(\d+)%", out)
+        if m:
+            return max(0, min(100, int(m.group(1)))), False
+    return 70, False
+
+
+def set_volume(pct: int) -> None:
+    pct = max(0, min(100, int(pct)))
+    if shutil.which("wpctl"):
+        _run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"])
+        _run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{pct / 100.0:.2f}"])
+    elif shutil.which("pactl"):
+        _run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{pct}%"])
+
+
+def toggle_mute() -> None:
+    if shutil.which("wpctl"):
+        _run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+    elif shutil.which("pactl"):
+        _run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"])
+
+
+def _find_backlight_dir() -> Optional[Path]:
+    bl_root = Path("/sys/class/backlight")
+    if bl_root.exists():
+        for d in sorted(bl_root.iterdir()):
+            if (d / "brightness").exists() and (d / "max_brightness").exists():
+                return d
+    return None
+
+
+def get_brightness() -> Tuple[int, bool]:
+    if shutil.which("qdbus6"):
+        rc1, cur = _run([
+            "qdbus6", "org.kde.Solid.PowerManagement",
+            "/org/kde/Solid/PowerManagement/Actions/BrightnessControl",
+            "org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightness",
+        ])
+        rc2, mx = _run([
+            "qdbus6", "org.kde.Solid.PowerManagement",
+            "/org/kde/Solid/PowerManagement/Actions/BrightnessControl",
+            "org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightnessMax",
+        ])
+        if rc1 == 0 and rc2 == 0 and cur.isdigit() and mx.isdigit() and int(mx) > 0:
+            return max(5, min(100, int(round(int(cur) * 100 / int(mx))))), True
+    if shutil.which("brightnessctl"):
+        rc1, cur = _run(["brightnessctl", "get"])
+        rc2, mx = _run(["brightnessctl", "max"])
+        if rc1 == 0 and rc2 == 0 and cur.isdigit() and mx.isdigit() and int(mx) > 0:
+            return max(5, min(100, int(round(int(cur) * 100 / int(mx))))), True
+    bl = _find_backlight_dir()
+    if bl:
+        try:
+            cur = int((bl / "brightness").read_text().strip())
+            mx = int((bl / "max_brightness").read_text().strip())
+            if mx > 0:
+                return max(5, min(100, int(round(cur * 100 / mx)))), True
+        except Exception:
+            pass
+    return 80, False
+
+
+def set_brightness(pct: int) -> bool:
+    pct = max(5, min(100, int(pct)))
+    if shutil.which("qdbus6"):
+        rc2, mx = _run([
+            "qdbus6", "org.kde.Solid.PowerManagement",
+            "/org/kde/Solid/PowerManagement/Actions/BrightnessControl",
+            "org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightnessMax",
+        ])
+        if rc2 == 0 and mx.isdigit() and int(mx) > 0:
+            target = max(1, int(round(int(mx) * pct / 100.0)))
+            rc, _ = _run([
+                "qdbus6", "org.kde.Solid.PowerManagement",
+                "/org/kde/Solid/PowerManagement/Actions/BrightnessControl",
+                "org.kde.Solid.PowerManagement.Actions.BrightnessControl.setBrightness",
+                str(target),
+            ])
+            if rc == 0:
+                return True
+    if shutil.which("brightnessctl"):
+        rc, _ = _run(["brightnessctl", "set", f"{pct}%"])
+        return rc == 0
+    return False
+
+
+def get_warmth() -> int:
+    rc, out = _run(["kreadconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "NightTemperature"])
+    if rc == 0 and out.isdigit():
+        return max(3400, min(6500, int(out)))
+    return 4500
+
+
+def set_warmth(kelvin: int) -> None:
+    kelvin = max(3400, min(6500, int(kelvin)))
+    active = "true" if kelvin < 6400 else "false"
+    if shutil.which("kwriteconfig6"):
+        _run(["kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Active", active])
+        _run(["kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Mode", "Constant"])
+        _run(["kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "NightTemperature", str(kelvin)])
+    if shutil.which("qdbus6"):
+        _run(["qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"])
+
+
+def get_wifi_state() -> Tuple[bool, str]:
+    rc, out = _run(["nmcli", "radio", "wifi"])
+    enabled = (rc == 0 and out.strip().lower() == "enabled")
+    ssid = "Connected" if enabled else "Off"
+    if enabled:
+        rc2, out2 = _run(["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"])
+        if rc2 == 0:
+            for line in out2.splitlines():
+                if line.startswith("yes:"):
+                    s = line.split(":", 1)[1].strip()
+                    if s:
+                        ssid = s
+                        break
+    return enabled, ssid
+
+
+def toggle_wifi() -> bool:
+    en, _ = get_wifi_state()
+    _run(["nmcli", "radio", "wifi", "off" if en else "on"])
+    return not en
+
+
+def get_bt_state() -> bool:
+    rc, out = _run(["bluetoothctl", "show"])
+    return rc == 0 and "Powered: yes" in out
+
+
+def toggle_bt() -> bool:
+    en = get_bt_state()
+    _run(["bluetoothctl", "power", "off" if en else "on"])
+    return not en
+
+
+def get_dnd_state() -> bool:
+    if shutil.which("qdbus6"):
+        rc, out = _run([
+            "qdbus6", "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+            "org.freedesktop.DBus.Properties.Get", "org.kde.NotificationManager", "inhibited",
+        ])
+        return rc == 0 and out.strip().lower() == "true"
+    return False
+
+
+def toggle_dnd() -> bool:
+    cur = get_dnd_state()
+    if shutil.which("kwriteconfig6"):
+        until = "" if cur else "2099-01-01T00:00:00"
+        _run(["kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", until])
+    return not cur
+
+
+def get_power_profile() -> str:
+    rc, out = _run(["powerprofilesctl", "get"])
+    if rc == 0 and out in ("power-saver", "balanced", "performance"):
+        return out
+    return "balanced"
+
+
+def set_power_profile(profile: str) -> bool:
+    if profile not in ("power-saver", "balanced", "performance"):
+        return False
+    rc, _ = _run(["powerprofilesctl", "set", profile])
+    return rc == 0
+
+
+_LAST_NET = None
+
+
+def get_telemetry() -> Dict[str, object]:
+    global _LAST_NET
+    if psutil is None:
+        return {
+            "cpu": 0.0, "ram_pct": 0.0, "ram_used": 0.0, "ram_total": 0.0,
+            "temp_c": None, "bat_pct": None, "bat_plug": False,
+            "down_kb": 0.0, "up_kb": 0.0,
+        }
+    cpu = psutil.cpu_percent(interval=None)
+    vm = psutil.virtual_memory()
+    ram_used = vm.used / (1024 ** 3)
+    ram_total = vm.total / (1024 ** 3)
+
+    temp_c = None
+    try:
+        temps = psutil.sensors_temperatures()
+        for key in ("coretemp", "k10temp", "zenpower", "acpitz"):
+            if key in temps and temps[key]:
+                temp_c = round(temps[key][0].current, 1)
+                break
+    except Exception:
+        pass
+
+    bat_pct = None
+    bat_plug = False
+    try:
+        bat = psutil.sensors_battery()
+        if bat is not None:
+            bat_pct = int(round(bat.percent))
+            bat_plug = bool(bat.power_plugged)
+    except Exception:
+        pass
+
+    net_down_kb = 0.0
+    net_up_kb = 0.0
+    now = time.monotonic()
+    io = psutil.net_io_counters()
+    if _LAST_NET is not None:
+        dt = max(0.1, now - _LAST_NET[0])
+        net_down_kb = max(0.0, (io.bytes_recv - _LAST_NET[1]) / 1024.0 / dt)
+        net_up_kb = max(0.0, (io.bytes_sent - _LAST_NET[2]) / 1024.0 / dt)
+    _LAST_NET = (now, io.bytes_recv, io.bytes_sent)
+
+    return {
+        "cpu": round(cpu, 1),
+        "ram_pct": round(vm.percent, 1),
+        "ram_used": round(ram_used, 1),
+        "ram_total": round(ram_total, 1),
+        "temp_c": temp_c,
+        "bat_pct": bat_pct,
+        "bat_plug": bat_plug,
+        "down_kb": round(net_down_kb, 1),
+        "up_kb": round(net_up_kb, 1),
+    }
+
+
+def get_phone_status() -> Dict[str, object]:
+    if not shutil.which("kdeconnect-cli"):
+        return {"available": False, "paired": False, "name": "Not Installed", "id": "", "battery": None}
+    rc, out = _run(["kdeconnect-cli", "-a", "--id-name-only"])
+    if rc == 0 and out:
+        line = out.splitlines()[0].strip()
+        parts = line.split(" ", 1)
+        dev_id = parts[0].strip()
+        dev_name = parts[1].strip() if len(parts) > 1 else "Android Phone"
+        bat = None
+        if shutil.which("qdbus6"):
+            rc_b, b_out = _run([
+                "qdbus6", "org.kde.kdeconnect",
+                f"/modules/kdeconnect/devices/{dev_id}/battery",
+                "org.kde.kdeconnect.device.battery.charge",
+            ])
+            if rc_b == 0 and b_out.lstrip("-").isdigit() and int(b_out) >= 0:
+                bat = int(b_out)
+        return {"available": True, "paired": True, "name": dev_name, "id": dev_id, "battery": bat}
+    return {"available": True, "paired": False, "name": "No phone paired", "id": "", "battery": None}
+
+
+def phone_ring(dev_id: str) -> bool:
+    if not dev_id:
+        return False
+    rc, _ = _run(["kdeconnect-cli", "-d", dev_id, "--ring"])
+    return rc == 0
+
+
+def phone_send_clipboard(dev_id: str) -> bool:
+    if not dev_id:
+        return False
+    rc, _ = _run(["kdeconnect-cli", "-d", dev_id, "--send-clipboard"])
+    return rc == 0
+
+
+def phone_beam_file(dev_id: str, file_path: str) -> bool:
+    if not dev_id or not file_path or not os.path.exists(file_path):
+        return False
+    rc, _ = _run(["kdeconnect-cli", "-d", dev_id, "--share", file_path])
+    return rc == 0
+
+
+def load_stash(path: Path = STASH_FILE) -> Dict[str, List[dict]]:
+    try:
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return {
+                    "clips": list(data.get("clips", []))[:MAX_CLIPS],
+                    "drops": list(data.get("drops", []))[:MAX_DROPS],
+                }
+    except Exception:
+        pass
+    return {"clips": [], "drops": []}
+
+
+def save_stash(data: Dict[str, List[dict]], path: Path = STASH_FILE) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def add_clip(text: str, path: Path = STASH_FILE) -> Dict[str, List[dict]]:
+    clean = text.strip()
+    if not clean:
+        return load_stash(path)
+    data = load_stash(path)
+    pinned = [c for c in data["clips"] if c.get("pinned")]
+    others = [c for c in data["clips"] if not c.get("pinned") and c.get("text") != clean]
+    if not any(c.get("text") == clean for c in pinned):
+        others.insert(0, {"text": clean[:4000], "ts": int(time.time()), "pinned": False})
+    data["clips"] = (pinned + others)[:MAX_CLIPS]
+    save_stash(data, path)
+    return data
+
+
+def add_drop_file(file_path: str, path: Path = STASH_FILE) -> Dict[str, List[dict]]:
+    fp = os.path.abspath(file_path)
+    if not os.path.exists(fp):
+        return load_stash(path)
+    data = load_stash(path)
+    drops = [d for d in data["drops"] if d.get("path") != fp]
+    drops.insert(0, {"path": fp, "name": os.path.basename(fp), "ts": int(time.time())})
+    data["drops"] = drops[:MAX_DROPS]
+    save_stash(data, path)
+    return data
+
+
+def copy_to_wayland_clipboard(text: str) -> bool:
+    if shutil.which("wl-copy"):
+        try:
+            subprocess.Popen(
+                ["wl-copy"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ).communicate(input=text.encode("utf-8"), timeout=1.5)
+            return True
+        except Exception:
+            pass
+    return False
+
+
+PINNED_APP_IDS = [
+    "vyom-display",
+    "vyom-updater",
+    "vyom-power",
+    "org.kde.dolphin",
+    "org.kde.konsole",
+    "org.mozilla.firefox",
+    "firefox",
+    "systemsettings",
+    "org.kde.kate",
+    "org.kde.spectacle",
+    "org.kde.kcalc",
+]
+
+
+def scan_installed_apps(extra_dirs: Optional[List[Path]] = None) -> List[Dict[str, str]]:
+    dirs = extra_dirs or [
+        Path("/usr/share/applications"),
+        Path("/var/lib/flatpak/exports/share/applications"),
+        Path.home() / ".local/share/applications",
+    ]
+    seen = set()
+    apps = []
+    for d in dirs:
+        if not d.exists():
+            continue
+        for df in sorted(d.glob("*.desktop")):
+            app_id = df.stem
+            if app_id in seen or app_id == "vyom-hub":
+                continue
+            try:
+                txt = df.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            if re.search(r"^NoDisplay\s*=\s*true", txt, re.M | re.I):
+                continue
+            if re.search(r"^Hidden\s*=\s*true", txt, re.M | re.I):
+                continue
+            m_name = re.search(r"^Name=(.+)$", txt, re.M)
+            m_exec = re.search(r"^Exec=(.+)$", txt, re.M)
+            m_icon = re.search(r"^Icon=(.+)$", txt, re.M)
+            m_comm = re.search(r"^Comment=(.+)$", txt, re.M)
+            if not (m_name and m_exec):
+                continue
+            seen.add(app_id)
+            apps.append({
+                "id": app_id,
+                "name": m_name.group(1).strip(),
+                "exec": m_exec.group(1).strip(),
+                "icon": m_icon.group(1).strip() if m_icon else "",
+                "comment": m_comm.group(1).strip() if m_comm else "",
+                "pinned": app_id in PINNED_APP_IDS,
+            })
+    apps.sort(key=lambda a: (0 if a["pinned"] else 1, a["name"].lower()))
+    return apps
+
+
+def launch_desktop_app(app_entry: Dict[str, str]) -> bool:
+    app_id = app_entry.get("id", "")
+    if app_id and shutil.which("gtk-launch"):
+        try:
+            subprocess.Popen(
+                ["gtk-launch", app_id],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return True
+        except Exception:
+            pass
+    raw_exec = app_entry.get("exec", "")
+    if raw_exec:
+        cleaned = re.sub(r"%[fFuUdDnNickvm]", "", raw_exec).strip()
+        try:
+            argv = shlex.split(cleaned)
+            if argv:
+                subprocess.Popen(
+                    argv,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def get_recent_files(limit: int = 12) -> List[Dict[str, str]]:
+    candidates = []
+    for folder in ("Documents", "Downloads", "Desktop", "Pictures"):
+        p = Path.home() / folder
+        if not p.exists():
+            continue
+        try:
+            for item in p.iterdir():
+                if item.is_file() and not item.name.startswith("."):
+                    candidates.append((item.stat().st_mtime, item))
+        except OSError:
+            continue
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    return [{"name": it.name, "path": str(it), "folder": it.parent.name} for _, it in candidates[:limit]]
+
+
+def parse_directive(query: str) -> Optional[Tuple[str, str]]:
+    q = query.strip()
+    if not q.startswith(">"):
+        return None
+    body = q[1:].strip().lower()
+    if not body:
+        return ("help", "Commands: > display | update | power | terminal | files | sound full/quiet/mauna | profile quiet/balanced/performance")
+    parts = body.split()
+    cmd = parts[0]
+    arg = parts[1] if len(parts) > 1 else ""
+    mapping = {
+        "display": ("exec", "/usr/bin/vyom-display"),
+        "4k": ("exec", "/usr/bin/vyom-display"),
+        "update": ("exec", "/usr/bin/vyom-updater"),
+        "updater": ("exec", "/usr/bin/vyom-updater"),
+        "selftest": ("exec", "/usr/bin/vyom-updater"),
+        "power": ("exec", "/usr/bin/vyom-power"),
+        "terminal": ("exec", "konsole"),
+        "term": ("exec", "konsole"),
+        "files": ("exec", "dolphin"),
+        "wifi": ("toggle", "wifi"),
+        "bluetooth": ("toggle", "bt"),
+        "bt": ("toggle", "bt"),
+        "dnd": ("toggle", "dnd"),
+        "lock": ("sys", "lock"),
+        "reboot": ("sys", "reboot"),
+        "shutdown": ("sys", "shutdown"),
+    }
+    if cmd in mapping:
+        return mapping[cmd]
+    if cmd == "sound" and arg in ("full", "quiet", "mauna"):
+        return ("sound_mode", arg)
+    if cmd == "profile" and arg in ("quiet", "power-saver", "balanced", "performance"):
+        return ("power_profile", "power-saver" if arg == "quiet" else arg)
+    return ("unknown", f"Unknown directive: > {body}")
+EOF
+
+cat > "${R}/usr/bin/vyom-stash-daemon" <<'EOF'
+#!/usr/bin/env python3
+"""Vyom OS Stage 2 — Lightweight Wayland Smart Clipboard Stash Daemon."""
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_backends import add_clip
+
+
+def poll_clipboard():
+    last_text = ""
+    while True:
+        try:
+            if shutil.which("wl-paste"):
+                r = subprocess.run(
+                    ["wl-paste", "--no-newline"],
+                    capture_output=True,
+                    text=True,
+                    timeout=1.0,
+                    check=False,
+                )
+                if r.returncode == 0:
+                    txt = (r.stdout or "").strip()
+                    if txt and txt != last_text and len(txt) <= 4000:
+                        last_text = txt
+                        add_clip(txt)
+        except Exception:
+            pass
+        time.sleep(2.0)
+
+
+if __name__ == "__main__":
+    poll_clipboard()
+EOF
+chmod 755 "${R}/usr/bin/vyom-stash-daemon"
+
+cat > "${R}/usr/bin/vyom-hub" <<'EOF'
+#!/usr/bin/env python3
+"""Vyom OS Stage 2 — The Unified Command Hub."""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/vyom")
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QIcon, QKeySequence, QShortcut
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QScrollArea,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+from vyom_backends import (
+    add_drop_file,
+    copy_to_wayland_clipboard,
+    eval_safe_math,
+    get_brightness,
+    get_bt_state,
+    get_dnd_state,
+    get_phone_status,
+    get_power_profile,
+    get_recent_files,
+    get_telemetry,
+    get_volume,
+    get_warmth,
+    get_wifi_state,
+    launch_desktop_app,
+    load_stash,
+    parse_directive,
+    phone_beam_file,
+    phone_ring,
+    phone_send_clipboard,
+    scan_installed_apps,
+    set_brightness,
+    set_power_profile,
+    set_volume,
+    set_warmth,
+    toggle_bt,
+    toggle_dnd,
+    toggle_wifi,
+)
+from vyom_common import (
+    OBSIDIAN_QSS,
+    SOUND_MODE_FILE,
+    USER_CONFIG_DIR,
+    VYOM_VERSION,
+    bind_wayland_identity,
+    get_sound_mode,
+    play_sound,
+)
+
+SOCKET_NAME = f"vyom-hub-ipc-{os.getuid()}"
+
+HUB_QSS = OBSIDIAN_QSS + """
+QWidget#HubRoot {
+    background-color: #090C14;
+    border: 1px solid #C89B54;
+    border-radius: 16px;
+}
+QLineEdit#UniversalInput {
+    background-color: #121724;
+    color: #F8FAFC;
+    border: 1px solid #3B4963;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 11.5pt;
+}
+QLineEdit#UniversalInput:focus {
+    border: 1px solid #E2A952;
+}
+QFrame#SubCard {
+    background-color: #101521;
+    border: 1px solid #263044;
+    border-radius: 12px;
+}
+QPushButton#TabBtn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 5px 12px;
+    color: #94A3B8;
+    font-weight: 600;
+}
+QPushButton#TabBtn[active="true"] {
+    background-color: #1B2335;
+    border-color: #E2A952;
+    color: #F8FAFC;
+}
+QPushButton#AppTile {
+    background-color: #151C2B;
+    border: 1px solid #243046;
+    border-radius: 9px;
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 9.2pt;
+    color: #E2E8F0;
+}
+QPushButton#AppTile:hover {
+    border-color: #E2A952;
+    background-color: #1D273B;
+}
+QPushButton#Rocker {
+    background-color: #151B28;
+    border: 1px solid #2B364C;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 8.8pt;
+    color: #CBD5E1;
+}
+QPushButton#Rocker[on="true"] {
+    background-color: #262018;
+    border-color: #E2A952;
+    color: #FDE68A;
+}
+QPushButton#ProfilePill {
+    background-color: #141A26;
+    border: 1px solid #273247;
+    border-radius: 6px;
+    padding: 5px 6px;
+    font-size: 8.3pt;
+    color: #94A3B8;
+}
+QPushButton#ProfilePill[active="true"] {
+    background-color: #1A2838;
+    border-color: #62C8F2;
+    color: #E0F2FE;
+}
+QPushButton#ClipChip {
+    background-color: #151C2B;
+    border: 1px solid #2A354B;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 8.6pt;
+    color: #CBD5E1;
+    max-width: 210px;
+}
+QPushButton#ClipChip:hover {
+    border-color: #62C8F2;
+    color: #FFFFFF;
+}
+QSlider::groove:vertical {
+    background: #1C2436;
+    width: 8px;
+    border-radius: 4px;
+}
+QSlider::add-page:vertical {
+    background: #E2A952;
+    border-radius: 4px;
+}
+QSlider::sub-page:vertical {
+    background: #1C2436;
+    border-radius: 4px;
+}
+QSlider::handle:vertical {
+    background: #F8FAFC;
+    border: 2px solid #E2A952;
+    height: 16px;
+    width: 16px;
+    margin: 0 -5px;
+    border-radius: 8px;
+}
+QLabel#MetricVal {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #F8FAFC;
+    background: transparent;
+}
+QLabel#MetricKey {
+    font-size: 7.8pt;
+    color: #94A3B8;
+    letter-spacing: 0.6px;
+    background: transparent;
+}
+QFrame#DropZone {
+    background-color: #0D121D;
+    border: 1px dashed #475569;
+    border-radius: 10px;
+}
+"""
+
+
+class DropShelfStrip(QFrame):
+    fileDropped = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("DropZone")
+        self.setAcceptDrops(True)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        for url in event.mimeData().urls():
+            if url.isLocalFile():
+                self.fileDropped.emit(url.toLocalFile())
+        event.acceptProposedAction()
+
+
+class UnifiedCommandHub(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(f"Vyom Unified Command Hub — v{VYOM_VERSION}")
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setObjectName("HubRoot")
+        self.setStyleSheet(HUB_QSS)
+
+        self.apps = scan_installed_apps()
+        self.active_tab = "pinned"
+        self.phone_info = {"available": False, "paired": False, "name": "", "id": "", "battery": None}
+        self._suppress_slider_events = False
+
+        self._build_ui()
+        self._fit_to_screen()
+
+        self.telemetry_timer = QTimer(self)
+        self.telemetry_timer.setInterval(1500)
+        self.telemetry_timer.timeout.connect(self.refresh_telemetry)
+
+        QShortcut(QKeySequence("Escape"), self, activated=self.dismiss)
+
+    def _fit_to_screen(self):
+        scr = QApplication.primaryScreen()
+        if scr:
+            geo = scr.availableGeometry()
+            w = min(980, max(760, int(geo.width() * 0.72)))
+            h = min(650, max(540, int(geo.height() * 0.78)))
+            self.resize(w, h)
+            self.move(geo.x() + (geo.width() - w) // 2, geo.y() + (geo.height() - h) // 2)
+        else:
+            self.resize(940, 620)
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(18, 16, 18, 16)
+        outer.setSpacing(12)
+
+        top = QHBoxLayout()
+        top.setSpacing(10)
+
+        self.search_input = QLineEdit()
+        self.search_input.setObjectName("UniversalInput")
+        self.search_input.setPlaceholderText("Search apps, type math (=3840*2400), or run directives (> display, > power, > sound mauna)...")
+        self.search_input.textChanged.connect(self.on_search_changed)
+        self.search_input.returnPressed.connect(self.on_search_enter)
+        top.addWidget(self.search_input, 1)
+
+        self.btn_sound_mode = QPushButton("Audio: Full")
+        self.btn_sound_mode.clicked.connect(self.cycle_sound_mode)
+        top.addWidget(self.btn_sound_mode)
+
+        btn_power = QPushButton("Power")
+        btn_power.setObjectName("Danger")
+        btn_power.clicked.connect(self.open_power_curtain)
+        top.addWidget(btn_power)
+
+        btn_close = QPushButton("Esc")
+        btn_close.setFixedWidth(54)
+        btn_close.clicked.connect(self.dismiss)
+        top.addWidget(btn_close)
+        outer.addLayout(top)
+
+        self.instant_bar = QFrame()
+        self.instant_bar.setObjectName("SubCard")
+        ib_lay = QHBoxLayout(self.instant_bar)
+        ib_lay.setContentsMargins(14, 8, 14, 8)
+        self.instant_lbl = QLabel("")
+        self.instant_lbl.setStyleSheet("color: #FDE68A; font-weight: 700; font-size: 10.5pt; background: transparent;")
+        ib_lay.addWidget(self.instant_lbl, 1)
+        self.btn_instant_copy = QPushButton("Copy Result")
+        self.btn_instant_copy.clicked.connect(self.copy_instant_result)
+        ib_lay.addWidget(self.btn_instant_copy)
+        self.instant_bar.hide()
+        outer.addWidget(self.instant_bar)
+        self._last_math_result = ""
+
+        mid = QHBoxLayout()
+        mid.setSpacing(12)
+
+        left_card = QFrame()
+        left_card.setObjectName("SubCard")
+        lc = QVBoxLayout(left_card)
+        lc.setContentsMargins(14, 12, 14, 12)
+        lc.setSpacing(8)
+
+        tab_row = QHBoxLayout()
+        tab_row.setSpacing(6)
+        self.tab_buttons = {}
+        for key, lbl in (("pinned", "Pinned"), ("all", "All Apps"), ("recent", "Recent Files")):
+            b = QPushButton(lbl)
+            b.setObjectName("TabBtn")
+            b.setProperty("active", key == "pinned")
+            b.clicked.connect(lambda _=False, k=key: self.switch_tab(k))
+            self.tab_buttons[key] = b
+            tab_row.addWidget(b)
+        tab_row.addStretch(1)
+        lc.addLayout(tab_row)
+
+        self.app_scroll = QScrollArea()
+        self.app_scroll.setWidgetResizable(True)
+        self.app_container = QWidget()
+        self.app_grid = QGridLayout(self.app_container)
+        self.app_grid.setContentsMargins(0, 4, 0, 4)
+        self.app_grid.setSpacing(8)
+        self.app_scroll.setWidget(self.app_container)
+        lc.addWidget(self.app_scroll, 1)
+        mid.addWidget(left_card, 5)
+
+        center_card = QFrame()
+        center_card.setObjectName("SubCard")
+        cc = QVBoxLayout(center_card)
+        cc.setContentsMargins(14, 12, 14, 12)
+        cc.setSpacing(10)
+
+        ch = QLabel("STUDIO FADERS & CONTROLS")
+        ch.setObjectName("SectionHeader")
+        cc.addWidget(ch)
+
+        fader_row = QHBoxLayout()
+        fader_row.setSpacing(14)
+
+        self.sl_vol, self.lbl_vol = self._make_fader("VOL", 0, 100, 70, self.on_vol_changed)
+        self.sl_lum, self.lbl_lum = self._make_fader("LUM", 5, 100, 80, self.on_lum_changed)
+        self.sl_wrm, self.lbl_wrm = self._make_fader("WARM", 3400, 6500, 4500, self.on_warmth_changed)
+        for col_widget in (self.sl_vol[0], self.sl_lum[0], self.sl_wrm[0]):
+            fader_row.addWidget(col_widget)
+        cc.addLayout(fader_row, 1)
+
+        rk_grid = QGridLayout()
+        rk_grid.setSpacing(6)
+        self.btn_wifi = QPushButton("Wi-Fi")
+        self.btn_bt = QPushButton("Bluetooth")
+        self.btn_dnd = QPushButton("DND")
+        self.btn_4k = QPushButton("4K Display")
+        for b in (self.btn_wifi, self.btn_bt, self.btn_dnd, self.btn_4k):
+            b.setObjectName("Rocker")
+        self.btn_wifi.clicked.connect(self.on_toggle_wifi)
+        self.btn_bt.clicked.connect(self.on_toggle_bt)
+        self.btn_dnd.clicked.connect(self.on_toggle_dnd)
+        self.btn_4k.clicked.connect(lambda: self.exec_detached(["/usr/bin/vyom-display"]))
+        rk_grid.addWidget(self.btn_wifi, 0, 0)
+        rk_grid.addWidget(self.btn_bt, 0, 1)
+        rk_grid.addWidget(self.btn_dnd, 1, 0)
+        rk_grid.addWidget(self.btn_4k, 1, 1)
+        cc.addLayout(rk_grid)
+
+        prof_row = QHBoxLayout()
+        prof_row.setSpacing(5)
+        self.prof_btns = {}
+        for key, lbl in (("power-saver", "Quiet"), ("balanced", "Balanced"), ("performance", "Perf")):
+            pb = QPushButton(lbl)
+            pb.setObjectName("ProfilePill")
+            pb.clicked.connect(lambda _=False, k=key: self.on_set_profile(k))
+            self.prof_btns[key] = pb
+            prof_row.addWidget(pb)
+        cc.addLayout(prof_row)
+        mid.addWidget(center_card, 3)
+
+        right_col = QVBoxLayout()
+        right_col.setSpacing(10)
+
+        tel_card = QFrame()
+        tel_card.setObjectName("SubCard")
+        tc = QVBoxLayout(tel_card)
+        tc.setContentsMargins(14, 12, 14, 12)
+        tc.setSpacing(8)
+        th = QLabel("LIVE SYSTEM VITALS")
+        th.setObjectName("SectionHeader")
+        tc.addWidget(th)
+
+        tg = QGridLayout()
+        tg.setSpacing(8)
+        self.val_cpu = self._metric_tile(tg, 0, 0, "CPU LOAD")
+        self.val_ram = self._metric_tile(tg, 0, 1, "MEMORY")
+        self.val_tmp = self._metric_tile(tg, 1, 0, "THERMAL")
+        self.val_bat = self._metric_tile(tg, 1, 1, "POWER")
+        tc.addLayout(tg)
+
+        self.lbl_net = QLabel("NET  0.0 KB/s ↓   0.0 KB/s ↑")
+        self.lbl_net.setObjectName("Subtitle")
+        tc.addWidget(self.lbl_net)
+        right_col.addWidget(tel_card, 1)
+
+        ph_card = QFrame()
+        ph_card.setObjectName("SubCard")
+        pc = QVBoxLayout(ph_card)
+        pc.setContentsMargins(14, 12, 14, 12)
+        pc.setSpacing(8)
+        ph_h = QLabel("VYOM PHONE BRIDGE")
+        ph_h.setObjectName("SectionHeader")
+        pc.addWidget(ph_h)
+
+        self.lbl_phone = QLabel("Scanning KDE Connect...")
+        self.lbl_phone.setObjectName("Subtitle")
+        self.lbl_phone.setWordWrap(True)
+        pc.addWidget(self.lbl_phone)
+
+        ph_row = QHBoxLayout()
+        ph_row.setSpacing(6)
+        self.btn_ph_clip = QPushButton("Send Clip")
+        self.btn_ph_beam = QPushButton("Beam File")
+        self.btn_ph_ring = QPushButton("Ring")
+        self.btn_ph_clip.clicked.connect(self.on_phone_clip)
+        self.btn_ph_beam.clicked.connect(self.on_phone_beam)
+        self.btn_ph_ring.clicked.connect(self.on_phone_ring)
+        for b in (self.btn_ph_clip, self.btn_ph_beam, self.btn_ph_ring):
+            ph_row.addWidget(b)
+        pc.addLayout(ph_row)
+        right_col.addWidget(ph_card, 1)
+
+        mid.addLayout(right_col, 3)
+        outer.addLayout(mid, 1)
+
+        self.drop_strip = DropShelfStrip()
+        self.drop_strip.fileDropped.connect(self.on_file_dropped)
+        ds = QVBoxLayout(self.drop_strip)
+        ds.setContentsMargins(12, 8, 12, 8)
+        ds.setSpacing(6)
+
+        ds_top = QHBoxLayout()
+        ds_lbl = QLabel("VISUAL DROP SHELF & SMART CLIPBOARD  (Drop files here or click any snippet to copy)")
+        ds_lbl.setObjectName("SectionHeader")
+        ds_top.addWidget(ds_lbl, 1)
+        self.status_lbl = QLabel(f"Vyom OS v{VYOM_VERSION}")
+        self.status_lbl.setObjectName("Subtitle")
+        ds_top.addWidget(self.status_lbl)
+        ds.addLayout(ds_top)
+
+        self.stash_row = QHBoxLayout()
+        self.stash_row.setSpacing(8)
+        ds.addLayout(self.stash_row)
+        outer.addWidget(self.drop_strip)
+
+    def _make_fader(self, title: str, mn: int, mx: int, val: int, slot):
+        box = QWidget()
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        lay.setAlignment(Qt.AlignHCenter)
+
+        val_lbl = QLabel(f"{val}%")
+        val_lbl.setAlignment(Qt.AlignCenter)
+        val_lbl.setStyleSheet("color: #F8FAFC; font-weight: 700; font-size: 9pt; background: transparent;")
+        lay.addWidget(val_lbl)
+
+        sl = QSlider(Qt.Vertical)
+        sl.setRange(mn, mx)
+        sl.setValue(val)
+        sl.setMinimumHeight(130)
+        sl.valueChanged.connect(slot)
+        lay.addWidget(sl, 1, Qt.AlignHCenter)
+
+        name_lbl = QLabel(title)
+        name_lbl.setAlignment(Qt.AlignCenter)
+        name_lbl.setObjectName("MetricKey")
+        lay.addWidget(name_lbl)
+        return (box, sl), val_lbl
+
+    def _metric_tile(self, grid: QGridLayout, r: int, c: int, key: str) -> QLabel:
+        box = QFrame()
+        box.setStyleSheet("background:#151B29; border:1px solid #232D42; border-radius:8px;")
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(10, 8, 10, 8)
+        lay.setSpacing(2)
+        k = QLabel(key)
+        k.setObjectName("MetricKey")
+        v = QLabel("—")
+        v.setObjectName("MetricVal")
+        lay.addWidget(k)
+        lay.addWidget(v)
+        grid.addWidget(box, r, c)
+        return v
+
+    def summon(self):
+        self._fit_to_screen()
+        self.refresh_all_state()
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        self.search_input.clear()
+        self.search_input.setFocus()
+        self.telemetry_timer.start()
+        play_sound("shankha_breath")
+
+    def dismiss(self):
+        self.telemetry_timer.stop()
+        self.hide()
+
+    def toggle_visibility(self):
+        if self.isVisible():
+            self.dismiss()
+        else:
+            self.summon()
+
+    def refresh_all_state(self):
+        self._suppress_slider_events = True
+        try:
+            vol, muted = get_volume()
+            self.sl_vol[1].setValue(vol)
+            self.lbl_vol.setText("MUTE" if muted else f"{vol}%")
+
+            lum, hw_bl = get_brightness()
+            self.sl_lum[1].setValue(lum)
+            self.sl_lum[1].setEnabled(hw_bl)
+            self.lbl_lum.setText(f"{lum}%" if hw_bl else "VM")
+
+            wrm = get_warmth()
+            self.sl_wrm[1].setValue(wrm)
+            self.lbl_wrm.setText(f"{wrm}K")
+        finally:
+            self._suppress_slider_events = False
+
+        wifi_on, ssid = get_wifi_state()
+        self._set_rocker(self.btn_wifi, wifi_on, f"Wi-Fi: {ssid[:10]}" if wifi_on else "Wi-Fi: Off")
+        bt_on = get_bt_state()
+        self._set_rocker(self.btn_bt, bt_on, "BT: On" if bt_on else "BT: Off")
+        dnd_on = get_dnd_state()
+        self._set_rocker(self.btn_dnd, dnd_on, "DND: On" if dnd_on else "DND: Off")
+
+        prof = get_power_profile()
+        for k, b in self.prof_btns.items():
+            b.setProperty("active", k == prof)
+            b.style().unpolish(b)
+            b.style().polish(b)
+
+        sm = get_sound_mode().capitalize()
+        self.btn_sound_mode.setText(f"Audio: {sm}")
+
+        self.phone_info = get_phone_status()
+        if self.phone_info["paired"]:
+            bat = f" • {self.phone_info['battery']}%" if self.phone_info["battery"] is not None else ""
+            self.lbl_phone.setText(f"Synced: {self.phone_info['name']}{bat}")
+        else:
+            self.lbl_phone.setText("Open KDE Connect on your phone on the same Wi-Fi to pair.")
+        for b in (self.btn_ph_clip, self.btn_ph_beam, self.btn_ph_ring):
+            b.setEnabled(bool(self.phone_info["paired"]))
+
+        self.refresh_telemetry()
+        self.refresh_app_grid()
+        self.refresh_stash_strip()
+
+    def _set_rocker(self, btn: QPushButton, is_on: bool, text: str):
+        btn.setText(text)
+        btn.setProperty("on", is_on)
+        btn.style().unpolish(btn)
+        btn.style().polish(btn)
+
+    def refresh_telemetry(self):
+        t = get_telemetry()
+        self.val_cpu.setText(f"{t['cpu']:.0f}%")
+        self.val_ram.setText(f"{t['ram_used']:.1f}G")
+        self.val_tmp.setText(f"{t['temp_c']:.0f}°C" if t["temp_c"] is not None else "VM")
+        if t["bat_pct"] is not None:
+            plug = " ⚡" if t["bat_plug"] else ""
+            self.val_bat.setText(f"{t['bat_pct']}%{plug}")
+        else:
+            self.val_bat.setText("AC")
+        self.lbl_net.setText(f"NET  {t['down_kb']:.0f} KB/s ↓   {t['up_kb']:.0f} KB/s ↑")
+
+    def switch_tab(self, key: str):
+        self.active_tab = key
+        for k, b in self.tab_buttons.items():
+            b.setProperty("active", k == key)
+            b.style().unpolish(b)
+            b.style().polish(b)
+        self.refresh_app_grid()
+
+    def refresh_app_grid(self):
+        while self.app_grid.count():
+            item = self.app_grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        q = self.search_input.text().strip().lower()
+        if q.startswith("=") or q.startswith(">"):
+            q = ""
+
+        if self.active_tab == "recent" and not q:
+            files = get_recent_files(12)
+            if not files:
+                self.app_grid.addWidget(QLabel("No recent files found in Documents / Downloads."), 0, 0)
+                return
+            for idx, f in enumerate(files):
+                btn = QPushButton(f"{f['name'][:26]}\n{f['folder']}")
+                btn.setObjectName("AppTile")
+                btn.clicked.connect(lambda _=False, p=f["path"]: self.open_path(p))
+                self.app_grid.addWidget(btn, idx // 2, idx % 2)
+            return
+
+        if q:
+            items = [a for a in self.apps if q in a["name"].lower() or q in a["id"].lower() or q in a["comment"].lower()][:16]
+        elif self.active_tab == "pinned":
+            items = [a for a in self.apps if a["pinned"]][:12]
+        else:
+            items = self.apps[:24]
+
+        if not items:
+            self.app_grid.addWidget(QLabel("No matching applications found."), 0, 0)
+            return
+
+        for idx, app in enumerate(items):
+            btn = QPushButton(app["name"][:24])
+            btn.setObjectName("AppTile")
+            btn.setToolTip(app["comment"] or app["id"])
+            ic = app.get("icon", "")
+            if ic:
+                if os.path.exists(ic):
+                    btn.setIcon(QIcon(ic))
+                else:
+                    btn.setIcon(QIcon.fromTheme(ic))
+            btn.clicked.connect(lambda _=False, a=app: self.launch_app(a))
+            self.app_grid.addWidget(btn, idx // 2, idx % 2)
+
+    def refresh_stash_strip(self):
+        while self.stash_row.count():
+            item = self.stash_row.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        data = load_stash()
+        shown = 0
+        for d in data["drops"][:3]:
+            btn = QPushButton(f"FILE: {d['name'][:22]}")
+            btn.setObjectName("ClipChip")
+            btn.setToolTip(f"Open {d['path']}")
+            btn.clicked.connect(lambda _=False, p=d["path"]: self.open_path(p))
+            self.stash_row.addWidget(btn)
+            shown += 1
+
+        for c in data["clips"][:4]:
+            snippet = " ".join(c["text"].split())[:26]
+            btn = QPushButton(f"CLIP: {snippet}")
+            btn.setObjectName("ClipChip")
+            btn.setToolTip("Click to copy back to clipboard")
+            btn.clicked.connect(lambda _=False, t=c["text"]: self.restore_clip(t))
+            self.stash_row.addWidget(btn)
+            shown += 1
+
+        if shown == 0:
+            lbl = QLabel("Copy any text or drag a file into this bar to keep it within 1 click.")
+            lbl.setObjectName("Subtitle")
+            self.stash_row.addWidget(lbl)
+        self.stash_row.addStretch(1)
+
+    def on_search_changed(self, text: str):
+        t = text.strip()
+        if t.startswith("="):
+            ans = eval_safe_math(t)
+            if ans is not None:
+                self._last_math_result = ans
+                self.instant_lbl.setText(f"Math Result:  {ans}")
+                self.btn_instant_copy.show()
+                self.instant_bar.show()
+                return
+        elif t.startswith(">"):
+            parsed = parse_directive(t)
+            if parsed:
+                self._last_math_result = ""
+                self.instant_lbl.setText(f"Directive [Enter to run]:  {parsed[0]} -> {parsed[1]}")
+                self.btn_instant_copy.hide()
+                self.instant_bar.show()
+                return
+        self.instant_bar.hide()
+        self.refresh_app_grid()
+
+    def on_search_enter(self):
+        t = self.search_input.text().strip()
+        if t.startswith("=") and self._last_math_result:
+            self.copy_instant_result()
+            return
+        if t.startswith(">"):
+            parsed = parse_directive(t)
+            if parsed:
+                self.execute_directive(parsed)
+                return
+        q = t.lower()
+        matches = [a for a in self.apps if q in a["name"].lower() or q in a["id"].lower()]
+        if matches:
+            self.launch_app(matches[0])
+
+    def execute_directive(self, parsed):
+        kind, val = parsed
+        play_sound("damaru_tap")
+        if kind == "exec":
+            self.exec_detached([val])
+        elif kind == "toggle":
+            if val == "wifi":
+                self.on_toggle_wifi()
+            elif val == "bt":
+                self.on_toggle_bt()
+            elif val == "dnd":
+                self.on_toggle_dnd()
+        elif kind == "sound_mode":
+            USER_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            SOUND_MODE_FILE.write_text(val + "\n", encoding="utf-8")
+            self.btn_sound_mode.setText(f"Audio: {val.capitalize()}")
+            self.status_lbl.setText(f"Audio mode set to {val}.")
+        elif kind == "power_profile":
+            self.on_set_profile(val)
+        elif kind == "sys":
+            if val == "lock":
+                self.exec_detached(["loginctl", "lock-session"])
+            elif val == "reboot":
+                self.exec_detached(["systemctl", "reboot"])
+            elif val == "shutdown":
+                self.exec_detached(["systemctl", "poweroff"])
+        else:
+            self.status_lbl.setText(val)
+
+    def copy_instant_result(self):
+        if self._last_math_result:
+            copy_to_wayland_clipboard(self._last_math_result)
+            play_sound("damaru_tap")
+            self.status_lbl.setText(f"Copied {self._last_math_result} to clipboard.")
+
+    def launch_app(self, app_entry):
+        play_sound("click_soft")
+        launch_desktop_app(app_entry)
+        self.dismiss()
+
+    def exec_detached(self, argv):
+        play_sound("click_soft")
+        if shutil.which(argv[0]) or os.path.exists(argv[0]):
+            subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            self.dismiss()
+
+    def open_path(self, path: str):
+        play_sound("click_soft")
+        opener = shutil.which("xdg-open") or shutil.which("kioclient")
+        if opener:
+            subprocess.Popen([opener, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            self.dismiss()
+
+    def open_power_curtain(self):
+        self.exec_detached(["/usr/bin/vyom-power"])
+
+    def on_vol_changed(self, v: int):
+        if self._suppress_slider_events:
+            return
+        self.lbl_vol.setText(f"{v}%")
+        set_volume(v)
+
+    def on_lum_changed(self, v: int):
+        if self._suppress_slider_events:
+            return
+        self.lbl_lum.setText(f"{v}%")
+        set_brightness(v)
+
+    def on_warmth_changed(self, v: int):
+        if self._suppress_slider_events:
+            return
+        self.lbl_wrm.setText(f"{v}K")
+        set_warmth(v)
+
+    def on_toggle_wifi(self):
+        play_sound("damaru_tap")
+        new_state = toggle_wifi()
+        self._set_rocker(self.btn_wifi, new_state, "Wi-Fi: On" if new_state else "Wi-Fi: Off")
+
+    def on_toggle_bt(self):
+        play_sound("damaru_tap")
+        new_state = toggle_bt()
+        self._set_rocker(self.btn_bt, new_state, "BT: On" if new_state else "BT: Off")
+
+    def on_toggle_dnd(self):
+        play_sound("damaru_tap")
+        new_state = toggle_dnd()
+        self._set_rocker(self.btn_dnd, new_state, "DND: On" if new_state else "DND: Off")
+
+    def on_set_profile(self, profile: str):
+        play_sound("damaru_tap")
+        set_power_profile(profile)
+        for k, b in self.prof_btns.items():
+            b.setProperty("active", k == profile)
+            b.style().unpolish(b)
+            b.style().polish(b)
+        self.status_lbl.setText(f"Power profile: {profile}")
+
+    def cycle_sound_mode(self):
+        order = ["full", "quiet", "mauna"]
+        cur = get_sound_mode()
+        nxt = order[(order.index(cur) + 1) % len(order)]
+        USER_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        SOUND_MODE_FILE.write_text(nxt + "\n", encoding="utf-8")
+        self.btn_sound_mode.setText(f"Audio: {nxt.capitalize()}")
+        if nxt != "mauna":
+            play_sound("ganga_drop")
+
+    def on_phone_clip(self):
+        if phone_send_clipboard(str(self.phone_info.get("id", ""))):
+            play_sound("ganga_drop")
+            self.status_lbl.setText("Clipboard sent to phone.")
+
+    def on_phone_beam(self):
+        fp, _ = QFileDialog.getOpenFileName(self, "Select File to Beam to Phone", str(Path.home()))
+        if fp and phone_beam_file(str(self.phone_info.get("id", "")), fp):
+            play_sound("ganga_drop")
+            self.status_lbl.setText(f"Beaming {os.path.basename(fp)} to phone...")
+
+    def on_phone_ring(self):
+        if phone_ring(str(self.phone_info.get("id", ""))):
+            play_sound("ganga_drop")
+            self.status_lbl.setText("Ringing paired phone...")
+
+    def on_file_dropped(self, file_path: str):
+        add_drop_file(file_path)
+        play_sound("damaru_tap")
+        self.refresh_stash_strip()
+        self.status_lbl.setText(f"Stashed {os.path.basename(file_path)} on Drop Shelf.")
+
+    def restore_clip(self, text: str):
+        copy_to_wayland_clipboard(text)
+        play_sound("damaru_tap")
+        self.status_lbl.setText("Copied snippet back to clipboard.")
+
+
+def send_toggle_to_running_instance() -> bool:
+    sock = QLocalSocket()
+    sock.connectToServer(SOCKET_NAME)
+    if sock.waitForConnected(150):
+        sock.write(b"toggle\n")
+        sock.flush()
+        sock.waitForBytesWritten(150)
+        sock.disconnectFromServer()
+        return True
+    return False
+
+
+def main():
+    daemon_mode = "--daemon" in sys.argv
+    app = QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(False)
+    bind_wayland_identity(app, "vyom-hub", "vyom-hub")
+
+    if send_toggle_to_running_instance():
+        sys.exit(0)
+
+    QLocalServer.removeServer(SOCKET_NAME)
+    server = QLocalServer()
+    server.listen(SOCKET_NAME)
+
+    hub = UnifiedCommandHub()
+
+    def handle_ipc():
+        conn = server.nextPendingConnection()
+        if conn:
+            conn.waitForReadyRead(100)
+            conn.close()
+            hub.toggle_visibility()
+
+    server.newConnection.connect(handle_ipc)
+    if not daemon_mode:
+        hub.summon()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
+EOF
+chmod 755 "${R}/usr/bin/vyom-hub"
+
+cat > "${R}/usr/share/applications/vyom-hub.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Vyom Unified Command Hub
+Comment=All-in-one Obsidian search, apps, vertical studio faders, live vitals, phone bridge, and clipboard stash
+Exec=/usr/bin/vyom-hub
+Icon=/usr/share/vyom/icons/vyom-hub.png
+Categories=System;Utility;
+Terminal=false
+StartupWMClass=vyom-hub
+EOF
+
+cat > "${R}/etc/xdg/autostart/vyom-hub-daemon.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Vyom Unified Hub Resident Daemon
+Exec=/usr/bin/vyom-hub --daemon
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true
+EOF
+
+cat > "${R}/etc/xdg/autostart/vyom-stash-daemon.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Vyom Smart Clipboard Stash Daemon
+Exec=/usr/bin/vyom-stash-daemon
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true
+EOF
+
+# ------------------------------------------------------------------------------
+# 10. MANDATORY AUTOMATED BUILD-TIME & RUNTIME CI GATE (/usr/bin/vyom-selftest)
+#     10 SUITES — Stage 1 Bedrock + Stage 2 Unified Command Hub
+# ------------------------------------------------------------------------------
+echo "[10/10] Installing & executing mandatory 10-suite vyom-selftest CI gate..."
 
 cat > "${R}/usr/bin/vyom-selftest" <<'EOF'
 #!/usr/bin/env python3
 """
-Vyom OS Stage 1 — Mandatory Build-Time & Runtime Self-Test Gate.
-Exits non-zero if ANY asset, syntax, QML, Plymouth, cursor, WAV, or launcher check fails.
+Vyom OS Stage 1 + Stage 2 — Mandatory Build-Time & Runtime Self-Test Gate.
 """
 import ast
 import builtins
@@ -2073,6 +3645,7 @@ import re
 import shutil
 import stat
 import sys
+import tempfile
 import wave
 from pathlib import Path
 
@@ -2104,7 +3677,6 @@ def check_python_file(path: Path):
         check(False, f"Python syntax error in {path}: {e}")
         return
 
-    # Catch missing top-level module globals (like the old ASSETS_DIR bug!)
     defined = set(dir(builtins)) | {"__name__", "__file__", "__doc__", "__package__", "self"}
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -2139,12 +3711,11 @@ def check_python_file(path: Path):
 
 def main():
     print("==================================================================")
-    print("  VYOM OS STAGE 1 — AUTOMATED SELF-TEST GATE")
+    print("  VYOM OS STAGE 1 + STAGE 2 — AUTOMATED SELF-TEST GATE")
     print(f"  Root: {ROOT}")
     print("==================================================================")
 
-    # 1. Python files & shared library
-    print("\n[Suite 1/8] Python AST, Bytecode & Symbol Verification")
+    print("\n[Suite 1/10] Stage 1 Python AST, Bytecode & Symbol Verification")
     py_files = [
         ROOT / "usr/lib/vyom/vyom_common.py",
         ROOT / "usr/bin/vyom-sound",
@@ -2156,7 +3727,6 @@ def main():
     for pf in py_files:
         check_python_file(pf)
 
-    # Verify vyom_common actually imports cleanly
     sys.path.insert(0, str(ROOT / "usr/lib/vyom"))
     try:
         import vyom_common
@@ -2165,15 +3735,13 @@ def main():
     except Exception as e:
         check(False, f"vyom_common import failed: {e}")
 
-    # 2. Plymouth 3D VFX Validation
-    print("\n[Suite 2/8] Plymouth 3D VFX & Strict Syntax Validation")
+    print("\n[Suite 2/10] Plymouth 3D VFX & Strict Syntax Validation")
     ply_dir = ROOT / "usr/share/plymouth/themes/vyom-bedrock"
     ply_script = ply_dir / "vyom-bedrock.script"
     ply_conf = ROOT / "etc/plymouth/plymouthd.conf"
     check(ply_script.exists(), "vyom-bedrock.script exists")
     if ply_script.exists():
         txt = ply_script.read_text(encoding="utf-8")
-        # Strip // comments before checking for banned C-ternary '?'
         code_only = "\n".join(line.split("//")[0] for line in txt.splitlines())
         check("?" not in code_only, "Zero C-style '? :' ternary operators in Plymouth script")
         check(code_only.count("{") == code_only.count("}"), "Balanced braces in Plymouth script")
@@ -2186,8 +3754,7 @@ def main():
     else:
         check(False, "plymouthd.conf missing")
 
-    # 3. SDDM Qt6 Theme Validation
-    print("\n[Suite 3/8] SDDM Pure Qt6 Theme & Precedence Validation")
+    print("\n[Suite 3/10] SDDM Pure Qt6 Theme & Precedence Validation")
     sddm_dir = ROOT / "usr/share/sddm/themes/vyom-obsidian"
     meta = sddm_dir / "metadata.desktop"
     qml = sddm_dir / "Main.qml"
@@ -2203,9 +3770,8 @@ def main():
     check((sddm_dir / "background.png").exists() and (sddm_dir / "emblem.png").exists(), "SDDM backdrop & emblem PNGs present")
     check(sddm_cfg.exists() and "Current=vyom-obsidian" in sddm_cfg.read_text(encoding="utf-8"), "zz-vyom.conf activates vyom-obsidian")
 
-    # 4. Desktop Launchers & Wayland App-ID Binding
-    print("\n[Suite 4/8] Desktop Launchers & Wayland App-ID Check")
-    for app_id in ("vyom-display", "vyom-updater", "vyom-power"):
+    print("\n[Suite 4/10] Desktop Launchers & Wayland App-ID Check")
+    for app_id in ("vyom-display", "vyom-updater", "vyom-power", "vyom-hub"):
         df = ROOT / "usr/share/applications" / f"{app_id}.desktop"
         check(df.exists(), f"Launcher exists: {app_id}.desktop")
         if df.exists():
@@ -2222,8 +3788,7 @@ def main():
                 ic = ROOT / m_icon.group(1).strip().lstrip("/")
                 check(ic.exists() and ic.stat().st_size > 200, f"Distinct icon exists: {ic.name}")
 
-    # 5. Native Xcursor Binary Validation
-    print("\n[Suite 5/8] Vyom-Obsidian-Cursor Xcur Binary Integrity")
+    print("\n[Suite 5/10] Vyom-Obsidian-Cursor Xcur Binary Integrity")
     cur_dir = ROOT / "usr/share/icons/Vyom-Obsidian-Cursor/cursors"
     for cname in ("default", "pointer", "text", "crosshair", "wait", "left_ptr", "left_ptr_watch"):
         cp = cur_dir / cname
@@ -2234,8 +3799,7 @@ def main():
         else:
             check(False, f"Cursor missing: {cname}")
 
-    # 6. 48 kHz WAV Audio Pack Validation
-    print("\n[Suite 6/8] 48 kHz Nada Brahma Audio Pack Integrity")
+    print("\n[Suite 6/10] 48 kHz Nada Brahma Audio Pack Integrity")
     snd_dir = ROOT / "usr/share/sounds/vyom-nada"
     expected_wavs = [
         "pranava_awakening", "shakti_bloom", "damaru_tap", "ganga_drop",
@@ -2250,8 +3814,7 @@ def main():
         else:
             check(False, f"WAV missing: {wname}.wav")
 
-    # 7. Wallpapers, Color Scheme & Zero-Splash Config
-    print("\n[Suite 7/8] Wallpapers, ZRAM & Zero-Splash Config")
+    print("\n[Suite 7/10] Wallpapers, ZRAM, Dark Defaults & Autostart")
     from PIL import Image
     for wp in (ROOT / "usr/share/vyom/wallpapers/vyom-midnight.png", ROOT / "usr/share/vyom/wallpapers/vyom-daybreak.png"):
         if wp.exists():
@@ -2263,21 +3826,60 @@ def main():
     check((ROOT / "usr/share/color-schemes/VyomObsidian.colors").exists(), "VyomObsidian.colors installed")
     check((ROOT / "usr/libexec/vyom-firstboot").exists(), "One-time vyom-firstboot installed")
     check((ROOT / "usr/lib/systemd/zram-generator.conf.d/99-vyom-zram.conf").exists(), "ZRAM config installed")
+    check((ROOT / "etc/xdg/autostart/vyom-hub-daemon.desktop").exists(), "Hub resident daemon autostart present")
+    check((ROOT / "etc/xdg/autostart/vyom-stash-daemon.desktop").exists(), "Clipboard stash daemon autostart present")
 
-    # 8. Real Linux Subsystems (checked only when running on live OS / GitHub container root '/')
-    print("\n[Suite 8/8] Host Linux Subsystems Check")
+    print("\n[Suite 8/10] Stage 2 Unified Hub Python AST & Symbol Verification")
+    for pf in (
+        ROOT / "usr/lib/vyom/vyom_backends.py",
+        ROOT / "usr/bin/vyom-hub",
+        ROOT / "usr/bin/vyom-stash-daemon",
+    ):
+        check_python_file(pf)
+
+    print("\n[Suite 9/10] Stage 2 Live Backend Functional Tests")
+    try:
+        import vyom_backends as vb
+        check(vb.eval_safe_math("=3840*2400") == "9216000", "Safe math engine: =3840*2400 -> 9216000")
+        check(vb.eval_safe_math("=sqrt(144) + 8") == "20", "Safe math engine: =sqrt(144) + 8 -> 20")
+        check(vb.eval_safe_math("=__import__('os').system('echo x')") is None, "Safe math engine rejects unsafe code injection")
+        check(vb.parse_directive("> display") == ("exec", "/usr/bin/vyom-display"), "Directive parser: > display")
+        check(vb.parse_directive("> sound mauna") == ("sound_mode", "mauna"), "Directive parser: > sound mauna")
+        check(vb.parse_directive("> profile quiet") == ("power_profile", "power-saver"), "Directive parser: > profile quiet")
+
+        tel = vb.get_telemetry()
+        check(isinstance(tel.get("cpu"), (int, float)), "Telemetry returns numeric CPU reading")
+        if str(ROOT) == "/":
+            check(tel.get("ram_total", 0) > 0, "psutil telemetry returns real host RAM > 0")
+
+        with tempfile.TemporaryDirectory() as td:
+            sp = Path(td) / "stash.json"
+            vb.add_clip("sudo bootc upgrade", path=sp)
+            sample_f = Path(td) / "blueprint.pdf"
+            sample_f.write_text("vyom", encoding="utf-8")
+            vb.add_drop_file(str(sample_f), path=sp)
+            loaded = vb.load_stash(path=sp)
+            check(len(loaded["clips"]) == 1 and loaded["clips"][0]["text"] == "sudo bootc upgrade", "Smart clipboard JSON round-trip OK")
+            check(len(loaded["drops"]) == 1 and loaded["drops"][0]["name"] == "blueprint.pdf", "Drop Shelf file stash round-trip OK")
+
+        apps = vb.scan_installed_apps([ROOT / "usr/share/applications"])
+        check(len(apps) >= 3, f"App indexer discovered {len(apps)} Stage 1/2 apps cleanly")
+    except Exception as e:
+        check(False, f"Stage 2 backend functional test crashed: {e}")
+
+    print("\n[Suite 10/10] Host Linux Subsystems Check")
     if str(ROOT) == "/":
-        for cmd in ("bootc", "plymouth", "bwrap", "openssl"):
+        for cmd in ("bootc", "plymouth", "bwrap", "openssl", "wl-copy", "wl-paste"):
             check(shutil.which(cmd) is not None, f"System binary present: {cmd}")
         check(
             shutil.which("pw-play") is not None or shutil.which("paplay") is not None,
             "PipeWire audio player present (pw-play / paplay)",
         )
-        # Verify PySide6 actually imports cleanly in container
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         try:
             import PySide6.QtWidgets  # noqa: F401
-            check(True, "PySide6.QtWidgets headless import OK")
+            import PySide6.QtNetwork  # noqa: F401
+            check(True, "PySide6 QtWidgets + QtNetwork headless import OK")
         except Exception as e:
             check(False, f"PySide6 import failed: {e}")
     else:
@@ -2299,9 +3901,9 @@ if __name__ == "__main__":
 EOF
 chmod 755 "${R}/usr/bin/vyom-selftest"
 
-# Execute the mandatory CI gate right now!
+# Execute the mandatory 10-suite CI gate right now!
 VYOM_ROOT="${R}" python3 "${R}/usr/bin/vyom-selftest"
 
 echo "=================================================================="
-echo "  VYOM OS ${VYOM_VERSION} — Stage 1 Build & Self-Test PASSED 100%"
+echo "  VYOM OS ${VYOM_VERSION} — Stage 1 + Stage 2 Build & Self-Test PASSED 100%"
 echo "=================================================================="
