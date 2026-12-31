@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Living Atmosphere First-Boot
-Exec=/usr/libexec/vyom-atmosphere-firstboot
-OnlyShowIn=KDE;
-X-KDE-autostart-phase=2
-NoDisplay=true
