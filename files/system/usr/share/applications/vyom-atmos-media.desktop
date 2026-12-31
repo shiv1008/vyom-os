@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Audio & Focus
-Comment=Live audio waveform, playerctl controls, focus timer, notes & drop shelf
-Exec=/usr/bin/vyom-atmos-media
-Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-media.png
-Categories=AudioVideo;Utility;
-Terminal=false
-StartupWMClass=vyom-atmos-media

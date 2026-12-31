@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom All-in-One App Router
-Comment=Open Linux, Windows (.exe/.msi), Android (.apk), and archives seamlessly
-Exec=/usr/bin/vyom-open %f
-Icon=applications-system
-Terminal=false
-NoDisplay=true
-MimeType=application/x-ms-dos-executable;application/x-msi;application/vnd.android.package-archive;

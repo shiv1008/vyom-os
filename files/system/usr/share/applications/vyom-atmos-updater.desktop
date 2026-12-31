@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Atomic Update
-Comment=Root-safe bootc image upgrade, rollback, and self-test console
-Exec=/usr/bin/vyom-atmos-updater
-Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-updater.png
-Categories=System;Settings;
-Terminal=false
-StartupWMClass=vyom-atmos-updater

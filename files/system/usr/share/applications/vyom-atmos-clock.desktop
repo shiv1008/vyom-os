@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Teardrop Dock
-Comment=Toggle the bottom teardrop analog clock and frosted dock
-Exec=/usr/bin/vyom-atmos-clock
-Icon=/usr/share/vyom-atmosphere/icons/vyom-atmos-clock.png
-Categories=System;Utility;
-Terminal=false
-StartupWMClass=vyom-atmos-clock

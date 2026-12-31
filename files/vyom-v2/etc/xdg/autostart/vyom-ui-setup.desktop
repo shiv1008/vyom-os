@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom OS v2.0 UI Setup
-Comment=Applies Vyom OS Obsidian Glass UI, floating pill taskbar, and Klassy Windows 11 buttons on first login
-Exec=/usr/bin/vyom-apply-ui
-OnlyShowIn=KDE;
-NoDisplay=true
-X-KDE-autostart-phase=2

@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-exec python3 -B /usr/share/vyom-cosmic/vyom_cosmic_shell.py --privacy-curtain

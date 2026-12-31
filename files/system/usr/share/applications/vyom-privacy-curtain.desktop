@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Privacy Curtain
-Comment=Instantly veil your screen with a deep-space cosmic privacy shield
-Exec=/usr/bin/vyom-privacy-curtain
-Icon=object-locked
-Terminal=false
-Categories=System;Utility;
