@@ -1,0 +1,11 @@
+[Unit]
+Description=Vyom OS Per-Version Native Desktop & VFX Migration
+After=plasma-workspace.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 4
+ExecStart=/usr/bin/vyom-migrate
+
+[Install]
+WantedBy=plasma-workspace.target

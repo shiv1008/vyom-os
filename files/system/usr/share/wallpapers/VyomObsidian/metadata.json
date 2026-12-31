@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vyom OS"
+      }
+    ],
+    "Id": "VyomObsidian",
+    "License": "Apache-2.0",
+    "Name": "Vyom Obsidian Horizon (4K)"
+  }
+}

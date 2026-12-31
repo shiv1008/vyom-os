@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=Vyom-Obsidian
+Comment=Obsidian Glass, Violet & Gold Icon Theme for Vyom OS
+Inherits=Papirus-Dark,breeze-dark,hicolor
+Directories=scalable/apps,scalable/places
+
+[scalable/apps]
+Size=128
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/places]
+Size=128
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Places

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CPU_PCT=$(awk '/^cpu / {u=$2+$4; t=$2+$4+$5; if (t>0) printf "%.0f%%", (u*100)/t; else print "0%"}' /proc/stat)
+RAM_STR=$(awk '/MemTotal:/{t=$2} /MemAvailable:/{a=$2} END{printf "%.1f / %.0f GB", (t-a)/1048576, t/1048576}' /proc/meminfo)
+
+STATE_FILE="/tmp/vyom-net-${UID}.stat"
+CUR_RX=$(awk 'NR>2 && $1!~/lo:/ {sum+=$2} END{print sum+0}' /proc/net/dev)
+NOW_TS=$(date +%s)
+NET_STR="0 KB/s"
+if [ -f "$STATE_FILE" ]; then
+  read -r PREV_TS PREV_RX < "$STATE_FILE" || true
+  DT=$(( NOW_TS - ${PREV_TS:-0} ))
+  if [ "$DT" -gt 0 ] && [ "$CUR_RX" -ge "${PREV_RX:-0}" ]; then
+    KBPS=$(( (CUR_RX - PREV_RX) / 1024 / DT ))
+    if [ "$KBPS" -ge 1024 ]; then
+      NET_STR=$(awk -v k="$KBPS" 'BEGIN{printf "%.1f MB/s", k/1024}')
+    else
+      NET_STR="${KBPS} KB/s"
+    fi
+  fi
+fi
+echo "${NOW_TS} ${CUR_RX}" > "$STATE_FILE"
+
+AUDIO_STR="48 kHz"
+if command -v wpctl >/dev/null 2>&1; then
+  VOL=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f%%", $2*100}' || echo "48 kHz")
+  [ -n "${VOL:-}" ] && AUDIO_STR="48 kHz · ${VOL}"
+fi
+
+echo "${CPU_PCT}|${RAM_STR}|${NET_STR}|${AUDIO_STR}"

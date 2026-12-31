@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "============================================================"
+echo "  VYOM OS v1.3 // OBSIDIAN & GOLD DIAGNOSTICS (vyom-doctor)"
+echo "============================================================"
+
+PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
+echo "[OS]         $PRETTY"
+echo "[KERNEL]     $(uname -r)"
+
+STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending (run vyom-migrate --force)")
+echo "[MIGRATION]  Desktop config version: $STAMP"
+
+if pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1; then
+  echo "[CLEANUP]    FAIL - legacy overlay process detected"
+else
+  echo "[CLEANUP]    PASS - zero legacy overlays running"
+fi
+
+[ -f "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png" ]   && echo "[WALLPAPER]  PASS - 4K Vyom Obsidian Horizon installed"   || echo "[WALLPAPER]  WARN - 4K wallpaper missing"
+
+[ -f "/usr/share/icons/Vyom-Obsidian/index.theme" ]   && echo "[ICONS]      PASS - Vyom-Obsidian Glass icons installed"   || echo "[ICONS]      WARN - Icon theme missing"
+
+[ -f "/usr/share/icons/Vyom-Obsidian-Cursors/cursors/default" ]   && echo "[CURSORS]    PASS - Sculpted Obsidian XCursor theme installed"   || echo "[CURSORS]    WARN - Cursor theme missing"
+
+[ -f "/usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/ui/main.qml" ]   && echo "[CONTROL]    PASS - Native Control Center plasmoid installed"   || echo "[CONTROL]    WARN - Control Center plasmoid missing"
+
+[ -f "/usr/share/plasma/plasmoids/org.vyom.hud/contents/ui/main.qml" ]   && echo "[HUD]        PASS - Native Head-Up Display plasmoid installed"   || echo "[HUD]        WARN - HUD plasmoid missing"
+
+[ -f "/usr/share/konsole/VyomObsidian.profile" ]   && echo "[TERMINAL]   PASS - Frosted Obsidian Konsole theme installed"   || echo "[TERMINAL]   WARN - Terminal profile missing"
+
+ML=$(kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled 2>/dev/null || echo "false")
+BL=$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled 2>/dev/null || echo "false")
+SC=$(kreadconfig6 --file kwinrc --group Plugins --key scaleEnabled 2>/dev/null || echo "false")
+echo "[VFX]        Magic Lamp: ${ML} | Scale: ${SC} | Frosted Blur: ${BL}"
+
+if systemctl is-enabled uupd.timer >/dev/null 2>&1; then
+  echo "[UPDATES]    PASS - uupd.timer enabled (automatic OS + Flatpak updates)"
+elif systemctl is-enabled bootc-fetch-apply-updates.timer >/dev/null 2>&1; then
+  echo "[UPDATES]    PASS - bootc-fetch-apply-updates.timer enabled (stage-only)"
+else
+  echo "[UPDATES]    WARN - no automatic update timer enabled"
+fi
+
+if command -v waydroid >/dev/null 2>&1; then
+  echo "[ANDROID]    PASS - Waydroid runtime available"
+else
+  echo "[ANDROID]    WARN - Waydroid missing"
+fi
+
+if flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
+  echo "[WINDOWS]    PASS - Bottles runtime installed"
+else
+  echo "[WINDOWS]    INFO - Bottles pending Flatpak sync (run 'vyom-setup windows')"
+fi
+
+echo "============================================================"

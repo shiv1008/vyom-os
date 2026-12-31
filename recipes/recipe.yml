@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Vyom OS v1.3 - Obsidian & Gold Native Edition (KDE Plasma 6)
+
+name: vyom-os
+description: "Vyom OS v1.3 - Obsidian & Gold Native Plasma 6 OS with Fluid VFX, Centered Start Menu, Control Center & Auto-Updates"
+
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: latest
+
+modules:
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  # Native OS packages, fonts, hardware controls & unified runtimes
+  - type: dnf
+    install:
+      packages:
+        - plymouth-plugin-script
+        - papirus-icon-theme
+        - papirus-icon-theme-dark
+        - rsms-inter-fonts
+        - brightnessctl
+        - bubblewrap
+        - pipewire-utils
+        - openssl
+        - waydroid
+
+  # Auto-install Bottles for unified Windows .exe app support
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          - com.usebottles.bottles
+
+  # Post-copy branding, icon cache, legacy purge, VFX migration & auto-updates
+  - type: script
+    scripts:
+      - install-vyom.sh
+
+  # Refresh initramfs cleanly
+  - type: initramfs
+
+  # Sign container image with cosign
+  - type: signing

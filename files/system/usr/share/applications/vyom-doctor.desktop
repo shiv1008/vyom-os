@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Vyom System Health
+Comment=Inspect Vyom OS version, VFX, auto-updates, and runtimes
+Exec=konsole --hold -e /usr/bin/vyom-doctor
+Icon=vyom-doctor
+Terminal=false
+Type=Application
+Categories=System;Monitor;

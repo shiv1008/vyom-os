@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET_VERSION="1.3"
+STAMP_FILE="${HOME}/.config/vyom-release-version"
+FORCE="${1:-}"
+
+mkdir -p "${HOME}/.config" "${HOME}/.local/share/konsole"
+
+if [ "$FORCE" != "--force" ] && [ -f "$STAMP_FILE" ] && [ "$(cat "$STAMP_FILE")" = "$TARGET_VERSION" ]; then
+  exit 0
+fi
+
+# 1. Purge any legacy v1.0 / v1.1 overlay remnants & old Aurorae themes
+pkill -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" 2>/dev/null || true
+rm -rf "${HOME}/.local/bin/vyom-atmos"*        "${HOME}/.local/bin/vyom-atmosphere"*        "${HOME}/.local/bin/vyom-cosmic"*        "${HOME}/.config/autostart/"*atmos*.desktop        "${HOME}/.config/autostart/"*atmosphere*.desktop        "${HOME}/.config/autostart/"*cosmic*.desktop        "${HOME}/.config/autostart/"*vyom*.desktop        "${HOME}/.config/vyom"*        "${HOME}/.cache/vyom-"*        "${HOME}/.local/share/vyom"*        "${HOME}/.local/share/aurorae/themes/"*
+
+# 2. Apply Vyom Obsidian & Gold Theme, Icons, Sculpted Cursors & Inter Typography
+if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+  plasma-apply-colorscheme VyomObsidianGold 2>/dev/null || plasma-apply-colorscheme BreezeDark 2>/dev/null || true
+fi
+
+if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+  plasma-apply-cursortheme Vyom-Obsidian-Cursors 2>/dev/null || true
+fi
+
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+  kwriteconfig6 --file kdeglobals --group Icons --key Theme "Vyom-Obsidian"
+  kwriteconfig6 --file kdeglobals --group General --key ColorScheme "VyomObsidianGold"
+  kwriteconfig6 --file kdeglobals --group General --key font "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kwriteconfig6 --file kdeglobals --group General --key menuFont "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kwriteconfig6 --file kdeglobals --group General --key toolBarFont "Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kwriteconfig6 --file kdeglobals --group WM --key activeFont "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1"
+  kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "1"
+  kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "Vyom-Obsidian-Cursors"
+  kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize "24"
+
+  # Clean Right-Side Window Borders (Minimize, Maximize, Close)
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "org.kde.breeze"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "Breeze"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "M"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "IAX"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize "None"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ShowToolTips "true"
+
+  # macOS / iOS / Android-Inspired Native KWin 6 GPU VFX & Transitions
+  # Disable conflicting minimize/open effects first so Magic Lamp + Scale run cleanly
+  kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_squashEnabled "false"
+  kwriteconfig6 --file kwinrc --group Plugins --key minimizeanimationEnabled "false"
+
+  kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_scaleEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_fadeEnabled "false"
+  kwriteconfig6 --file kwinrc --group Plugins --key fadeEnabled "false"
+  kwriteconfig6 --file kwinrc --group Plugins --key glideEnabled "false"
+
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_maximizeEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key maximizeEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_morphingpopupsEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key morphingpopupsEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key kwin4_effect_fadingpopupsEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key fadingpopupsEnabled "true"
+
+  kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key sheetEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key overviewEnabled "true"
+  kwriteconfig6 --file kwinrc --group Plugins --key wobblywindowsEnabled "false"
+
+  # Tuned Spring Timing & Frosted Glass Blur Strength
+  kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "280"
+  kwriteconfig6 --file kwinrc --group Effect-scale --key Duration "240"
+  kwriteconfig6 --file kwinrc --group Effect-scale --key InScale "0.86"
+  kwriteconfig6 --file kwinrc --group Effect-scale --key OutScale "0.88"
+  kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength "11"
+  kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength "2"
+
+  # Frosted Obsidian Konsole Terminal as Default
+  kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "VyomObsidian.profile"
+  kwriteconfig6 --file konsolerc --group MainWindow --key MenuBar "Disabled"
+  kwriteconfig6 --file konsolerc --group TabBar --key TabBarVisibility "ShowTabBarWhenNeeded"
+fi
+
+# 3. Clear stale caches so new icons, cursors & blur load cleanly
+rm -rf "${HOME}/.cache/icon-cache.kcache"        "${HOME}/.cache/plasma_theme_"*        "${HOME}/.cache/plasmashell"*        "${HOME}/.cache/kioexec"* 2>/dev/null || true
+
+# 4. Reload KWin VFX engine immediately
+qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+
+# 5. Apply Centered Floating Dock, Middle Start Menu, Control Center, Top HUD & 4K Wallpaper
+/usr/bin/vyom-apply-layout || true
+
+# 6. Stamp version
+echo "$TARGET_VERSION" > "$STAMP_FILE"

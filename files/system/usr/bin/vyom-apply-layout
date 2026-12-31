@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+for _ in $(seq 1 15); do
+  if qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+WP_IMG="/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png"
+
+PLASMA_JS=$(cat <<'JSEOF'
+var existingPanels = panels();
+for (var i = existingPanels.length - 1; i >= 0; i--) {
+    existingPanels[i].remove();
+}
+
+// 1. Top-Center Floating Obsidian & Gold HUD Pill (Auto-dodges maximized windows)
+var topPanel = new Panel("org.kde.panel");
+topPanel.location = "top";
+topPanel.height = 42;
+topPanel.floating = true;
+topPanel.alignment = "center";
+topPanel.hiding = "dodgewindows";
+topPanel.lengthMode = "fit";
+topPanel.addWidget("org.vyom.hud");
+
+// 2. Bottom Floating Dock with Centered Start Menu & Unified Right Control Center
+var dock = new Panel("org.kde.panel");
+dock.location = "bottom";
+dock.height = 56;
+dock.floating = true;
+dock.alignment = "center";
+dock.hiding = "dodgewindows";
+
+dock.addWidget("org.kde.plasma.panelspacer");
+
+// Centered Full-Screen Frosted Glass Start Menu (opens from middle & returns on click/Meta)
+var startMenu = dock.addWidget("org.kde.plasma.kickerdash");
+startMenu.currentConfigGroup = ["General"];
+startMenu.writeConfig("icon", "vyom-start");
+startMenu.writeConfig("useCustomButtonImage", true);
+startMenu.currentConfigGroup = ["Shortcuts"];
+startMenu.writeConfig("global", "Alt+F1");
+
+// Centered Icons-Only Dock Task Manager (Magic Lamp minimizes apps directly back here)
+var tasks = dock.addWidget("org.kde.plasma.icontasks");
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "preferred://browser",
+    "applications:org.kde.konsole.desktop",
+    "applications:systemsettings.desktop",
+    "applications:com.usebottles.bottles.desktop",
+    "applications:vyom-update.desktop"
+]);
+tasks.writeConfig("indicateAudioStreams", true);
+tasks.writeConfig("groupedTaskVisualization", 2);
+
+dock.addWidget("org.kde.plasma.panelspacer");
+
+dock.addWidget("org.kde.plasma.systemtray");
+dock.addWidget("org.vyom.controlcenter");
+
+var clock = dock.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", true);
+clock.writeConfig("dateFormat", "shortDate");
+clock.writeConfig("use24hFormat", 0);
+
+// 3. Apply 4K Vyom Obsidian Horizon Wallpaper across all desktops
+var ds = desktops();
+for (var d = 0; d < ds.length; d++) {
+    ds[d].wallpaperPlugin = "org.kde.image";
+    ds[d].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    ds[d].writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
+}
+JSEOF
+)
+
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$PLASMA_JS" 2>/dev/null || true
+
+if [ -f "$WP_IMG" ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+  plasma-apply-wallpaperimage "$WP_IMG" 2>/dev/null || true
+fi

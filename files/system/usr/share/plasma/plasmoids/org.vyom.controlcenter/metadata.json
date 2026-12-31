@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vyom OS"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "Obsidian & Gold macOS-inspired Control Center and Notification Panel",
+    "Icon": "vyom-control",
+    "Id": "org.vyom.controlcenter",
+    "License": "Apache-2.0",
+    "Name": "Vyom Control Center",
+    "Version": "1.3"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

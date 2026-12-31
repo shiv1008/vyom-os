@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+echo "Reapplying Vyom OS v1.3 Obsidian & Gold desktop, VFX transitions, and centered dock..."
+/usr/bin/vyom-migrate --force
+echo "Done! Log out and back in if any open app still uses the old cursor or icon cache."

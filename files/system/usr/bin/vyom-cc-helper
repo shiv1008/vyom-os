@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ACTION="${1:-poll}"
+ARG="${2:-}"
+
+case "$ACTION" in
+  poll)
+    WIFI_ON=0
+    WIFI_NAME="Wi-Fi"
+    if command -v nmcli >/dev/null 2>&1; then
+      if [ "$(nmcli radio wifi 2>/dev/null || echo disabled)" = "enabled" ]; then
+        WIFI_ON=1
+        ACTIVE_SSID=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+        [ -n "${ACTIVE_SSID:-}" ] && WIFI_NAME="$ACTIVE_SSID" || WIFI_NAME="Wired / Ready"
+      fi
+    fi
+
+    BT_ON=0
+    BT_NAME="Bluetooth"
+    if command -v bluetoothctl >/dev/null 2>&1; then
+      if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+        BT_ON=1
+        BT_NAME="On"
+      fi
+    fi
+
+    AIRPLANE=0
+    if command -v nmcli >/dev/null 2>&1; then
+      if [ "$(nmcli radio all 2>/dev/null | awk 'NR==2{print $2}')" = "disabled" ]; then
+        AIRPLANE=1
+      fi
+    fi
+
+    NIGHT=0
+    if command -v qdbus6 >/dev/null 2>&1; then
+      qdbus6 org.kde.KWin /org/kde/KWin/NightLight org.kde.KWin.NightLight.running 2>/dev/null | grep -qi "true" && NIGHT=1 || true
+    fi
+
+    DND=0
+    if [ -f "${HOME}/.cache/vyom-dnd-state" ] && [ "$(cat "${HOME}/.cache/vyom-dnd-state")" = "1" ]; then
+      DND=1
+    fi
+
+    POWER="balanced"
+    if command -v powerprofilesctl >/dev/null 2>&1; then
+      POWER=$(powerprofilesctl get 2>/dev/null || echo "balanced")
+    fi
+
+    VOL=70
+    if command -v wpctl >/dev/null 2>&1; then
+      VRAW=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{print $2}' || echo "0.70")
+      VOL=$(awk -v v="$VRAW" 'BEGIN{printf "%d", v*100}')
+    fi
+
+    BRIGHT=85
+    if command -v brightnessctl >/dev/null 2>&1; then
+      BRAW=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,"",$4); print $4}' | head -n1 || true)
+      [ -n "${BRAW:-}" ] && BRIGHT="$BRAW"
+    fi
+
+    BAT=100
+    for bf in /sys/class/power_supply/BAT*/capacity; do
+      if [ -f "$bf" ]; then
+        BAT=$(cat "$bf" 2>/dev/null || echo 100)
+        break
+      fi
+    done
+
+    MEDIA_TITLE="No Media Playing"
+    MEDIA_ARTIST="Vyom Audio Engine"
+    MEDIA_PLAYING=0
+    if command -v playerctl >/dev/null 2>&1; then
+      ST=$(playerctl status 2>/dev/null || true)
+      if [ "$ST" = "Playing" ] || [ "$ST" = "Paused" ]; then
+        MEDIA_TITLE=$(playerctl metadata title 2>/dev/null | head -c 40 || echo "Media")
+        MEDIA_ARTIST=$(playerctl metadata artist 2>/dev/null | head -c 36 || echo "Playing")
+        [ "$ST" = "Playing" ] && MEDIA_PLAYING=1
+      fi
+    fi
+
+    echo "WIFI_ON=${WIFI_ON}"
+    echo "WIFI_NAME=${WIFI_NAME}"
+    echo "BT_ON=${BT_ON}"
+    echo "BT_NAME=${BT_NAME}"
+    echo "AIRPLANE=${AIRPLANE}"
+    echo "NIGHT=${NIGHT}"
+    echo "DND=${DND}"
+    echo "POWER=${POWER}"
+    echo "VOL=${VOL}"
+    echo "BRIGHT=${BRIGHT}"
+    echo "BAT=${BAT}"
+    echo "MEDIA_TITLE=${MEDIA_TITLE}"
+    echo "MEDIA_ARTIST=${MEDIA_ARTIST}"
+    echo "MEDIA_PLAYING=${MEDIA_PLAYING}"
+    ;;
+
+  toggle)
+    case "$ARG" in
+      wifi)
+        if command -v nmcli >/dev/null 2>&1; then
+          if [ "$(nmcli radio wifi 2>/dev/null)" = "enabled" ]; then
+            nmcli radio wifi off || true
+          else
+            nmcli radio wifi on || true
+          fi
+        fi
+        ;;
+      bt)
+        if command -v bluetoothctl >/dev/null 2>&1; then
+          if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+            bluetoothctl power off >/dev/null 2>&1 || true
+          else
+            bluetoothctl power on >/dev/null 2>&1 || true
+          fi
+        fi
+        ;;
+      airplane)
+        if command -v nmcli >/dev/null 2>&1; then
+          if [ "$(nmcli radio wifi 2>/dev/null)" = "enabled" ]; then
+            nmcli radio all off || true
+          else
+            nmcli radio all on || true
+          fi
+        fi
+        ;;
+      night)
+        qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "Toggle Night Color" 2>/dev/null || true
+        ;;
+      dnd)
+        mkdir -p "${HOME}/.cache"
+        if [ -f "${HOME}/.cache/vyom-dnd-state" ] && [ "$(cat "${HOME}/.cache/vyom-dnd-state")" = "1" ]; then
+          echo "0" > "${HOME}/.cache/vyom-dnd-state"
+          kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until "" 2>/dev/null || true
+        else
+          echo "1" > "${HOME}/.cache/vyom-dnd-state"
+          kwriteconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until "2099-01-01T00:00:00" 2>/dev/null || true
+        fi
+        ;;
+      power)
+        if command -v powerprofilesctl >/dev/null 2>&1; then
+          CUR=$(powerprofilesctl get 2>/dev/null || echo "balanced")
+          if [ "$CUR" = "balanced" ]; then
+            powerprofilesctl set performance 2>/dev/null || powerprofilesctl set power-saver 2>/dev/null || true
+          elif [ "$CUR" = "performance" ]; then
+            powerprofilesctl set power-saver 2>/dev/null || powerprofilesctl set balanced 2>/dev/null || true
+          else
+            powerprofilesctl set balanced 2>/dev/null || true
+          fi
+        fi
+        ;;
+    esac
+    ;;
+
+  volume)
+    if command -v wpctl >/dev/null 2>&1 && [ -n "$ARG" ]; then
+      wpctl set-volume @DEFAULT_AUDIO_SINK@ "${ARG}%" || true
+    fi
+    ;;
+
+  brightness)
+    if command -v brightnessctl >/dev/null 2>&1 && [ -n "$ARG" ]; then
+      brightnessctl set "${ARG}%" >/dev/null 2>&1 || true
+    fi
+    ;;
+
+  media)
+    if command -v playerctl >/dev/null 2>&1 && [ -n "$ARG" ]; then
+      playerctl "$ARG" 2>/dev/null || true
+    fi
+    ;;
+esac
