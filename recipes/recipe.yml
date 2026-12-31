@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v5.0.1 — All-in-One (Linux + Windows via Bottles + Android via Waydroid)
+# Vyom OS v1.0 — Cosmic Edition (Linux + Windows via Bottles + Android via Waydroid)
 
 name: vyom-os
-description: "Vyom OS v5.0.1 — Living Atmosphere + Windows (Bottles) & Android (Waydroid)"
+description: "Vyom OS v1.0 — Cosmic Edition: Celestial UI with Linux, Windows (Bottles), and Android (Waydroid)"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
@@ -13,7 +13,7 @@ modules:
       - source: system
         destination: /
 
-  # Official Fedora packages (Living Atmosphere + Waydroid for Android apps)
+  # Base dependencies for the All-in-One Engine & Cosmic UI
   - type: dnf
     install:
       packages:
@@ -32,7 +32,7 @@ modules:
         - wl-clipboard
         - waydroid
 
-  # Auto-install Bottles (for Windows .exe apps) from Flathub
+  # Auto-install Bottles for Windows .exe applications
   - type: default-flatpaks
     configurations:
       - notify: true
@@ -40,12 +40,12 @@ modules:
         install:
           - com.usebottles.bottles
 
-  # Post-copy permissions & 10-suite self-test
+  # Post-copy permissions & initialization script
   - type: script
     scripts:
       - install-atmosphere.sh
 
-  # Bake Plymouth boot animation into initramfs
+  # Bake Plymouth Cosmic Galaxy boot animation into initramfs
   - type: initramfs
 
   - type: signing
