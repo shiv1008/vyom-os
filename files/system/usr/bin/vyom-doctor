@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "============================================================"
-echo "  VYOM OS v1.3 // OBSIDIAN & GOLD DIAGNOSTICS (vyom-doctor)"
+echo "  VYOM OS v1.4 // OBSIDIAN & GOLD DIAGNOSTICS (vyom-doctor)"
 echo "============================================================"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
@@ -24,9 +24,19 @@ fi
 
 [ -f "/usr/share/icons/Vyom-Obsidian-Cursors/cursors/default" ]   && echo "[CURSORS]    PASS - Sculpted Obsidian XCursor theme installed"   || echo "[CURSORS]    WARN - Cursor theme missing"
 
-[ -f "/usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/ui/main.qml" ]   && echo "[CONTROL]    PASS - Native Control Center plasmoid installed"   || echo "[CONTROL]    WARN - Control Center plasmoid missing"
+# Check what is really on the desktop, not only which files are installed
+RC="${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+for item in org.vyom.hud:HUD org.vyom.controlcenter:CONTROL org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK; do
+  if grep -qx "plugin=${item%%:*}" "$RC" 2>/dev/null; then
+    echo "[${item##*:}]  PASS - on the desktop"
+  else
+    echo "[${item##*:}]  FAIL - not on the desktop (run vyom-reset-desktop)"
+  fi
+done
 
-[ -f "/usr/share/plasma/plasmoids/org.vyom.hud/contents/ui/main.qml" ]   && echo "[HUD]        PASS - Native Head-Up Display plasmoid installed"   || echo "[HUD]        WARN - HUD plasmoid missing"
+if systemd-detect-virt -q 2>/dev/null; then
+  echo "[DISPLAY]    Virtual machine: blur off, panels solid. Keep VirtualBox 3D Acceleration off."
+fi
 
 [ -f "/usr/share/konsole/VyomObsidian.profile" ]   && echo "[TERMINAL]   PASS - Frosted Obsidian Konsole theme installed"   || echo "[TERMINAL]   WARN - Terminal profile missing"
 

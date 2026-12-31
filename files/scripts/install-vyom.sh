@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS v1.3 Obsidian & Gold Native Build Setup ==="
+echo "=== Vyom OS v1.4 Obsidian & Gold Native Build Setup ==="
 
 # 1. Hard-purge any legacy v1.0 / v1.1 overlay files
 rm -rf /usr/share/vyom-cosmic        /usr/bin/vyom-atmos*        /usr/bin/vyom-atmosphere*        /usr/bin/vyom-cosmic*        /usr/bin/vyom-world-switch        /etc/xdg/autostart/*atmos*.desktop        /etc/xdg/autostart/*atmosphere*.desktop        /etc/xdg/autostart/*cosmic*.desktop
@@ -21,6 +21,9 @@ for cfg in /usr/lib/systemd/user/vyom-migrate.service /etc/profile.d/vyom-prompt
   fi
 done
 
+# Fail the image build, not the desktop, if a script has a syntax error
+for s in /usr/bin/vyom-*; do bash -n "$s"; done
+
 # Optional crisp monospace font & playerctl for live media card (non-fatal)
 dnf5 -y install jetbrains-mono-fonts playerctl 2>/dev/null || true
 
@@ -32,7 +35,7 @@ fi
 # 4. Official OS Branding (preserves Fedora VERSION_ID for DNF/Flatpak compatibility)
 OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
-  sed -i     -e 's/^NAME=.*/NAME="Vyom OS"/'     -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 1.3 (Obsidian Native)"/'     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/'     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|'     "$OS_RELEASE"
+  sed -i     -e 's/^NAME=.*/NAME="Vyom OS"/'     -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 1.4 (Obsidian Native)"/'     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/'     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|'     "$OS_RELEASE"
 
   grep -q '^VARIANT=' "$OS_RELEASE"     && sed -i 's/^VARIANT=.*/VARIANT="Vyom OS"/' "$OS_RELEASE"     || echo 'VARIANT="Vyom OS"' >> "$OS_RELEASE"
 
@@ -40,11 +43,11 @@ if [ -f "$OS_RELEASE" ]; then
 
   grep -q '^IMAGE_ID=' "$OS_RELEASE"     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE"     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
 
-  grep -q '^IMAGE_VERSION=' "$OS_RELEASE"     && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="1.3"/' "$OS_RELEASE"     || echo 'IMAGE_VERSION="1.3"' >> "$OS_RELEASE"
+  grep -q '^IMAGE_VERSION=' "$OS_RELEASE"     && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="1.4"/' "$OS_RELEASE"     || echo 'IMAGE_VERSION="1.4"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="1.3"
+VYOM_VERSION="1.4"
 VYOM_CODENAME="Obsidian Native"
 EOF
 
@@ -56,7 +59,7 @@ LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
 Variant=Obsidian & Gold Native Edition
 UseOSReleaseVersion=false
-Version=1.3
+Version=1.4
 EOF
 
 # 5. Unified Background Automatic Updates (uupd primary, stage-only bootc fallback)
@@ -85,4 +88,4 @@ fi
 # 6. Enable automatic one-time per-version desktop & VFX migration for all logins
 systemctl --global enable vyom-migrate.service
 
-echo "=== Vyom OS v1.3 Build Setup Complete ==="
+echo "=== Vyom OS v1.4 Build Setup Complete ==="

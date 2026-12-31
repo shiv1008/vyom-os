@@ -1,86 +1,115 @@
 #!/usr/bin/env bash
+# Builds the Vyom desktop through plasmashell. Exits non-zero if it was not applied.
+# Uses busctl (part of systemd) because Fedora has no "qdbus6" command.
 set -euo pipefail
 
-for _ in $(seq 1 15); do
-  if qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
-    break
-  fi
-  sleep 1
-done
-
-WP_IMG="/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png"
-
-PLASMA_JS=$(cat <<'JSEOF'
-var existingPanels = panels();
-for (var i = existingPanels.length - 1; i >= 0; i--) {
-    existingPanels[i].remove();
+shell_eval() {
+  busctl --user --timeout=60 call org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell evaluateScript s "$1"
 }
 
-// 1. Top-Center Floating Obsidian & Gold HUD Pill (Auto-dodges maximized windows)
-var topPanel = new Panel("org.kde.panel");
-topPanel.location = "top";
-topPanel.height = 42;
-topPanel.floating = true;
-topPanel.alignment = "center";
-topPanel.hiding = "dodgewindows";
-topPanel.lengthMode = "fit";
-topPanel.addWidget("org.vyom.hud");
+ready=0
+for _ in $(seq 1 60); do
+  if shell_eval 'print("ping")' >/dev/null 2>&1; then ready=1; break; fi
+  sleep 1
+done
+[ "$ready" = 1 ] || { echo "vyom-apply-layout: plasmashell is not running" >&2; exit 1; }
 
-// 2. Bottom Floating Dock with Centered Start Menu & Unified Right Control Center
-var dock = new Panel("org.kde.panel");
-dock.location = "bottom";
-dock.height = 56;
-dock.floating = true;
-dock.alignment = "center";
-dock.hiding = "dodgewindows";
+# Pin only apps that are really installed, so the dock has no blank icons
+LAUNCHERS='"preferred://browser"'
+for id in org.kde.konsole com.usebottles.bottles org.kde.discover systemsettings org.kde.elisa; do
+  for dir in /usr/share/applications /var/lib/flatpak/exports/share/applications \
+             "$HOME/.local/share/flatpak/exports/share/applications"; do
+    if [ -f "$dir/$id.desktop" ]; then LAUNCHERS+=",\"applications:$id.desktop\""; break; fi
+  done
+done
+LAUNCHERS="\"applications:org.kde.dolphin.desktop\",$LAUNCHERS"
 
-dock.addWidget("org.kde.plasma.panelspacer");
+VM=false
+if systemd-detect-virt -q 2>/dev/null; then VM=true; fi
 
-// Centered Full-Screen Frosted Glass Start Menu (opens from middle & returns on click/Meta)
-var startMenu = dock.addWidget("org.kde.plasma.kickerdash");
-startMenu.currentConfigGroup = ["General"];
-startMenu.writeConfig("icon", "vyom-start");
-startMenu.writeConfig("useCustomButtonImage", true);
-startMenu.currentConfigGroup = ["Shortcuts"];
-startMenu.writeConfig("global", "Alt+F1");
+JS=$(cat <<'JSEOF'
+var need = ["org.vyom.hud", "org.vyom.controlcenter", "org.kde.plasma.kickoff", "org.kde.plasma.icontasks"];
+var missing = need.filter(function (t) { return knownWidgetTypes.indexOf(t) < 0; });
 
-// Centered Icons-Only Dock Task Manager (Magic Lamp minimizes apps directly back here)
-var tasks = dock.addWidget("org.kde.plasma.icontasks");
-tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
-    "preferred://browser",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop",
-    "applications:com.usebottles.bottles.desktop",
-    "applications:vyom-update.desktop"
-]);
-tasks.writeConfig("indicateAudioStreams", true);
-tasks.writeConfig("groupedTaskVisualization", 2);
+if (missing.length > 0) {
+    // Leave the current desktop alone rather than build a broken one
+    print("VYOM_MISSING " + missing.join(","));
+} else {
+    panels().forEach(function (p) { p.remove(); });
 
-dock.addWidget("org.kde.plasma.panelspacer");
+    var hud = new Panel("org.kde.panel");
+    hud.location = "top";
+    hud.height = 64;
+    hud.lengthMode = "fit";
+    hud.alignment = "center";
+    hud.floating = true;
+    hud.hiding = "dodgewindows";
+    hud.addWidget("org.vyom.hud");
 
-dock.addWidget("org.kde.plasma.systemtray");
-dock.addWidget("org.vyom.controlcenter");
+    // The taskbar stays visible: maximized windows stop above it
+    var dock = new Panel("org.kde.panel");
+    dock.location = "bottom";
+    dock.height = 56;
+    dock.lengthMode = "fill";
+    dock.floating = true;
+    dock.hiding = "none";
 
-var clock = dock.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", true);
-clock.writeConfig("dateFormat", "shortDate");
-clock.writeConfig("use24hFormat", 0);
+    dock.addWidget("org.kde.plasma.panelspacer");
 
-// 3. Apply 4K Vyom Obsidian Horizon Wallpaper across all desktops
-var ds = desktops();
-for (var d = 0; d < ds.length; d++) {
-    ds[d].wallpaperPlugin = "org.kde.image";
-    ds[d].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    ds[d].writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
+    var start = dock.addWidget("org.kde.plasma.kickoff");
+    start.currentConfigGroup = ["General"];
+    start.writeConfig("icon", "vyom-start");
+    start.globalShortcut = "Alt+F1";
+
+    var tasks = dock.addWidget("org.kde.plasma.icontasks");
+    tasks.currentConfigGroup = ["General"];
+    tasks.writeConfig("launchers", [__LAUNCHERS__]);
+    tasks.writeConfig("indicateAudioStreams", true);
+
+    dock.addWidget("org.kde.plasma.panelspacer");
+    dock.addWidget("org.kde.plasma.systemtray");
+    dock.addWidget("org.vyom.controlcenter");
+
+    var clock = dock.addWidget("org.kde.plasma.digitalclock");
+    clock.currentConfigGroup = ["Appearance"];
+    clock.writeConfig("showDate", true);
+    clock.writeConfig("dateFormat", "shortDate");
+    clock.writeConfig("use24hFormat", 0);
+
+    if (__VM__) {
+        // Solid panels in virtual machines: translucency there renders badly
+        try { hud.opacity = "opaque"; dock.opacity = "opaque"; } catch (e) {}
+    }
+
+    desktops().forEach(function (d) {
+        d.wallpaperPlugin = "org.kde.image";
+        d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+        d.writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
+    });
+
+    print("VYOM_OK " + hud.id + " " + dock.id);
 }
 JSEOF
 )
+JS=${JS/__LAUNCHERS__/$LAUNCHERS}
+JS=${JS/__VM__/$VM}
 
-qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$PLASMA_JS" 2>/dev/null || true
-
-if [ -f "$WP_IMG" ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
-  plasma-apply-wallpaperimage "$WP_IMG" 2>/dev/null || true
+OUT=$(shell_eval "$JS") || { echo "vyom-apply-layout: Plasma rejected the layout script" >&2; exit 1; }
+if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+)\ ([0-9]+) ]]; then
+  echo "vyom-apply-layout: layout not applied: $OUT" >&2
+  exit 1
 fi
+HUD_ID=${BASH_REMATCH[1]}
+DOCK_ID=${BASH_REMATCH[2]}
+
+# panelOpacity: 0 adaptive, 1 opaque. Written directly as well, then plasmashell reloads it.
+if [ "$VM" = true ]; then
+  for id in "$HUD_ID" "$DOCK_ID"; do
+    kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity 1
+  done
+fi
+
+echo "Desktop built. Reloading the shell in a few seconds..."
+sleep 12   # give Plasma time to save the new panels before restarting it
+systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

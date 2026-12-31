@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v1.3 - Obsidian & Gold Native Edition (KDE Plasma 6)
+# Vyom OS v1.4 - Obsidian & Gold Native Edition (KDE Plasma 6)
 
 name: vyom-os
-description: "Vyom OS v1.3 - Obsidian & Gold Native Plasma 6 OS with Fluid VFX, Centered Start Menu, Control Center & Auto-Updates"
+description: "Vyom OS v1.4 - Obsidian & Gold native Plasma 6 desktop with Start menu, HUD, Control Center and auto-updates"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest

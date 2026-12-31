@@ -1,31 +1,36 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Prints: cpu%|ramUsedGB|ramTotalGB|downBytesPerSec|upBytesPerSec|volume%
+set -uo pipefail
+export LC_ALL=C
 
-CPU_PCT=$(awk '/^cpu / {u=$2+$4; t=$2+$4+$5; if (t>0) printf "%.0f%%", (u*100)/t; else print "0%"}' /proc/stat)
-RAM_STR=$(awk '/MemTotal:/{t=$2} /MemAvailable:/{a=$2} END{printf "%.1f / %.0f GB", (t-a)/1048576, t/1048576}' /proc/meminfo)
+STATE="${XDG_RUNTIME_DIR:-/tmp}/vyom-hud-${UID}.state"
 
-STATE_FILE="/tmp/vyom-net-${UID}.stat"
-CUR_RX=$(awk 'NR>2 && $1!~/lo:/ {sum+=$2} END{print sum+0}' /proc/net/dev)
-NOW_TS=$(date +%s)
-NET_STR="0 KB/s"
-if [ -f "$STATE_FILE" ]; then
-  read -r PREV_TS PREV_RX < "$STATE_FILE" || true
-  DT=$(( NOW_TS - ${PREV_TS:-0} ))
-  if [ "$DT" -gt 0 ] && [ "$CUR_RX" -ge "${PREV_RX:-0}" ]; then
-    KBPS=$(( (CUR_RX - PREV_RX) / 1024 / DT ))
-    if [ "$KBPS" -ge 1024 ]; then
-      NET_STR=$(awk -v k="$KBPS" 'BEGIN{printf "%.1f MB/s", k/1024}')
-    else
-      NET_STR="${KBPS} KB/s"
-    fi
+read -r _ u n s idle iow irq sirq steal _ < /proc/stat
+IDLE=$((idle + iow))
+TOTAL=$((u + n + s + idle + iow + irq + sirq + steal))
+
+read -r RX TX < <(awk 'NR>2 { sub(/:/, " ")
+  if ($1 !~ /^(lo|waydroid|virbr|veth|docker|podman|vnet|tun)/) { rx += $2; tx += $10 } }
+  END { printf "%.0f %.0f\n", rx, tx }' /proc/net/dev)
+NOW=$(date +%s%3N)
+
+CPU=0; DOWN=0; UP=0
+if [ -f "$STATE" ] && read -r P_NOW P_TOTAL P_IDLE P_RX P_TX < "$STATE"; then
+  DT=$((NOW - P_NOW)); DTOTAL=$((TOTAL - P_TOTAL))
+  [ "$DTOTAL" -gt 0 ] && CPU=$(( 100 * (DTOTAL - (IDLE - P_IDLE)) / DTOTAL ))
+  if [ "$DT" -gt 0 ] && [ "$RX" -ge "$P_RX" ] && [ "$TX" -ge "$P_TX" ]; then
+    DOWN=$(( (RX - P_RX) * 1000 / DT ))
+    UP=$(( (TX - P_TX) * 1000 / DT ))
   fi
 fi
-echo "${NOW_TS} ${CUR_RX}" > "$STATE_FILE"
+echo "$NOW $TOTAL $IDLE $RX $TX" > "$STATE"
 
-AUDIO_STR="48 kHz"
+RAM=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{printf "%.1f|%.1f", (t-a)/1048576, t/1048576}' /proc/meminfo)
+
+VOL=-1
 if command -v wpctl >/dev/null 2>&1; then
-  VOL=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f%%", $2*100}' || echo "48 kHz")
-  [ -n "${VOL:-}" ] && AUDIO_STR="48 kHz · ${VOL}"
+  V=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f", $2*100}')
+  [ -n "$V" ] && VOL=$V
 fi
 
-echo "${CPU_PCT}|${RAM_STR}|${NET_STR}|${AUDIO_STR}"
+echo "${CPU}|${RAM}|${DOWN}|${UP}|${VOL}"
