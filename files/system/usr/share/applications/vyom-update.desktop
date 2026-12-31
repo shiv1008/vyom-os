@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=Vyom System Update
-Comment=Check for Vyom OS system and app updates
-Exec=konsole --hold -e /usr/bin/vyom-update now
-Icon=system-software-update
-Terminal=false
-Type=Application
-Categories=System;Settings;
