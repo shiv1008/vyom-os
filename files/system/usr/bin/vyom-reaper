@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Vyom OS v1.1 — Smart 0 MB Idle Compatibility Reaper (GleamOS-inspired)
+set -euo pipefail
+
+IDLE_LIMIT="${VYOM_REAPER_IDLE_SEC:-300}"
+CURRENT_USER="${USER:-$(id -un 2>/dev/null || echo root)}"
+CACHE_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/vyom-os"
+mkdir -p "$CACHE_DIR"
+
+MODE="run"
+case "${1:-}" in
+    --force)   MODE="force" ;;
+    --status)  MODE="status" ;;
+    --dry-run) MODE="dry-run" ;;
+esac
+
+NOW="$(date +%s)"
+
+is_idle_past_limit() {
+    local layer="$1"
+    if [[ "$MODE" == "force" ]]; then
+        return 0
+    fi
+    local stamp_file="$CACHE_DIR/last_active_${layer}"
+    [[ -f "$stamp_file" ]] || return 0
+    local last
+    last="$(cat "$stamp_file" 2>/dev/null || echo 0)"
+    [[ "$last" =~ ^[0-9]+$ ]] || last=0
+    (( NOW - last >= IDLE_LIMIT ))
+}
+
+wine_running() {
+    command -v pgrep >/dev/null 2>&1 || return 1
+    pgrep -u "$CURRENT_USER" -f "wineserver|bottles" >/dev/null 2>&1
+}
+
+waydroid_running() {
+    command -v waydroid >/dev/null 2>&1 || return 1
+    waydroid status 2>/dev/null | grep -qi "RUNNING"
+}
+
+if [[ "$MODE" == "status" ]]; then
+    w_state="IDLE (0 MB)"
+    a_state="IDLE (0 MB)"
+    if wine_running; then w_state="ACTIVE"; fi
+    if waydroid_running; then a_state="ACTIVE"; fi
+    echo "vyom-reaper: windows=$w_state | android=$a_state | idle_limit=${IDLE_LIMIT}s"
+    exit 0
+fi
+
+reaped=0
+
+if wine_running && is_idle_past_limit windows; then
+    has_exe=0
+    if command -v pgrep >/dev/null 2>&1 && pgrep -u "$CURRENT_USER" -f '\.exe' >/dev/null 2>&1; then
+        has_exe=1
+    fi
+    if [[ "$MODE" == "force" ]] || (( has_exe == 0 )); then
+        if [[ "$MODE" == "dry-run" ]]; then
+            echo "[dry-run] Would stop idle Wine/Bottles servers"
+        else
+            if command -v wineserver >/dev/null 2>&1; then wineserver -k 2>/dev/null || true; fi
+            if command -v pkill >/dev/null 2>&1; then pkill -u "$CURRENT_USER" -f "wineserver" 2>/dev/null || true; fi
+            reaped=$((reaped + 1))
+        fi
+    fi
+fi
+
+if waydroid_running && is_idle_past_limit android; then
+    if [[ "$MODE" == "dry-run" ]]; then
+        echo "[dry-run] Would stop idle Waydroid session"
+    else
+        waydroid session stop >/dev/null 2>&1 || true
+        reaped=$((reaped + 1))
+    fi
+fi
+
+if [[ "$MODE" == "dry-run" ]]; then
+    echo "vyom-reaper: dry-run complete"
+else
+    echo "vyom-reaper: complete (reaped=$reaped)"
+fi

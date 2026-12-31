@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom OS Doctor
+Comment=Run Vyom OS ecosystem and hardware health diagnostics
+Exec=konsole -e bash -c "/usr/bin/vyom-doctor; read -p 'Press Enter to close...'"
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;

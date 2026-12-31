@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Vyom OS v1.1 — Adaptive Hardware & VirtualBox Tier Detector
+set -euo pipefail
+
+USER_SAFE="$(printf '%s' "${USER:-root}" | tr -cd 'A-Za-z0-9._-')"
+TIER_FILE="${XDG_RUNTIME_DIR:-/tmp}/vyom-tier-${USER_SAFE:-root}"
+
+detect_virt() {
+    if command -v systemd-detect-virt >/dev/null 2>&1; then
+        local v
+        v="$(systemd-detect-virt 2>/dev/null | head -n1 | tr -cd 'A-Za-z0-9._-' || true)"
+        if [[ -n "$v" && "$v" != "none" ]]; then
+            printf '%s' "$v"
+            return 0
+        fi
+    fi
+    if [[ -r /sys/class/dmi/id/product_name ]]; then
+        local prod
+        prod="$(head -n1 /sys/class/dmi/id/product_name 2>/dev/null | tr -cd 'A-Za-z0-9 ._-' || true)"
+        if printf '%s' "$prod" | grep -qiE "VirtualBox|VMware|QEMU|KVM|Bochs"; then
+            printf '%s' "$prod"
+            return 0
+        fi
+    fi
+    printf 'none'
+}
+
+ram_mb() {
+    awk '/MemTotal:/ {printf "%d", $2/1024; exit}' /proc/meminfo 2>/dev/null || printf '4096'
+}
+
+VIRT="$(detect_virt)"
+RAM="$(ram_mb)"
+[[ "$RAM" =~ ^[0-9]+$ ]] || RAM=4096
+
+if [[ "$VIRT" != "none" ]]; then
+    TIER="vm-fast"
+elif (( RAM <= 2500 )); then
+    TIER="feather"
+elif (( RAM <= 8500 )); then
+    TIER="balanced"
+else
+    TIER="ultra"
+fi
+
+printf '%s\n' "$TIER" > "$TIER_FILE" 2>/dev/null || true
+
+case "${1:-}" in
+    --json)
+        printf '{"tier":"%s","virt":"%s","ram_mb":%s,"tier_file":"%s"}\n' "$TIER" "$VIRT" "$RAM" "$TIER_FILE"
+        ;;
+    --print|"")
+        printf '%s\n' "$TIER"
+        ;;
+esac

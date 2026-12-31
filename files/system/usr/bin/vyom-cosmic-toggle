@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if pgrep -f "vyom_cosmic_shell.py" >/dev/null 2>&1; then
+    pkill -f "vyom_cosmic_shell.py"
+else
+    nohup /usr/bin/vyom-cosmic-shell >/dev/null 2>&1 &
+fi

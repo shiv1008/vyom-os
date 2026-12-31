@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Toggle Vyom Cosmic HUD
+Comment=Show or hide the Vyom OS Cosmic Edition desktop overlay
+Exec=/usr/bin/vyom-cosmic-toggle
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=System;Utility;

@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Vyom OS v1.1 Cosmic Edition — Universal All-in-One App Router.
+Classifies and routes Linux (ELF/AppImage/Flatpak/scripts), Windows (.exe/.msi via Bottles),
+Android (.apk/.xapk via Waydroid), and archives using modular /usr/libexec/vyom-compat handlers,
+with activity timestamping for vyom-reaper and structured JSON launch logging.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "vyom-os"
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "vyom-os"
+LOG_FILE = STATE_DIR / "launch.log"
+LIBEXEC = Path("/usr/libexec/vyom-compat")
+
+
+def classify(target: Path) -> tuple[str, str]:
+    name = target.name.lower()
+    ext = target.suffix.lower()
+
+    if ext in {".apk", ".xapk", ".apkm"}:
+        return "android-waydroid", "android"
+    if ext in {".exe", ".msi", ".bat", ".cmd"}:
+        return "windows-bottles", "windows"
+    if ext == ".appimage":
+        return "linux-appimage", "linux"
+    if ext == ".flatpakref":
+        return "linux-flatpak", "linux"
+    if ext in {".sh", ".py"}:
+        return "linux-script", "linux"
+    if ext in {".zip", ".7z", ".rar", ".xz", ".gz", ".bz2"} or name.endswith(".tar.gz") or name.endswith(".tar.xz"):
+        return "archive", "linux"
+
+    if target.is_file():
+        try:
+            with target.open("rb") as f:
+                magic = f.read(4)
+            if magic == b"\x7fELF":
+                return "linux-native", "linux"
+            if magic[:2] == b"MZ":
+                return "windows-bottles", "windows"
+        except OSError:
+            pass
+    return "desktop-default", "linux"
+
+
+def build_command(target: Path, runtime: str) -> list[str]:
+    abs_path = str(target.resolve())
+    mapping = {
+        "linux-native": LIBEXEC / "handle-linux.sh",
+        "linux-appimage": LIBEXEC / "handle-linux.sh",
+        "linux-flatpak": LIBEXEC / "handle-linux.sh",
+        "linux-script": LIBEXEC / "handle-linux.sh",
+        "windows-bottles": LIBEXEC / "handle-windows.sh",
+        "android-waydroid": LIBEXEC / "handle-android.sh",
+        "archive": LIBEXEC / "handle-archive.sh",
+    }
+    handler = mapping.get(runtime)
+    if handler and handler.exists():
+        return [str(handler), abs_path]
+
+    if runtime == "windows-bottles":
+        return ["flatpak", "run", "com.usebottles.bottles", abs_path]
+    if runtime == "android-waydroid":
+        return ["waydroid", "app", "install", abs_path]
+    if runtime == "linux-flatpak":
+        return ["flatpak", "install", "--user", "-y", abs_path]
+    if runtime in {"linux-native", "linux-appimage"}:
+        return [abs_path]
+    return ["xdg-open", abs_path]
+
+
+def touch_activity(layer: str) -> None:
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        (CACHE_DIR / f"last_active_{layer}").write_text(str(int(time.time())), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def log_launch(target: Path, runtime: str, cmd: list[str], rc: int, dry_run: bool) -> None:
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        record = {
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "target": str(target),
+            "runtime": runtime,
+            "command": cmd,
+            "exit_code": rc,
+            "dry_run": dry_run,
+        }
+        with LOG_FILE.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
+    except OSError:
+        pass
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="vyom-open", description="Vyom OS Universal All-in-One App Router")
+    parser.add_argument("target", help="File path (.exe, .msi, .apk, .AppImage, ELF, archive)")
+    parser.add_argument("--dry-run", action="store_true", help="Print JSON classification without launching")
+    args = parser.parse_args(argv)
+
+    target = Path(args.target)
+    if not target.exists():
+        print(f"vyom-open: file not found: {target}", file=sys.stderr)
+        return 2
+
+    runtime, layer = classify(target)
+    cmd = build_command(target, runtime)
+
+    if args.dry_run:
+        print(json.dumps({"target": str(target), "runtime": runtime, "layer": layer, "command": cmd}, indent=2))
+        log_launch(target, runtime, cmd, 0, dry_run=True)
+        return 0
+
+    touch_activity(layer)
+    binary = cmd[0]
+    if not Path(binary).is_absolute() and shutil.which(binary) is None:
+        print(f"vyom-open: runtime binary '{binary}' not found.", file=sys.stderr)
+        log_launch(target, runtime, cmd, 127, dry_run=False)
+        return 127
+
+    proc = subprocess.run(cmd)
+    log_launch(target, runtime, cmd, proc.returncode, dry_run=False)
+    return proc.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

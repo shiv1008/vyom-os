@@ -1,0 +1,6 @@
+[Unit]
+Description=Vyom OS Smart 0 MB Idle Compatibility Reaper
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vyom-reaper

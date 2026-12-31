@@ -1,40 +1,39 @@
 #!/usr/bin/env bash
-# Vyom OS v5.0 (Living Atmosphere) — Container Finalizer & CI Gate
 set -euo pipefail
 
-echo "=================================================================="
-echo "  VYOM OS v5.0.1-atmosphere — Finalizing Image & Running CI Gate"
-echo "=================================================================="
+echo "=== Vyom OS v1.1 — Cosmic Dual-Mode Build Installer ==="
 
-# Ensure executable flags survive GitHub zip/web uploads
-chmod 755 \
-  /usr/bin/vyom-atmos-ctl \
-  /usr/bin/vyom-atmos-system \
-  /usr/bin/vyom-atmos-media \
-  /usr/bin/vyom-atmos-blob \
-  /usr/bin/vyom-atmos-clock \
-  /usr/bin/vyom-atmos-sandbox \
-  /usr/bin/vyom-atmos-updater \
-  /usr/bin/vyom-atmos-power \
-  /usr/bin/vyom-atmos-selftest \
-  /usr/libexec/vyom-atmosphere-firstboot
+rm -f /etc/xdg/autostart/vyom-atmosphere*.desktop /usr/bin/vyom-atmosphere* 2>/dev/null || true
 
-# Optional Fedora packages for full Dolphin/Settings glass (kvantum) + XWayland GPU blur hint (xprop).
-# Guarded with `|| true` so a repo hiccup never fails the core atomic OS build.
-if command -v dnf >/dev/null 2>&1; then
-  dnf install -y --setopt=install_weak_deps=False kvantum xprop 2>/dev/null || \
-  dnf install -y --setopt=install_weak_deps=False kvantum xorg-x11-utils 2>/dev/null || \
-  echo "[WARN] Optional kvantum/xprop not installed; continuing with native Aurorae/Plasma blur + backdrop refraction."
-fi
+chmod 0755     /usr/bin/vyom-open     /usr/bin/vyom-cosmic-shell     /usr/bin/vyom-cosmic-toggle     /usr/bin/vyom-privacy-curtain     /usr/bin/vyom-world-switch     /usr/bin/vyom-reaper     /usr/bin/vyom-hw-tune     /usr/bin/vyom-doctor     /usr/share/vyom-cosmic/vyom_cosmic_shell.py     /usr/libexec/vyom-compat/*.sh
 
-# Register Plymouth teardrop theme (initramfs module bakes it right after this script)
 if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-  plymouth-set-default-theme vyom-atmosphere || true
+    plymouth-set-default-theme vyom-cosmic || true
 fi
 
-# Run mandatory 10-suite build-time CI gate on real container root `/`
-python3 -B /usr/bin/vyom-atmos-selftest
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --global enable vyom-reaper.timer 2>/dev/null || true
+fi
 
-echo "=================================================================="
-echo "  VYOM OS v5.0.1-atmosphere — Build & 10-Suite Gate PASSED!"
-echo "=================================================================="
+echo "--- Running Vyom OS v1.1 Dual-Mode Self-Test Suite ---"
+/usr/bin/vyom-doctor --check-install
+
+PYTHONDONTWRITEBYTECODE=1 python3 -B -c "
+import py_compile
+py_compile.compile('/usr/bin/vyom-open', doraise=True)
+py_compile.compile('/usr/share/vyom-cosmic/vyom_cosmic_shell.py', doraise=True)
+"
+rm -rf /usr/bin/__pycache__ /usr/share/vyom-cosmic/__pycache__ 2>/dev/null || true
+
+bash -n     /usr/bin/vyom-cosmic-shell     /usr/bin/vyom-cosmic-toggle     /usr/bin/vyom-privacy-curtain     /usr/bin/vyom-world-switch     /usr/bin/vyom-reaper     /usr/bin/vyom-hw-tune     /usr/bin/vyom-doctor     /usr/libexec/vyom-compat/*.sh     /etc/profile.d/99-vyom-hw-tier.sh
+
+TMP_SMOKE="$(mktemp -d)"
+trap 'rm -rf "$TMP_SMOKE"' EXIT
+printf 'MZ' > "$TMP_SMOKE/app.exe"
+printf 'PK' > "$TMP_SMOKE/app.apk"
+/usr/bin/vyom-open --dry-run "$TMP_SMOKE/app.exe" | grep -q '"windows-bottles"'
+/usr/bin/vyom-open --dry-run "$TMP_SMOKE/app.apk" | grep -q '"android-waydroid"'
+/usr/bin/vyom-hw-tune --json | grep -q '"tier":'
+/usr/bin/vyom-reaper --status | grep -q 'vyom-reaper:'
+
+echo "=== ALL VYOM OS v1.1 DUAL-MODE SELF-TESTS PASSED ==="
