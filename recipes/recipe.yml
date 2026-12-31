@@ -1,9 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v5.0.1 — Organic & Living Atmosphere (Modular Phase 2 BlueBuild Recipe)
-# Place this file at: recipes/recipe.yml
+# Vyom OS v5.0.1 — All-in-One (Linux + Windows via Bottles + Android via Waydroid)
 
 name: vyom-os
-description: "Vyom OS v5.0.1 — Organic & Living Atmosphere (Misty Pine Dawn, Frosted Glass, Liquid 4-Slider Blob, Teardrop Clock/Dock)"
+description: "Vyom OS v5.0.1 — Living Atmosphere + Windows (Bottles) & Android (Waydroid)"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
@@ -14,7 +13,7 @@ modules:
       - source: system
         destination: /
 
-  # 100% Official Fedora DNF packages (same proven set green on Run #41)
+  # Official Fedora packages (Living Atmosphere + Waydroid for Android apps)
   - type: dnf
     install:
       packages:
@@ -31,13 +30,22 @@ modules:
         - pipewire-utils
         - openssl
         - wl-clipboard
+        - waydroid
 
-  # Post-copy permissions, optional kvantum/xprop enhancement & mandatory 10-suite CI gate
+  # Auto-install Bottles (for Windows .exe apps) from Flathub
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          - com.usebottles.bottles
+
+  # Post-copy permissions & 10-suite self-test
   - type: script
     scripts:
       - install-atmosphere.sh
 
-  # Bake teardrop living-atmosphere Plymouth VFX cleanly into early-boot initramfs
+  # Bake Plymouth boot animation into initramfs
   - type: initramfs
 
   - type: signing
