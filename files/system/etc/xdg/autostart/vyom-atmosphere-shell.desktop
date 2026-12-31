@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Living Atmosphere Shell
-Exec=/usr/bin/vyom-atmos-ctl start
-OnlyShowIn=KDE;
-X-KDE-autostart-phase=2
-NoDisplay=true
