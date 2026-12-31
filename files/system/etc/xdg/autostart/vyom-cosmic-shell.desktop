@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom OS Cosmic Dual-Mode Shell
-Comment=Vyom OS v1.1 Cosmic Edition HUD, Dynamic Island, and Vyom Worlds
-Exec=/usr/bin/vyom-cosmic-shell
-X-KDE-autostart-after=panel
-OnlyShowIn=KDE;
