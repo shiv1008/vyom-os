@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET="${1:-help}"
+
+setup_android() {
+  echo "=== Vyom OS: Android Runtime (Waydroid) Setup ==="
+  if [ ! -f /var/lib/waydroid/waydroid.cfg ]; then
+    echo "Initializing Waydroid with Google Apps (GAPPS)..."
+    sudo waydroid init -s GAPPS -f
+  else
+    echo "Waydroid is already initialized."
+  fi
+  sudo systemctl enable --now waydroid-container.service
+  echo "Enabling multi-window mode so Android apps open as native windows..."
+  waydroid session start >/dev/null 2>&1 &
+  sleep 4
+  waydroid prop set persist.waydroid.multi_windows true || true
+  echo "Android runtime ready! Install APKs with: waydroid app install <file.apk>"
+}
+
+setup_windows() {
+  echo "=== Vyom OS: Windows Runtime (Bottles) Setup ==="
+  if ! flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
+    flatpak install -y flathub com.usebottles.bottles
+  else
+    echo "Bottles is already installed."
+  fi
+  echo "You can now open Bottles from your Application Launcher to run Windows .exe apps."
+}
+
+case "$TARGET" in
+  android)
+    setup_android
+    ;;
+  windows)
+    setup_windows
+    ;;
+  all)
+    setup_windows
+    echo ""
+    setup_android
+    ;;
+  *)
+    echo "Vyom OS All-in-One Runtime Setup"
+    echo "Usage:"
+    echo "  vyom-setup windows   - Verify/install Bottles for Windows .exe apps"
+    echo "  vyom-setup android   - Initialize Waydroid (GAPPS + multi-window) for Android .apk apps"
+    echo "  vyom-setup all       - Set up both Windows and Android runtimes"
+    ;;
+esac

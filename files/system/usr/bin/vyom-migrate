@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET_VERSION="1.2"
+STAMP_FILE="${HOME}/.config/vyom-release-version"
+WP_IMG="/usr/share/wallpapers/VyomOS/contents/images/1920x1080.png"
+
+mkdir -p "${HOME}/.config"
+
+# Run strictly once per OS version jump so later user customizations are preserved
+if [ -f "$STAMP_FILE" ] && [ "$(cat "$STAMP_FILE")" = "$TARGET_VERSION" ]; then
+  exit 0
+fi
+
+# 1. Stop and permanently delete legacy v1.0 / v1.1 home-folder widgets, themes & caches
+pkill -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" 2>/dev/null || true
+rm -rf "${HOME}/.local/bin/vyom-atmos"*        "${HOME}/.local/bin/vyom-atmosphere"*        "${HOME}/.local/bin/vyom-cosmic"*        "${HOME}/.config/autostart/"*atmos*.desktop        "${HOME}/.config/autostart/"*atmosphere*.desktop        "${HOME}/.config/autostart/"*cosmic*.desktop        "${HOME}/.config/autostart/"*vyom*.desktop        "${HOME}/.config/vyom"*        "${HOME}/.cache/vyom-"*        "${HOME}/.local/share/vyom"*        "${HOME}/.local/share/aurorae/themes/"*
+
+# 2. Apply clean native KDE Plasma 6 defaults (dark theme, right-side buttons, Papirus-Dark, Inter)
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "org.kde.breeze"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "Breeze"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "M"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "IAX"
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize "Normal"
+
+  kwriteconfig6 --file kdeglobals --group Icons --key Theme "Papirus-Dark"
+  kwriteconfig6 --file kdeglobals --group General --key font "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+fi
+
+if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+  plasma-apply-colorscheme BreezeDark 2>/dev/null || true
+fi
+
+# 3. Apply native Vyom Horizon dark wallpaper
+if [ -f "$WP_IMG" ]; then
+  if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+    plasma-apply-wallpaperimage "$WP_IMG" 2>/dev/null || true
+  elif command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript       "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = 'org.kde.image'; ds[i].currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General']; ds[i].writeConfig('Image', 'file://${WP_IMG}'); }" 2>/dev/null || true
+  fi
+fi
+
+# 4. Clear stale shell caches and reload KWin cleanly
+rm -rf "${HOME}/.cache/plasmashell"* "${HOME}/.cache/kioexec"* 2>/dev/null || true
+qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+
+# 5. Stamp version so migration is complete
+echo "$TARGET_VERSION" > "$STAMP_FILE"
