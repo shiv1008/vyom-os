@@ -1,204 +1,72 @@
 #!/usr/bin/env bash
 set -oue pipefail
+echo "=== Vyom OS 3.0 build ==="
 
-echo "=== Vyom OS v2.6 (Obsidian Unity: Seamless Glass, OmniBar, Unified Controls & Phase 3A/3B) Build Setup ==="
-
-rm -rf /usr/share/vyom-cosmic \
-       /usr/bin/vyom-atmos* \
-       /usr/bin/vyom-atmosphere* \
-       /usr/bin/vyom-cosmic* \
-       /usr/bin/vyom-world-switch \
-       /etc/xdg/autostart/*atmos*.desktop \
-       /etc/xdg/autostart/*atmosphere*.desktop \
-       /etc/xdg/autostart/*cosmic*.desktop
-
-find /usr/share/plasma/desktoptheme/VyomObsidian -name "*.svgz" -delete 2>/dev/null || true
-
-for svg in \
-  /usr/share/plasma/desktoptheme/VyomObsidian/widgets/panel-background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/opaque/widgets/panel-background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/solid/widgets/panel-background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/dialogs/background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/opaque/dialogs/background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/solid/dialogs/background.svg; do
-  if [ ! -f "$svg" ] || ! grep -q 'id="hint-stretch-borders"' "$svg"; then
-    echo "ERROR: Invalid or missing 9-slice SVG: $svg" >&2
-    exit 1
-  fi
+# Remove parts of older versions, even if their files are still in the repository
+rm -rf /usr/share/vyom-cosmic /usr/bin/vyom-atmos* /usr/bin/vyom-cosmic* /usr/bin/vyom-world-switch \
+       /usr/share/plasma/plasmoids/org.vyom.* /usr/share/aurorae/themes/VyomObsidian \
+       /usr/share/vyom/gtk-defaults /etc/greenboot/check/required.d/*vyom* \
+       /etc/greenboot/green.d/*vyom* /etc/greenboot/red.d/*vyom* \
+       /etc/systemd/system/greenboot-set-rollback-trigger.service.d/10-vyom-final.conf \
+       /usr/lib/systemd/user/vyom-sentinel.* /usr/share/polkit-1/rules.d/49-vyom-controlcenter.rules \
+       /usr/bin/vyom-{ai,cc-helper,cc-privileged,hud-stats,omni-helper,sandbox,shield}
+for f in /etc/skel/.config/gtk-{3.0,4.0}/{gtk.css,settings.ini}; do
+  if [ -f "$f" ] && grep -qi vyom "$f"; then rm -f "$f"; fi
 done
 
-for asvg in decoration.svg close.svg maximize.svg restore.svg minimize.svg; do
-  if [ ! -f "/usr/share/aurorae/themes/VyomObsidian/$asvg" ]; then
-    echo "ERROR: Missing Aurorae window decoration asset: $asvg" >&2
-    exit 1
-  fi
+test -f /usr/share/plasma/desktoptheme/VyomObsidian/widgets/panel-background.svg
+test -f /usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png
+
+for f in /usr/bin/vyom-* /usr/share/applications/vyom-*.desktop /usr/share/vyom/desktop-icons/*.desktop; do
+  [ -f "$f" ] || continue
+  sed -i 's/\r$//' "$f"
+  chmod 0755 "$f"
 done
-
-# 2b. Fan out single-source Vyom glossy icons, Desktop icons & skel GTK defaults cleanly at build time
-mkdir -p /usr/share/icons/Vyom-Obsidian/scalable/status \
-         /usr/share/icons/hicolor/scalable/apps \
-         /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons \
-         /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons \
-         /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons \
-         /etc/skel/Desktop \
-         /etc/skel/.config/gtk-3.0 \
-         /etc/skel/.config/gtk-4.0
-
-for svgicon in /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-*.svg; do
-  [ -f "$svgicon" ] || continue
-  cp -f "$svgicon" /usr/share/icons/Vyom-Obsidian/scalable/status/
-  cp -f "$svgicon" /usr/share/icons/hicolor/scalable/apps/
-  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/
-  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons/
-  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/
-done
-
-if [ -d /usr/share/vyom/desktop-icons ]; then
-  cp -f /usr/share/vyom/desktop-icons/*.desktop /etc/skel/Desktop/
-fi
-if [ -d /usr/share/vyom/gtk-defaults/gtk-3.0 ]; then
-  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/* /etc/skel/.config/gtk-3.0/
-fi
-if [ -d /usr/share/vyom/gtk-defaults/gtk-4.0 ]; then
-  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/* /etc/skel/.config/gtk-4.0/
-fi
-
-# Verify every required bundled plasmoid icon landed cleanly
-for req_icon in \
-  /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/vyom-control.svg \
-  /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/vyom-notify.svg \
-  /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons/vyom-search.svg \
-  /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/vyom-calendar.svg; do
-  if [ ! -f "$req_icon" ]; then
-    echo "ERROR: Missing fanned-out icon: $req_icon" >&2
-    exit 1
-  fi
-done
-
-for bin in /usr/bin/vyom-* /etc/greenboot/check/required.d/*.sh /etc/greenboot/green.d/*.sh /etc/greenboot/red.d/*.sh; do
-  if [ -f "$bin" ]; then
-    sed -i 's/\r$//' "$bin"
-    chmod 0755 "$bin"
-  fi
-done
-
-for dfile in /etc/skel/Desktop/*.desktop /usr/share/vyom/desktop-icons/*.desktop /usr/share/applications/vyom-*.desktop; do
-  if [ -f "$dfile" ]; then
-    sed -i 's/\r$//' "$dfile"
-    chmod 0755 "$dfile"
-  fi
-done
-
-for cfg in /usr/lib/systemd/user/vyom-*.service /usr/lib/systemd/user/vyom-*.timer /etc/profile.d/vyom-prompt.sh; do
-  if [ -f "$cfg" ]; then
-    sed -i 's/\r$//' "$cfg"
-    chmod 0644 "$cfg"
-  fi
-done
-
-for s in /usr/bin/vyom-* /etc/greenboot/check/required.d/*.sh; do
-  if [ -f "$s" ] && head -n 1 "$s" | grep -q "bash"; then
-    bash -n "$s"
-  fi
+# Fail the build, not the desktop, on a script syntax error
+for f in /usr/bin/vyom-*; do
+  if head -n1 "$f" | grep -q bash; then bash -n "$f"; fi
 done
 
 if [ -x /usr/bin/vyom-clean-wallpaper ]; then
-  for wp in /usr/share/wallpapers/VyomObsidian/contents/images/*.png \
-            /usr/share/wallpapers/VyomObsidian/contents/images/*.jpg; do
-    [ -f "$wp" ] && /usr/bin/vyom-clean-wallpaper "$wp" || true
-  done
+  /usr/bin/vyom-clean-wallpaper /usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png || true
 fi
+dnf5 -y install jetbrains-mono-fonts || true
+gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian 2>/dev/null || true
+update-desktop-database /usr/share/applications 2>/dev/null || true
 
-dnf5 -y install jetbrains-mono-fonts playerctl 2>/dev/null || true
-dnf5 -y install plasma-setup plasma-login-manager 2>/dev/null || true
-dnf5 -y install greenboot 2>/dev/null || true
-dnf5 -y install clamav clamav-update 2>/dev/null || true
-dnf5 -y install zram-generator-defaults 2>/dev/null || true
-
-if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian 2>/dev/null || true
-  gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
-fi
-if command -v update-desktop-database >/dev/null 2>&1; then
-  update-desktop-database /usr/share/applications 2>/dev/null || true
-fi
-
-mkdir -p /var/lib/flatpak/overrides
-cat <<'EOF' > /var/lib/flatpak/overrides/global
-[Context]
-filesystems=xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;~/.themes:ro;~/.icons:ro;/usr/share/icons/Vyom-Obsidian:ro;
-
-[Environment]
-GTK_THEME=Breeze-Dark
-XCURSOR_THEME=Vyom-Obsidian-Cursors
-XCURSOR_SIZE=24
-EOF
-
-OS_RELEASE="/usr/lib/os-release"
-if [ -f "$OS_RELEASE" ]; then
-  sed -i \
-    -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 2.6 (Obsidian Unity)"/' \
-    -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
-    -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
-    "$OS_RELEASE"
-
-  grep -q '^VARIANT=' "$OS_RELEASE" \
-    && sed -i 's/^VARIANT=.*/VARIANT="Vyom OS"/' "$OS_RELEASE" \
-    || echo 'VARIANT="Vyom OS"' >> "$OS_RELEASE"
-  grep -q '^VARIANT_ID=' "$OS_RELEASE" \
-    && sed -i 's/^VARIANT_ID=.*/VARIANT_ID=vyom/' "$OS_RELEASE" \
-    || echo 'VARIANT_ID=vyom' >> "$OS_RELEASE"
-  grep -q '^IMAGE_ID=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
-    || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
-  grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="2.6"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="2.6"' >> "$OS_RELEASE"
-fi
-
-cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="2.6"
-VYOM_CODENAME="Obsidian Unity"
-EOF
-
+OS_RELEASE=/usr/lib/os-release
+set_os() { if grep -q "^$1=" "$OS_RELEASE"; then sed -i "s|^$1=.*|$1=$2|" "$OS_RELEASE"; else echo "$1=$2" >> "$OS_RELEASE"; fi; }
+set_os NAME '"Vyom OS"'
+set_os PRETTY_NAME '"Vyom OS 3.0"'
+set_os DEFAULT_HOSTNAME '"vyom-os"'
+set_os VARIANT '"Vyom OS"'
+set_os VARIANT_ID vyom
+set_os IMAGE_ID '"vyom-os"'
+set_os IMAGE_VERSION '"3.0"'
+printf 'VYOM_VERSION="3.0"\n' > /etc/vyom-release
 mkdir -p /etc/xdg
-cat <<'EOF' > /etc/xdg/kcm-about-distrorc
+cat > /etc/xdg/kcm-about-distrorc <<'CONF'
 [General]
 LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
-Variant=Obsidian Unity Edition
-UseOSReleaseVersion=false
-Version=2.6
-EOF
+Version=3.0
+CONF
 
-for svc in greenboot-healthcheck.service greenboot-set-rollback-trigger.service plasma-setup.service; do
-  if systemctl list-unit-files "$svc" 2>/dev/null | grep -q "$svc"; then
-    systemctl enable "$svc" 2>/dev/null || true
-  fi
-done
-
+# Automatic updates
 if ! command -v uupd >/dev/null 2>&1; then
   (dnf5 -y copr enable ublue-os/packages && dnf5 -y install uupd && dnf5 -y copr disable ublue-os/packages) || true
 fi
-
 systemctl disable rpm-ostreed-automatic.timer 2>/dev/null || true
 systemctl disable flatpak-system-update.timer 2>/dev/null || true
-
-if command -v uupd >/dev/null 2>&1 && systemctl list-unit-files uupd.timer 2>/dev/null | grep -q 'uupd.timer'; then
+if command -v uupd >/dev/null 2>&1 && systemctl list-unit-files uupd.timer | grep -q uupd.timer; then
   systemctl disable bootc-fetch-apply-updates.timer 2>/dev/null || true
   systemctl enable uupd.timer
 else
   mkdir -p /etc/systemd/system/bootc-fetch-apply-updates.service.d
-  cat <<'EOF' > /etc/systemd/system/bootc-fetch-apply-updates.service.d/stage-only.conf
-[Service]
-ExecStart=
-ExecStart=/usr/bin/bootc upgrade --quiet
-EOF
+  printf '[Service]\nExecStart=\nExecStart=/usr/bin/bootc upgrade --quiet\n' \
+    > /etc/systemd/system/bootc-fetch-apply-updates.service.d/stage-only.conf
   systemctl enable bootc-fetch-apply-updates.timer
 fi
 
 systemctl --global enable vyom-migrate.service
-systemctl --global enable vyom-sentinel.timer
-
-echo "=== Vyom OS v2.6 Build Setup Complete ==="
+echo "=== Vyom OS 3.0 build complete ==="
