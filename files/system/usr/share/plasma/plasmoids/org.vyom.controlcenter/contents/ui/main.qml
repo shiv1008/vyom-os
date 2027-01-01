@@ -26,7 +26,7 @@ PlasmoidItem {
     property string mediaTitle: "Nothing playing"
     property string mediaArtist: ""
     property bool mediaPlaying: false
-    property string osVersion: "2.0"
+    property string osVersion: "2.5"
 
     function run(cmd) { exec.connectSource(cmd) }
     function poll() { run("/usr/bin/vyom-cc-helper poll") }
@@ -372,7 +372,7 @@ PlasmoidItem {
                     color: "#E8BC6C"
                 }
                 PlasmaComponents.Label {
-                    text: "v" + root.osVersion + " · Obsidian Native"
+                    text: "v" + root.osVersion + " · Obsidian Sentinel"
                     font.pixelSize: 9
                     color: "#9EA6C2"
                 }
@@ -573,7 +573,33 @@ PlasmoidItem {
             }
         }
 
-        // 6. System & Atomic Safety Strip (Update | Health | Rollback | Settings)
+        // 6. Phase 3 Ecosystem Strip (Android | WinCore | Self-Heal | Local AI)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            PlasmaComponents.Button {
+                Layout.fillWidth: true
+                text: "Android"
+                onClicked: { root.expanded = false; root.run("/usr/bin/vyom-droid-setup menu") }
+            }
+            PlasmaComponents.Button {
+                Layout.fillWidth: true
+                text: "Run .EXE"
+                onClicked: { root.expanded = false; root.run("/usr/bin/vyom-exe-launch") }
+            }
+            PlasmaComponents.Button {
+                Layout.fillWidth: true
+                text: "Self-Heal"
+                onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-doctor --heal") }
+            }
+            PlasmaComponents.Button {
+                Layout.fillWidth: true
+                text: "Vyom AI"
+                onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-ai") }
+            }
+        }
+
+        // 7. System & Atomic Safety Strip (Update | Health | Rollback | Settings)
         RowLayout {
             Layout.fillWidth: true
             spacing: 6

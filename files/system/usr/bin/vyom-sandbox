@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Vyom Shield — Lockdown Quarantine Sandbox (Phase 3A)
+# Isolates untrusted commands/files inside a disposable bubblewrap jail with an empty
+# temporary HOME, read-only OS, optional offline mode, and ZERO access to /home.
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "Usage: vyom-sandbox [--allow-net] <command> [args...]" >&2
+  exit 1
+fi
+
+ALLOW_NET=false
+if [ "${1:-}" = "--allow-net" ]; then
+  ALLOW_NET=true
+  shift
+fi
+
+if ! command -v bwrap >/dev/null 2>&1; then
+  echo "vyom-sandbox: bubblewrap (bwrap) not found." >&2
+  exit 1
+fi
+
+JAIL_ROOT=$(mktemp -d /tmp/vyom-lockdown.XXXXXX)
+trap 'rm -rf "$JAIL_ROOT"' EXIT
+
+mkdir -p "$JAIL_ROOT/home" "$JAIL_ROOT/tmp" "$JAIL_ROOT/work"
+
+BWRAP_ARGS=(
+  --die-with-parent
+  --new-session
+  --unshare-pid
+  --unshare-ipc
+  --unshare-uts
+  --ro-bind /usr /usr
+  --ro-bind /etc /etc
+  --symlink usr/lib /lib
+  --symlink usr/lib64 /lib64
+  --symlink usr/bin /bin
+  --symlink usr/sbin /sbin
+  --proc /proc
+  --dev /dev
+  --tmpfs /tmp
+  --bind "$JAIL_ROOT/home" /home/vyom-sandbox
+  --bind "$JAIL_ROOT/work" /work
+  --setenv HOME /home/vyom-sandbox
+  --setenv XDG_CONFIG_HOME /home/vyom-sandbox/.config
+  --setenv XDG_DATA_HOME /home/vyom-sandbox/.local/share
+  --setenv XDG_CACHE_HOME /home/vyom-sandbox/.cache
+  --setenv VYOM_SANDBOXED 1
+  --chdir /work
+)
+
+if [ "$ALLOW_NET" = false ]; then
+  BWRAP_ARGS+=(--unshare-net)
+fi
+
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]; then
+  BWRAP_ARGS+=(--dir "/run/user/1000" --ro-bind "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" "/run/user/1000/${WAYLAND_DISPLAY}" --setenv XDG_RUNTIME_DIR "/run/user/1000" --setenv WAYLAND_DISPLAY "${WAYLAND_DISPLAY}")
+fi
+
+echo "[VYOM SHIELD] Executing inside disposable Lockdown Sandbox (zero access to /home; network=${ALLOW_NET})..."
+exec bwrap "${BWRAP_ARGS[@]}" "$@"

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Vyom OS v2.5 Lite (Low-Spec E-Waste Revival Edition for 4GB-8GB RAM & Older Hardware)
+
+name: vyom-lite
+description: "Vyom OS v2.5 Lite - Ultra-light Obsidian & Gold Atomic Desktop tuned with ZRAM compression, zero heavy VFX, and full WinCore/DroidCore/Shield protection for older laptops & desktops"
+
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: latest
+
+modules:
+  - from-file: common/files.yml
+  - from-file: common/packages.yml
+  - from-file: common/flatpaks.yml
+  - type: script
+    snippets:
+      - "mkdir -p /etc/vyom && touch /etc/vyom/lite-edition"
+  - from-file: common/scripts.yml
+  - type: initramfs
+  - type: signing

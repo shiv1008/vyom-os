@@ -1,13 +1,12 @@
-# Vyom OS (v2.0 — Phase 2: Native UX, Control Center Hub & Visual Polish)
+# Vyom OS (v2.5 — Obsidian Sentinel: Phase 3A + 3B)
 
 [![Build Vyom OS](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml/badge.svg)](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml)
 
-**Vyom OS v2.0** completes **Phase 2** of the Vyom OS roadmap: a refined **KDE Plasma 6** atomic desktop operating system featuring a complete Obsidian & Gold Control Center with integrated Notifications & One-Click Atomic Rollback, sculpted window buttons, watermark-free 4K wallpaper, desktop icons, `Super+Space` Command Palette, `plasma-setup` first-boot onboarding, and modular Intel/AMD + NVIDIA BlueBuild editions.
+**Vyom OS v2.5 (Obsidian Sentinel)** unites **Phase 3A** and **Phase 3B** into an autonomous, self-defending atomic operating system built on Fedora Kinoite + KDE Plasma 6:
 
-## Highlights in Phase 2 (v2.0)
-- **Control Center v2.0 + Integrated Notifications Hub:** Redesigned Obsidian & Gold glass panel with a matching glossy `vyom-control` icon, 2×2 quick tiles (Network, Bluetooth, Night Light, Power Mode), custom tick-free capsule sliders (Volume + Display Brightness), inline Notifications controls (DND toggle, Test, Manage) + tray notification bell, Media card, and **One-Click Atomic Rollback** (`bootc rollback` with confirmation).
-- **Sculpted Minimize / Maximize / Close Window Buttons:** Native `VyomObsidian` Aurorae window decoration with warm Gold minimize, Violet-Gold maximize/restore, and Ruby-Gold close `×` buttons.
-- **Clean 4K Wallpaper:** Automated build-time `vyom-clean-wallpaper` removes the bottom-right corner watermark from the 4K Obsidian Horizon wallpaper seamlessly.
-- **Desktop Icons Out of the Box:** Folder View desktop pre-populated with clean shortcuts (`Home`, `Trash`, `Vyom Store`, `Windows Apps`, `Vyom Health`, `Settings`).
-- **Command Palette & Onboarding:** `Super+Space` floating KRunner search, `plasma-setup` first-boot wizard support, and modular `recipes/common/` + `vyom-nvidia-open.yml` / `vyom-nvidia-legacy.yml` editions.
-- **Fixed `vyom-doctor` v2.0:** `pipefail`-safe QML log check plus live checks for Aurorae window buttons, desktop icons, and notification applet (`0 FAIL`).
+- **Vyom WinCore (`vyom-exe-launch`):** Double-click any Windows `.exe` or `.msi` to scan via Vyom Shield and run seamlessly inside an isolated Bottles environment.
+- **Vyom DroidCore (`vyom-droid-setup`, `vyom-apk-launch`):** Zero-terminal Android 13 Hub supporting Privacy Mode (Vanilla + Aurora Store/F-Droid) or Google Play (GApps), native Multi-Window Mode + Full Android Mode, automatic VM/NVIDIA display safeguards, automatic Intel (`libhoudini`) / AMD (`libndk`) ARM translation, and double-click `.apk` installation.
+- **Vyom Shield (`vyom-shield`, `vyom-sandbox`):** Pre-launch immune system checking double-extensions, binary/APK headers, developer signatures, and ClamAV antivirus definitions. Suspicious files can be quarantined (`chmod 000`) or executed inside a disposable `bubblewrap` Lockdown Sandbox with zero access to `/home`.
+- **Vyom Sentinel (`greenboot` + `vyom-doctor --heal` + `vyom-sentinel.timer`):** Mandatory boot health verification with automatic atomic rollback on repeated boot failure, plus periodic silent desktop self-repair.
+- **Low-Spec E-Waste Revival Mode + `recipes/vyom-lite.yml`:** Automatically tunes animations, ZRAM, and compositing for older 4–8 GB RAM laptops.
+- **Vyom AI (`vyom-ai`):** Optional 100% local, $0, zero-cloud private AI assistant powered by Ollama with RAM-aware open-weights model selection.

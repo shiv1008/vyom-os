@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Vyom AI v2.5 — 100% Local, $0, Privacy-First On-Device AI Assistant (powered by Ollama)
+set -uo pipefail
+HOME="${HOME:-$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || echo /tmp)}"
+
+TOTAL_RAM_MB=$(awk '/MemTotal/{printf "%.0f", $2/1024}' /proc/meminfo 2>/dev/null || echo 4096)
+
+pick_model() {
+  if [ "$TOTAL_RAM_MB" -ge 15000 ]; then
+    echo "qwen2.5-coder:7b"
+  elif [ "$TOTAL_RAM_MB" -ge 7500 ]; then
+    echo "gemma4:e2b"
+  else
+    echo "qwen3.5:0.8b"
+  fi
+}
+
+MODEL="${1:-$(pick_model)}"
+
+echo "============================================================"
+echo "  VYOM AI // 100% LOCAL & PRIVATE ASSISTANT (Zero Cloud)"
+echo "============================================================"
+echo "Detected RAM: ${TOTAL_RAM_MB} MB | Recommended local model: ${MODEL}"
+
+if ! command -v ollama >/dev/null 2>&1; then
+  echo ""
+  echo "Ollama local AI runtime is not installed yet."
+  read -r -p "Download and install local Ollama into ~/.local/bin now? [y/N]: " ans
+  if [[ "$ans" =~ ^[Yy]$ ]]; then
+    mkdir -p "${HOME}/.local/bin"
+    curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz | tar -xz -C "${HOME}/.local"
+    export PATH="${HOME}/.local/bin:${PATH}"
+  else
+    echo "Cancelled. Run 'vyom-ai' anytime to set up your local private AI."
+    exit 0
+  fi
+fi
+
+if ! pgrep -x ollama >/dev/null 2>&1; then
+  OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve >/tmp/vyom-ollama.log 2>&1 &
+  sleep 2
+fi
+
+echo "Starting local private model '${MODEL}' (all prompts stay 100% on this device)..."
+exec ollama run "$MODEL"

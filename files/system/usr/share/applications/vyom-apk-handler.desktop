@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom DroidCore (APK Installer)
+Comment=Scan with Vyom Shield and install Android .apk apps into Waydroid
+Exec=/usr/bin/vyom-apk-launch %f
+Icon=waydroid
+Terminal=false
+Categories=System;Utility;
+MimeType=application/vnd.android.package-archive;
+NoDisplay=false

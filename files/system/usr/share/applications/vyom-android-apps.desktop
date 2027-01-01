@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Android Apps
+Comment=Open Vyom DroidCore (Android 13, Multi-Window & ARM Setup)
+Exec=/usr/bin/vyom-droid-setup menu
+Icon=waydroid
+Terminal=false
+Categories=System;Utility;

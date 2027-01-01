@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Vyom WinCore v2.5 — Zero-Terminal Double-Click Windows (.exe / .msi) Launcher
+set -uo pipefail
+HOME="${HOME:-$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || echo /tmp)}"
+
+TARGET="${1:-}"
+if [ -z "$TARGET" ] || [ ! -f "$TARGET" ]; then
+  if command -v kdialog >/dev/null 2>&1; then
+    TARGET=$(kdialog --title "Vyom WinCore — Select Windows Installer (.exe / .msi)" \
+      --getopenfilename "${HOME}/Downloads" "*.exe *.msi|Windows Applications (*.exe *.msi)") || exit 0
+  else
+    echo "Usage: vyom-exe-launch <file.exe|file.msi>" >&2
+    exit 1
+  fi
+fi
+
+[ -f "$TARGET" ] || exit 1
+TARGET_ABS="$(realpath "$TARGET")"
+BASENAME="$(basename "$TARGET_ABS")"
+
+/usr/bin/vyom-shield "$TARGET_ABS" gui
+SHIELD_RC=$?
+[ "$SHIELD_RC" -eq 1 ] && exit 1
+
+if command -v flatpak >/dev/null 2>&1 && flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
+  flatpak override --user com.usebottles.bottles \
+    --filesystem=xdg-data/applications \
+    --filesystem=xdg-download \
+    --filesystem=xdg-desktop >/dev/null 2>&1 || true
+else
+  if command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "Vyom WinCore" \
+      --sorry "Bottles Windows runtime is not installed yet.\n\nClick OK to install it automatically now."
+  fi
+  exec konsole --hold -e /usr/bin/vyom-setup windows
+fi
+
+if [ "$SHIELD_RC" -eq 2 ]; then
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Vyom WinCore" -i security-high \
+      "Lockdown Sandbox Active" "Launching $BASENAME with network OFF and ZERO access to /home."
+  fi
+  TMP_JAIL=$(mktemp -d /tmp/vyom-win-jail.XXXXXX)
+  trap 'rm -rf "$TMP_JAIL"' EXIT
+  cp -f "$TARGET_ABS" "${TMP_JAIL}/${BASENAME}"
+  exec flatpak run \
+    --unshare=network \
+    --nofilesystem=home \
+    --nofilesystem=host \
+    --filesystem="${TMP_JAIL}:ro" \
+    com.usebottles.bottles -e "${TMP_JAIL}/${BASENAME}"
+fi
+
+BOTTLE_NAME="Vyom-Windows"
+BOTTLES_DATA="${HOME}/.var/app/com.usebottles.bottles/data/bottles/bottles/${BOTTLE_NAME}"
+
+if [ ! -d "$BOTTLES_DATA" ]; then
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Vyom WinCore" -i com.usebottles.bottles \
+      "Preparing Vyom WinCore" "First-time setup: creating isolated '${BOTTLE_NAME}' Windows environment..."
+  fi
+  flatpak run --command=bottles-cli com.usebottles.bottles new \
+    --bottle-name "$BOTTLE_NAME" --environment application >/dev/null 2>&1 || true
+fi
+
+if [ -d "$BOTTLES_DATA" ]; then
+  exec flatpak run --command=bottles-cli com.usebottles.bottles run \
+    -b "$BOTTLE_NAME" -e "$TARGET_ABS"
+else
+  exec flatpak run com.usebottles.bottles -e "$TARGET_ABS"
+fi

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "Reapplying Vyom OS v2.0 Obsidian & Gold desktop, Control Center v2, window buttons & desktop icons..."
+echo "Reapplying Vyom OS v2.5 (Obsidian Sentinel) desktop, WinCore/DroidCore handlers & self-heal..."
 /usr/bin/vyom-migrate --force
-echo "Done! Your v2.0 desktop is active."
+/usr/bin/vyom-doctor --heal
+echo "Done! Your v2.5 desktop is active."

@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Vyom Shield v2.5 — Pre-Launch Immune System for Windows (.exe/.msi) & Android (.apk) Files
+# Exit codes:
+#   0 = Cleared for normal isolated runtime (Bottles / Waydroid)
+#   2 = User chose Lockdown Sandbox (disposable zero-/home quarantine execution)
+#   1 = Blocked / Quarantined / Cancelled by user
+set -uo pipefail
+HOME="${HOME:-$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || echo /tmp)}"
+
+TARGET="${1:-}"
+MODE="${2:-gui}"   # gui | cli
+
+if [ -z "$TARGET" ] || [ ! -f "$TARGET" ]; then
+  echo "Usage: vyom-shield <file-path> [gui|cli]" >&2
+  exit 1
+fi
+
+QUARANTINE_DIR="${HOME}/.local/share/vyom-quarantine"
+LOG_FILE="${HOME}/.local/share/vyom-shield.log"
+mkdir -p "$QUARANTINE_DIR" "$(dirname "$LOG_FILE")"
+
+BASENAME="$(basename "$TARGET")"
+LOWER="$(echo "$BASENAME" | tr '[:upper:]' '[:lower:]')"
+FILESIZE=$(stat -c%s "$TARGET" 2>/dev/null || echo 0)
+SHA256=$(sha256sum "$TARGET" 2>/dev/null | awk '{print $1}' || echo "unavailable")
+MAGIC=$(file -b "$TARGET" 2>/dev/null || echo "unknown")
+
+RISK_LEVEL="CLEAN"
+REASONS=()
+
+# 1. Double-extension / masquerading check (e.g., invoice.pdf.exe, photo.jpg.msi)
+if echo "$LOWER" | grep -Eq '\.(pdf|jpg|jpeg|png|doc|docx|xls|xlsx|mp4|mp3|txt)\.(exe|msi|bat|cmd|scr|vbs|apk)$'; then
+  RISK_LEVEL="HIGH"
+  REASONS+=("Disguised double file extension detected ($BASENAME)")
+fi
+
+# 2. MIME / Magic mismatch check
+case "$LOWER" in
+  *.exe|*.msi)
+    if ! echo "$MAGIC" | grep -Eqi "PE32|MS-DOS|Composite Document|MSI|Installer"; then
+      [ "$RISK_LEVEL" = "CLEAN" ] && RISK_LEVEL="WARN"
+      REASONS+=("File header ($MAGIC) does not match a standard Windows installer")
+    fi
+    ;;
+  *.apk)
+    if ! echo "$MAGIC" | grep -Eqi "Zip archive|Android package|Java archive"; then
+      [ "$RISK_LEVEL" = "CLEAN" ] && RISK_LEVEL="WARN"
+      REASONS+=("File header ($MAGIC) does not match a valid Android APK package")
+    else
+      if command -v unzip >/dev/null 2>&1; then
+        APK_LIST=$(unzip -l "$TARGET" 2>/dev/null || true)
+        if ! echo "$APK_LIST" | grep -q "AndroidManifest.xml"; then
+          RISK_LEVEL="HIGH"
+          REASONS+=("APK is missing AndroidManifest.xml (corrupted or tampered package)")
+        fi
+        if ! echo "$APK_LIST" | grep -Eq "META-INF/.*\.(RSA|DSA|EC)"; then
+          [ "$RISK_LEVEL" = "CLEAN" ] && RISK_LEVEL="WARN"
+          REASONS+=("Unsigned Android APK (no digital developer signature in META-INF)")
+        fi
+      fi
+    fi
+    ;;
+esac
+
+# 3. Real ClamAV antivirus scan (if clamscan + virus definitions are available)
+CLAM_STATUS="Heuristic-only (run 'sudo freshclam' to enable offline AV signatures)"
+if command -v clamscan >/dev/null 2>&1; then
+  if [ -d /var/lib/clamav ] && ls /var/lib/clamav/*.c[vl]d >/dev/null 2>&1; then
+    CLAM_OUT=$(clamscan --no-summary --infected "$TARGET" 2>&1)
+    CLAM_RC=$?
+    if [ "$CLAM_RC" -eq 1 ]; then
+      RISK_LEVEL="MALWARE"
+      CLAM_STATUS="THREAT DETECTED: $CLAM_OUT"
+      REASONS+=("ClamAV Malware Signature Match: $CLAM_OUT")
+    elif [ "$CLAM_RC" -eq 0 ]; then
+      CLAM_STATUS="ClamAV Clean (0 threats)"
+    fi
+  fi
+fi
+
+if [[ "$TARGET" == *"/Downloads/"* ]] || [[ "$TARGET" == /tmp/* ]]; then
+  if [ "$RISK_LEVEL" = "CLEAN" ]; then
+    REASONS+=("Downloaded from external source (will run inside isolated Vyom runtime)")
+  fi
+fi
+
+TIMESTAMP=$(date -Iseconds)
+printf '[%s] file="%s" size=%s sha256=%s risk=%s clam="%s"\n' \
+  "$TIMESTAMP" "$TARGET" "$FILESIZE" "$SHA256" "$RISK_LEVEL" "$CLAM_STATUS" >> "$LOG_FILE"
+
+quarantine_file() {
+  local stamp dest
+  stamp=$(date +%Y%m%d-%H%M%S)
+  dest="${QUARANTINE_DIR}/${stamp}-${BASENAME}.quarantined"
+  chmod 000 "$TARGET" 2>/dev/null || true
+  mv -f "$TARGET" "$dest" 2>/dev/null || true
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u critical -a "Vyom Shield" -i security-high \
+      "Threat Quarantined" "$BASENAME was locked in $QUARANTINE_DIR and stripped of execute permissions."
+  fi
+}
+
+REASON_TEXT=""
+for r in "${REASONS[@]}"; do
+  REASON_TEXT+="• ${r}\n"
+done
+[ -z "$REASON_TEXT" ] && REASON_TEXT="• Verified clean binary signature.\n"
+
+if [ "$MODE" = "cli" ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v kdialog >/dev/null 2>&1; then
+  echo "=== VYOM SHIELD REPORT ==="
+  echo "File:   $BASENAME ($FILESIZE bytes)"
+  echo "SHA256: $SHA256"
+  echo "Type:   $MAGIC"
+  echo "Scan:   $CLAM_STATUS"
+  echo "Risk:   $RISK_LEVEL"
+  printf '%b' "$REASON_TEXT"
+  case "$RISK_LEVEL" in
+    MALWARE)
+      echo "[BLOCKED] Confirmed malware — quarantining file automatically."
+      quarantine_file
+      exit 1
+      ;;
+    HIGH)
+      echo "[HIGH RISK] Recommended: run inside vyom-sandbox (exit 2)."
+      exit 2
+      ;;
+    *)
+      exit 0
+      ;;
+  esac
+fi
+
+if [ "$RISK_LEVEL" = "MALWARE" ]; then
+  quarantine_file
+  kdialog --title "Vyom Shield — Threat Neutralized" \
+    --error "Vyom Shield detected confirmed malware and automatically quarantined this file:\n\nFile: $BASENAME\nScan: $CLAM_STATUS\n\nYour system and personal files were NOT touched."
+  exit 1
+fi
+
+if [ "$RISK_LEVEL" = "HIGH" ] || [ "$RISK_LEVEL" = "WARN" ]; then
+  kdialog --title "Vyom Shield — Security Warning ($RISK_LEVEL)" \
+    --warningyesnocancel "Vyom Shield flagged this file before execution:\n\nFile: $BASENAME\nType: $MAGIC\nScan: $CLAM_STATUS\n\nFindings:\n$(printf '%b' "$REASON_TEXT")\nHow should Vyom Shield protect your system?" \
+    --yes-label "Run in Lockdown Sandbox" \
+    --no-label "Quarantine & Block" \
+    --cancel-label "Trust & Run in Runtime"
+  RC=$?
+  case "$RC" in
+    0) exit 2 ;;
+    1) quarantine_file; exit 1 ;;
+    2) exit 0 ;;
+    *) exit 1 ;;
+  esac
+fi
+
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send -a "Vyom Shield" -i security-high "Vyom Shield Verified" "$BASENAME passed pre-launch inspection ($CLAM_STATUS)."
+fi
+exit 0

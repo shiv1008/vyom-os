@@ -47,9 +47,13 @@ case "$ACTION" in
     NIGHT=0; night_active && NIGHT=1
     DND=0;   dnd_active && DND=1
 
-    # Power Profile (power-profiles-daemon)
+    # Power Profile (Fedora native tuned-ppd D-Bus + powerprofilesctl fallback)
     POWER="balanced"
-    if has powerprofilesctl; then
+    if has busctl; then
+      P=$(limit busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null | awk -F'"' '{print $2}' || true)
+      [ -n "$P" ] && POWER="$P"
+    fi
+    if [ "$POWER" = "balanced" ] && has powerprofilesctl; then
       P=$(limit powerprofilesctl get 2>/dev/null || true)
       [ -n "$P" ] && POWER="$P"
     fi
@@ -99,7 +103,7 @@ case "$ACTION" in
     fi
 
     # Atomic OS Version
-    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "2.0")
+    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "2.5")
 
     printf '%s\n' \
       "WIFI=$WIFI" \
@@ -143,14 +147,16 @@ case "$ACTION" in
           kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until "2099,1,1,0,0,0"
         fi ;;
       power)
-        if has powerprofilesctl; then
-          CUR=$(limit powerprofilesctl get 2>/dev/null || echo "balanced")
-          case "$CUR" in
-            power-saver) powerprofilesctl set balanced 2>/dev/null || true ;;
-            balanced)    powerprofilesctl set performance 2>/dev/null || powerprofilesctl set power-saver 2>/dev/null || true ;;
-            *)           powerprofilesctl set power-saver 2>/dev/null || true ;;
-          esac
-        fi ;;
+        CUR=$(limit busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null | awk -F'"' '{print $2}' || echo "balanced")
+        case "$CUR" in
+          power-saver) NEXT="balanced" ;;
+          balanced)    NEXT="performance" ;;
+          *)           NEXT="power-saver" ;;
+        esac
+        if ! busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s "$NEXT" 2>/dev/null; then
+          [ "$NEXT" = "performance" ] && busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s "power-saver" 2>/dev/null || true
+        fi
+        has powerprofilesctl && powerprofilesctl set "$NEXT" 2>/dev/null || true ;;
       mute)
         has wpctl && wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 ;;
     esac ;;

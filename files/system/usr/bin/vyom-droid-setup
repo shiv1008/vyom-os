@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Vyom DroidCore v2.5 — One-Click Native Android Setup, Multi-Window Mode & ARM Translation
+set -uo pipefail
+
+MODE="${1:-menu}"
+
+notify() {
+  command -v notify-send >/dev/null 2>&1 && notify-send -a "Vyom DroidCore" -i waydroid "$1" "$2" || true
+}
+
+apply_gpu_safeguards() {
+  local prop="/var/lib/waydroid/waydroid_base.prop"
+  [ -f "$prop" ] || return 0
+  if systemd-detect-virt -q 2>/dev/null || lsmod 2>/dev/null | grep -q '^nvidia'; then
+    if ! grep -q "ro.hardware.egl=swiftshader" "$prop" 2>/dev/null; then
+      echo "Enabling VM/NVIDIA software EGL rendering (swiftshader) for guaranteed display..."
+      sudo tee -a "$prop" >/dev/null <<'EOF'
+ro.hardware.gralloc=default
+ro.hardware.egl=swiftshader
+EOF
+    fi
+  fi
+}
+
+enable_multi_window() {
+  sudo systemctl enable --now waydroid-container 2>/dev/null || true
+  waydroid session start >/dev/null 2>&1 &
+  sleep 4
+  waydroid prop set persist.waydroid.multi_windows true 2>/dev/null || true
+  waydroid session stop 2>/dev/null || true
+}
+
+init_android() {
+  local flavor="${1:-VANILLA}"
+  echo "=== Initializing Vyom DroidCore (Android 13 — ${flavor}) ==="
+  if [ "$flavor" = "GAPPS" ]; then
+    sudo waydroid init -s GAPPS -f
+  else
+    sudo waydroid init -s VANILLA -f
+  fi
+  apply_gpu_safeguards
+  sudo systemctl enable --now waydroid-container
+  enable_multi_window
+  echo ""
+  echo "Vyom DroidCore is ready! Android apps will now open as native Vyom OS windows."
+  notify "Vyom DroidCore Ready" "Android 13 (${flavor}) initialized with native Multi-Window Mode."
+}
+
+install_arm_translation() {
+  local vendor translator
+  vendor=$(awk -F': ' '/vendor_id/{print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "GenuineIntel")
+  if [ "$vendor" = "AuthenticAMD" ]; then
+    translator="libndk"
+  else
+    translator="libhoudini"
+  fi
+  echo "Detected CPU vendor: ${vendor} -> Selecting ${translator} ARM translation layer..."
+  WORK=$(mktemp -d /tmp/vyom-arm-setup.XXXXXX)
+  trap 'rm -rf "$WORK"' EXIT
+  if command -v git >/dev/null 2>&1; then
+    git clone --depth=1 https://github.com/casualsnek/waydroid_script.git "$WORK/waydroid_script"
+    python3 -m venv "$WORK/venv"
+    "$WORK/venv/bin/pip" install -q -r "$WORK/waydroid_script/requirements.txt"
+    sudo "$WORK/venv/bin/python" "$WORK/waydroid_script/main.py" install "$translator"
+    echo "ARM translation (${translator}) installed successfully!"
+  else
+    echo "git is not installed; install ARM translation manually via casualsnek/waydroid_script (${translator})."
+  fi
+}
+
+google_certify_id() {
+  echo "=== Google Play Device Certification ID (Android ID) ==="
+  sudo waydroid shell -- sh -c "ANDROID_RUNTIME_ROOT=/apex/com.android.runtime ANDROID_DATA=/data ANDROID_TZDATA_ROOT=/apex/com.android.tzdata ANDROID_I18N_ROOT=/apex/com.android.i18n sqlite3 /data/data/com.google.android.gsf/databases/gservices.db \"select * from main where name = 'android_id';\"" || true
+  echo ""
+  echo "Register the number above at: https://www.google.com/android/uncertified/"
+  echo "Then wait ~5 minutes and restart Waydroid."
+}
+
+[ "$MODE" = "init-vanilla" ] && { init_android VANILLA; exit 0; }
+[ "$MODE" = "init-gapps" ]   && { init_android GAPPS; exit 0; }
+[ "$MODE" = "arm" ]          && { install_arm_translation; exit 0; }
+[ "$MODE" = "full" ]         && { sudo systemctl start waydroid-container 2>/dev/null || true; exec waydroid show-full-ui; }
+[ "$MODE" = "certify" ]      && { google_certify_id; exit 0; }
+
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v kdialog >/dev/null 2>&1; then
+  CHOICE=$(kdialog --title "Vyom DroidCore — Native Android Hub" \
+    --menu "Choose an Android action:" \
+    "full"    "Open Full Android Desktop Mode (Phone/Tablet UI)" \
+    "apk"     "Install an Android .APK File (with Vyom Shield scan)" \
+    "vanilla" "Initialize Android 13 — Privacy Mode (Vanilla + Aurora/F-Droid ready)" \
+    "gapps"   "Initialize Android 13 — Google Play Mode (GApps)" \
+    "arm"     "Install ARM Translation (Auto Intel libhoudini / AMD libndk)" \
+    "certify" "Get Google Play Certification ID (for GApps)") || exit 0
+
+  case "$CHOICE" in
+    full)    exec konsole -e /usr/bin/vyom-droid-setup full ;;
+    apk)     exec /usr/bin/vyom-apk-launch ;;
+    vanilla) exec konsole --hold -e /usr/bin/vyom-droid-setup init-vanilla ;;
+    gapps)   exec konsole --hold -e /usr/bin/vyom-droid-setup init-gapps ;;
+    arm)     exec konsole --hold -e /usr/bin/vyom-droid-setup arm ;;
+    certify) exec konsole --hold -e /usr/bin/vyom-droid-setup certify ;;
+  esac
+else
+  echo "Usage: vyom-droid-setup [menu|full|init-vanilla|init-gapps|arm|certify]"
+fi

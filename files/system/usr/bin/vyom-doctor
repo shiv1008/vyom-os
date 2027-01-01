@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
-# Vyom OS v2.0 — Real Runtime Health & Visual Integrity Diagnostics
+# Vyom OS v2.5 — Runtime Diagnostics & Autonomous Self-Healing Engine (vyom-doctor / --heal)
 set -uo pipefail
+HOME="${HOME:-$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || echo /tmp)}"
+
+HEAL=false
+QUIET=false
+for arg in "$@"; do
+  case "$arg" in
+    --heal)  HEAL=true ;;
+    --quiet) QUIET=true ;;
+  esac
+done
 
 PASS_COUNT=0
 WARN_COUNT=0
 FAIL_COUNT=0
+HEALED_ACTIONS=()
 
-if [ -t 1 ]; then
+if [ -t 1 ] && [ "$QUIET" = false ]; then
   C_GOLD=$'\033[1;33m'
   C_GREEN=$'\033[1;32m'
   C_RED=$'\033[1;31m'
@@ -16,145 +27,158 @@ else
   C_GOLD=""; C_GREEN=""; C_RED=""; C_CYAN=""; C_RESET=""
 fi
 
-ok()   { PASS_COUNT=$((PASS_COUNT + 1)); printf "%-14s %sPASS%s - %s\n" "[$1]" "$C_GREEN" "$C_RESET" "$2"; }
-warn() { WARN_COUNT=$((WARN_COUNT + 1)); printf "%-14s %sWARN%s - %s\n" "[$1]" "$C_GOLD"  "$C_RESET" "$2"; }
-fail() { FAIL_COUNT=$((FAIL_COUNT + 1)); printf "%-14s %sFAIL%s - %s\n" "[$1]" "$C_RED"   "$C_RESET" "$2"; }
-info() { printf "%-14s %s\n" "[$1]" "$2"; }
+log()  { [ "$QUIET" = false ] && printf "%s\n" "$1"; }
+ok()   { PASS_COUNT=$((PASS_COUNT + 1)); [ "$QUIET" = false ] && printf "%-14s %sPASS%s - %s\n" "[$1]" "$C_GREEN" "$C_RESET" "$2"; }
+warn() { WARN_COUNT=$((WARN_COUNT + 1)); [ "$QUIET" = false ] && printf "%-14s %sWARN%s - %s\n" "[$1]" "$C_GOLD"  "$C_RESET" "$2"; }
+fail() { FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$QUIET" = false ] && printf "%-14s %sFAIL%s - %s\n" "[$1]" "$C_RED"   "$C_RESET" "$2"; }
+info() { [ "$QUIET" = false ] && printf "%-14s %s\n" "[$1]" "$2"; }
 
-echo "${C_GOLD}============================================================${C_RESET}"
-echo "${C_GOLD}  VYOM OS v2.0 // RUNTIME & VISUAL DIAGNOSTICS (vyom-doctor)${C_RESET}"
-echo "${C_GOLD}============================================================${C_RESET}"
+if [ "$HEAL" = true ]; then
+  if [ -d /usr/share/vyom/gtk-defaults ] && { [ ! -f "${HOME}/.config/gtk-3.0/gtk.css" ] || [ ! -f "${HOME}/.config/gtk-4.0/gtk.css" ]; }; then
+    mkdir -p "${HOME}/.config/gtk-3.0" "${HOME}/.config/gtk-4.0"
+    cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/* "${HOME}/.config/gtk-3.0/" 2>/dev/null || true
+    cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/* "${HOME}/.config/gtk-4.0/" 2>/dev/null || true
+    HEALED_ACTIONS+=("Restored GTK3/GTK4 Obsidian theme files")
+  fi
+
+  DESKTOP_DIR="${HOME}/Desktop"
+  command -v xdg-user-dir >/dev/null 2>&1 && DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
+  if [ -d /usr/share/vyom/desktop-icons ]; then
+    mkdir -p "$DESKTOP_DIR"
+    for dfile in /usr/share/vyom/desktop-icons/*.desktop; do
+      [ -f "$dfile" ] || continue
+      base="$(basename "$dfile")"
+      if [ ! -f "${DESKTOP_DIR}/${base}" ]; then
+        cp -f "$dfile" "${DESKTOP_DIR}/${base}"
+        chmod 0755 "${DESKTOP_DIR}/${base}"
+        HEALED_ACTIONS+=("Restored desktop shortcut: $base")
+      fi
+    done
+  fi
+
+  if command -v xdg-mime >/dev/null 2>&1; then
+    CUR_EXE=$(xdg-mime query default application/x-ms-dos-executable 2>/dev/null || true)
+    if [ "$CUR_EXE" != "vyom-exe-handler.desktop" ]; then
+      xdg-mime default vyom-exe-handler.desktop application/x-ms-dos-executable application/x-msi application/vnd.microsoft.portable-executable 2>/dev/null || true
+      HEALED_ACTIONS+=("Re-bound double-click .EXE handler to Vyom WinCore")
+    fi
+    CUR_APK=$(xdg-mime query default application/vnd.android.package-archive 2>/dev/null || true)
+    if [ "$CUR_APK" != "vyom-apk-handler.desktop" ]; then
+      xdg-mime default vyom-apk-handler.desktop application/vnd.android.package-archive 2>/dev/null || true
+      HEALED_ACTIONS+=("Re-bound double-click .APK handler to Vyom DroidCore")
+    fi
+  fi
+
+  if ! pgrep -x plasmashell >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+    rm -rf "${HOME}/.cache/plasma-svgelements"* "${HOME}/.cache/plasma_theme_"* 2>/dev/null || true
+    systemctl --user restart plasma-plasmashell.service 2>/dev/null || true
+    HEALED_ACTIONS+=("Detected dead Plasma shell — cleared SVG cache and restarted desktop")
+  fi
+
+  if [ "${#HEALED_ACTIONS[@]}" -gt 0 ] && [ "$QUIET" = false ]; then
+    log "${C_CYAN}=== VYOM SENTINEL SELF-HEAL COMPLETED (${#HEALED_ACTIONS[@]} repairs) ===${C_RESET}"
+    for act in "${HEALED_ACTIONS[@]}"; do
+      log "  + $act"
+    done
+  elif [ "$QUIET" = false ]; then
+    log "${C_GREEN}=== VYOM SENTINEL SELF-HEAL: System already healthy (0 repairs needed) ===${C_RESET}"
+  fi
+fi
+
+log "${C_GOLD}============================================================${C_RESET}"
+log "${C_GOLD}  VYOM OS v2.5 // SENTINEL & RUNTIME DIAGNOSTICS${C_RESET}"
+log "${C_GOLD}============================================================${C_RESET}"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
 info "OS" "$PRETTY"
 info "KERNEL" "$(uname -r)"
 
+TOTAL_RAM_MB=$(awk '/MemTotal/{printf "%.0f", $2/1024}' /proc/meminfo 2>/dev/null || echo 8192)
+if [ -f /etc/vyom/lite-edition ] || [ "$TOTAL_RAM_MB" -lt 6000 ]; then
+  ok "HARDWARE" "Low-Spec E-Waste Revival Mode active (${TOTAL_RAM_MB} MB RAM)"
+else
+  ok "HARDWARE" "Standard Performance Mode (${TOTAL_RAM_MB} MB RAM)"
+fi
+
 STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
-if [ "$STAMP" = "2.0" ]; then
-  ok "MIGRATION" "Desktop config version: $STAMP"
-else
-  warn "MIGRATION" "Desktop config version is '$STAMP' (expected 2.0; run vyom-reset-desktop)"
-fi
+[ "$STAMP" = "2.5" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 2.5)"
 
-if pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1; then
-  fail "CLEANUP" "Legacy overlay process detected"
-else
-  ok "CLEANUP" "Zero legacy overlays running"
-fi
+pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1 \
+  && fail "CLEANUP" "Legacy overlay process detected" \
+  || ok "CLEANUP" "Zero legacy overlays running"
 
-# Real Plasma Theme & 9-Slice SVG Integrity Audit
 ACTIVE_THEME=$(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null || echo "unknown")
 THEME_DIR="/usr/share/plasma/desktoptheme/${ACTIVE_THEME}"
-[ -d "${HOME}/.local/share/plasma/desktoptheme/${ACTIVE_THEME}" ] && THEME_DIR="${HOME}/.local/share/plasma/desktoptheme/${ACTIVE_THEME}"
-
 if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   SVG_OK=true
-  SVG_BAD=""
   for rel in widgets/panel-background.svg opaque/widgets/panel-background.svg solid/widgets/panel-background.svg dialogs/background.svg; do
     if [ ! -f "${THEME_DIR}/${rel}" ] || ! grep -q 'id="hint-stretch-borders"' "${THEME_DIR}/${rel}" 2>/dev/null; then
-      SVG_OK=false; SVG_BAD+="$rel "
+      SVG_OK=false
     fi
   done
   SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
-  if [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ]; then
-    ok "THEME_SVG" "VyomObsidian active (hint-stretch-borders verified, zero .svgz shadows)"
-  elif [ -n "$SHADOW_SVGZ" ]; then
-    fail "THEME_SVG" "Shadowing .svgz found: $SHADOW_SVGZ"
-  else
-    fail "THEME_SVG" "Missing/unpatched SVGs: ${SVG_BAD}"
-  fi
+  [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ] \
+    && ok "THEME_SVG" "VyomObsidian active (hint-stretch-borders verified, zero .svgz shadows)" \
+    || fail "THEME_SVG" "Theme SVG validation failed"
 else
-  warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME' (expected VyomObsidian; run vyom-reset-desktop)"
+  warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME'"
 fi
 
-# Aurorae Window Decoration (Minimize / Maximize / Close) Audit
 WINDECO=$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme 2>/dev/null || echo "unknown")
-if [ "$WINDECO" = "__aurorae__svg__VyomObsidian" ] && [ -f "/usr/share/aurorae/themes/VyomObsidian/close.svg" ]; then
-  ok "WIN_BUTTONS" "VyomObsidian sculpted Min/Max/Close decoration active"
-else
-  warn "WIN_BUTTONS" "Active decoration is '$WINDECO' (run vyom-reset-desktop)"
-fi
+[ "$WINDECO" = "__aurorae__svg__VyomObsidian" ] && [ -f "/usr/share/aurorae/themes/VyomObsidian/close.svg" ] \
+  && ok "WIN_BUTTONS" "VyomObsidian sculpted Min/Max/Close decoration active" \
+  || warn "WIN_BUTTONS" "Active decoration is '$WINDECO'"
 
-# Desktop Icons Audit
 DESKTOP_DIR="${HOME}/Desktop"
 command -v xdg-user-dir >/dev/null 2>&1 && DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
 D_COUNT=$(find "$DESKTOP_DIR" -maxdepth 1 -name "Vyom-*.desktop" 2>/dev/null | wc -l || true)
-D_COUNT=${D_COUNT//[^0-9]/}
-D_COUNT=${D_COUNT:-0}
-if [ "$D_COUNT" -ge 4 ]; then
-  ok "DESKTOP" "$D_COUNT Vyom desktop icons active in $DESKTOP_DIR"
-else
-  warn "DESKTOP" "Only $D_COUNT Vyom desktop icons found (run vyom-reset-desktop)"
-fi
+D_COUNT=${D_COUNT//[^0-9]/}; D_COUNT=${D_COUNT:-0}
+[ "$D_COUNT" -ge 5 ] && ok "DESKTOP" "$D_COUNT Vyom desktop shortcuts active" || warn "DESKTOP" "Only $D_COUNT Vyom desktop shortcuts found"
 
-# Unified GTK3/GTK4 Dark Obsidian Audit
-if [ -f "${HOME}/.config/gtk-3.0/gtk.css" ] && [ -f "${HOME}/.config/gtk-4.0/gtk.css" ]; then
-  ok "GTK_SYNC" "GTK3 & GTK4 Obsidian & Gold CSS active"
-else
-  warn "GTK_SYNC" "GTK3/GTK4 CSS missing in ~/.config (run vyom-reset-desktop)"
-fi
+[ -f "${HOME}/.config/gtk-3.0/gtk.css" ] && [ -f "${HOME}/.config/gtk-4.0/gtk.css" ] \
+  && ok "GTK_SYNC" "GTK3 & GTK4 Obsidian & Gold CSS active" \
+  || warn "GTK_SYNC" "GTK3/GTK4 CSS missing (run vyom-doctor --heal)"
 
-[ -f "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png" ] \
-  && ok "WALLPAPER" "4K Vyom Obsidian Horizon installed (watermark-cleaned)" \
-  || warn "WALLPAPER" "4K wallpaper missing"
-
-[ -f "/usr/share/icons/Vyom-Obsidian/index.theme" ] \
-  && ok "ICONS" "Vyom-Obsidian Glass icons + glossy vyom-control installed" \
-  || warn "ICONS" "Icon theme missing"
-
-[ -f "/usr/share/icons/Vyom-Obsidian-Cursors/cursors/default" ] \
-  && ok "CURSORS" "Sculpted Obsidian XCursor theme installed" \
-  || warn "CURSORS" "Cursor theme missing"
-
-# Live Desktop Applets Check
 RC="${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
 for item in org.vyom.hud:HUD org.vyom.controlcenter:CONTROL org.kde.plasma.notifications:NOTIFY org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK; do
-  if grep -qx "plugin=${item%%:*}" "$RC" 2>/dev/null; then
-    ok "${item##*:}" "Active on desktop"
-  else
-    fail "${item##*:}" "Not on desktop (run vyom-reset-desktop)"
-  fi
+  grep -qx "plugin=${item%%:*}" "$RC" 2>/dev/null \
+    && ok "${item##*:}" "Active on desktop" \
+    || fail "${item##*:}" "Not on desktop (run vyom-reset-desktop)"
 done
 
-# Real Plasma Shell QML / Runtime Error Audit (pipefail-safe integer counter)
 QML_ERRS=$( (journalctl --user -u plasma-plasmashell.service -b --priority=err --no-pager 2>/dev/null || true) \
   | { grep -Eic "org\.vyom\.|TypeError|ReferenceError|module .* is not installed" || true; } )
-QML_ERRS=${QML_ERRS//[^0-9]/}
-QML_ERRS=${QML_ERRS:-0}
-if [ "$QML_ERRS" -eq 0 ]; then
-  ok "PLASMA_LOG" "Zero Vyom QML/runtime errors in current boot"
+QML_ERRS=${QML_ERRS//[^0-9]/}; QML_ERRS=${QML_ERRS:-0}
+[ "$QML_ERRS" -eq 0 ] && ok "PLASMA_LOG" "Zero Vyom QML/runtime errors in current boot" || fail "PLASMA_LOG" "$QML_ERRS Vyom QML errors logged"
+
+if [ -x /usr/bin/vyom-exe-launch ] && flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
+  ok "WINCORE" "Double-click .EXE/.MSI launcher + Bottles runtime ready"
 else
-  fail "PLASMA_LOG" "$QML_ERRS Vyom QML errors logged (check: journalctl --user -u plasma-plasmashell.service -b)"
+  warn "WINCORE" "WinCore launcher installed; Bottles Flatpak pending first sync"
 fi
 
-# Real GPU / Display Rendering Audit
-RENDERER="unknown"
-if command -v glxinfo >/dev/null 2>&1; then
-  RENDERER=$(timeout 2 glxinfo -B 2>/dev/null | awk -F': ' '/OpenGL renderer string/{print $2; exit}' || echo "unknown")
-fi
-if systemd-detect-virt -q 2>/dev/null; then
-  VIRT=$(systemd-detect-virt 2>/dev/null || echo "vm")
-  ok "DISPLAY" "VM ($VIRT): blur off, crisp solid Obsidian panels (renderer: $RENDERER)"
-elif echo "$RENDERER" | grep -qi "llvmpipe"; then
-  warn "DISPLAY" "Bare metal falling back to software llvmpipe rendering"
+if [ -x /usr/bin/vyom-droid-setup ] && command -v waydroid >/dev/null 2>&1; then
+  ok "DROIDCORE" "Waydroid + DroidCore Hub + double-click .APK handler ready"
 else
-  ok "DISPLAY" "Hardware acceleration active (renderer: $RENDERER)"
+  warn "DROIDCORE" "Waydroid missing"
 fi
 
-ML=$(kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled 2>/dev/null || echo "false")
-BL=$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled 2>/dev/null || echo "false")
-SC=$(kreadconfig6 --file kwinrc --group Plugins --key scaleEnabled 2>/dev/null || echo "false")
-info "VFX" "Magic Lamp: ${ML} | Scale: ${SC} | Frosted Blur: ${BL}"
-
-# Real PipeWire Audio Sink Check
-if command -v wpctl >/dev/null 2>&1 && timeout 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
-  VOL=$(timeout 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f%%", $2*100}')
-  ok "AUDIO" "PipeWire default audio sink active ($VOL)"
+if [ -x /usr/bin/vyom-shield ] && [ -x /usr/bin/vyom-sandbox ] && command -v bwrap >/dev/null 2>&1; then
+  CLAM_INFO="heuristics + bubblewrap lockdown"
+  command -v clamscan >/dev/null 2>&1 && CLAM_INFO="ClamAV + heuristics + bubblewrap lockdown"
+  ok "VYOM_SHIELD" "Active (${CLAM_INFO})"
 else
-  warn "AUDIO" "No active PipeWire default audio sink detected"
+  fail "VYOM_SHIELD" "Vyom Shield or bubblewrap missing"
 fi
 
-# Atomic Updates & Rollback Readiness
+if [ -x /etc/greenboot/check/required.d/10-vyom-boot-health.sh ]; then
+  GB_INFO="boot health check + Sentinel watchdog"
+  command -v greenboot >/dev/null 2>&1 && GB_INFO="greenboot auto-rollback + Sentinel watchdog"
+  ok "SENTINEL" "Self-healing active (${GB_INFO})"
+else
+  warn "SENTINEL" "Greenboot health script missing"
+fi
+
 if systemctl is-enabled uupd.timer >/dev/null 2>&1; then
   ok "UPDATES" "uupd.timer enabled (automatic atomic OS + Flatpak updates)"
 elif systemctl is-enabled bootc-fetch-apply-updates.timer >/dev/null 2>&1; then
@@ -163,19 +187,9 @@ else
   warn "UPDATES" "No automatic update timer enabled"
 fi
 
-if command -v waydroid >/dev/null 2>&1; then
-  ok "ANDROID" "Waydroid runtime available"
-else
-  warn "ANDROID" "Waydroid missing"
+if [ "$QUIET" = false ]; then
+  log "${C_GOLD}------------------------------------------------------------${C_RESET}"
+  printf "${C_CYAN}SUMMARY:${C_RESET} %s%d PASS%s | %s%d WARN%s | %s%d FAIL%s\n" \
+    "$C_GREEN" "$PASS_COUNT" "$C_RESET" "$C_GOLD" "$WARN_COUNT" "$C_RESET" "$C_RED" "$FAIL_COUNT" "$C_RESET"
+  log "${C_GOLD}============================================================${C_RESET}"
 fi
-
-if flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
-  ok "WINDOWS" "Bottles runtime installed"
-else
-  warn "WINDOWS" "Bottles pending Flatpak sync (run 'vyom-setup windows')"
-fi
-
-echo "${C_GOLD}------------------------------------------------------------${C_RESET}"
-printf "${C_CYAN}SUMMARY:${C_RESET} %s%d PASS%s | %s%d WARN%s | %s%d FAIL%s\n" \
-  "$C_GREEN" "$PASS_COUNT" "$C_RESET" "$C_GOLD" "$WARN_COUNT" "$C_RESET" "$C_RED" "$FAIL_COUNT" "$C_RESET"
-echo "${C_GOLD}============================================================${C_RESET}"

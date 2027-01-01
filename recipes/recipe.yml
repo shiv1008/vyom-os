@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v2.0 (Phase 2: Native UX, Control Center Hub, Aurorae Buttons & Desktop Icons)
+# Vyom OS v2.5 (Phase 3A + 3B: WinCore, DroidCore, Vyom Shield, Sentinel Self-Heal & Local AI)
 
 name: vyom-os
-description: "Vyom OS v2.0 - Obsidian & Gold native Plasma 6 desktop with Control Center v2, Notification Hub, Aurorae window buttons, clean 4K wallpaper, desktop icons, and atomic rollback"
+description: "Vyom OS v2.5 (Obsidian Sentinel) - Native Windows & Android app integration, Vyom Shield quarantine sandbox, greenboot self-healing rollback, low-spec e-waste mode, and local private AI starter"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
