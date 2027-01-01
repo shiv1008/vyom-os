@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vyom OS"
+      }
+    ],
+    "Category": "Utilities",
+    "Description": "Vyom OmniBar \u2014 Unified Master Search for Apps, Files, Web, Terminal Commands & Local AI",
+    "Icon": "vyom-search",
+    "Id": "org.vyom.omnisearch",
+    "License": "Apache-2.0",
+    "Name": "Vyom OmniSearch",
+    "Version": "2.6"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

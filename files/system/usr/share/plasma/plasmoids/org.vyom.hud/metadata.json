@@ -7,12 +7,12 @@
       }
     ],
     "Category": "System Information",
-    "Description": "Obsidian & Gold floating Head-Up Display telemetry bar",
-    "Icon": "vyom-doctor",
+    "Description": "Obsidian & Gold Top HUD with Live Date, Clock, Calendar Popup & System Telemetry",
+    "Icon": "vyom-calendar",
     "Id": "org.vyom.hud",
     "License": "Apache-2.0",
     "Name": "Vyom Head-Up Display",
-    "Version": "2.5"
+    "Version": "2.6"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }

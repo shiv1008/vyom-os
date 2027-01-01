@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""
+Vyom OmniBar Backend v2.6 — Instant Apps, Files, Folders, Math, Web, System & Terminal Engine.
+Returns JSON array of results so org.vyom.omnisearch renders cleanly with zero lag.
+"""
+import json
+import math
+import os
+import re
+import shlex
+import subprocess
+import sys
+import urllib.parse
+
+HOME = os.path.expanduser("~")
+
+SYSTEM_COMMANDS = [
+    ("restart",   "Restart Vyom OS",          "Reboot your computer cleanly",                  "system-reboot",      "cmd:restart"),
+    ("reboot",    "Restart Vyom OS",          "Reboot your computer cleanly",                  "system-reboot",      "cmd:restart"),
+    ("shutdown",  "Shut Down Vyom OS",        "Power off your computer cleanly",               "system-shutdown",    "cmd:shutdown"),
+    ("poweroff",  "Shut Down Vyom OS",        "Power off your computer cleanly",               "system-shutdown",    "cmd:shutdown"),
+    ("sleep",     "Sleep / Suspend",          "Put your computer into low-power sleep",        "system-suspend",     "cmd:sleep"),
+    ("suspend",   "Sleep / Suspend",          "Put your computer into low-power sleep",        "system-suspend",     "cmd:sleep"),
+    ("lock",      "Lock Screen",              "Lock your Vyom OS session immediately",         "system-lock-screen", "cmd:lock"),
+    ("logout",    "Log Out / Power Menu",     "Open session logout & power controls",          "system-log-out",     "cmd:logout"),
+    ("self-heal", "Vyom Sentinel Self-Heal",  "Run autonomous desktop & runtime repair",       "vyom-shield",        "term:/usr/bin/vyom-doctor --heal"),
+    ("doctor",    "Vyom Health Diagnostics",  "Run full Vyom OS runtime check (vyom-doctor)",  "vyom-shield",        "term:/usr/bin/vyom-doctor"),
+    ("update",    "Update Vyom OS",           "Check and apply atomic OS + Flatpak updates",   "system-software-update", "term:/usr/bin/vyom-update now"),
+    ("rollback",  "Atomic OS Rollback",       "Roll back to previous verified OS deployment",  "edit-undo",          "exec:/usr/bin/vyom-cc-helper rollback"),
+    ("android",   "Vyom DroidCore (Android)", "Open Android 13 Hub & APK installer",           "waydroid",           "exec:/usr/bin/vyom-droid-setup menu"),
+    ("windows",   "Vyom WinCore (Run .EXE)",  "Launch Windows .exe / .msi via Vyom Shield",    "com.usebottles.bottles", "exec:/usr/bin/vyom-exe-launch"),
+    ("ai",        "Vyom Local Private AI",    "Chat with 100% local private AI (zero cloud)",  "vyom-ai",            "term:/usr/bin/vyom-ai"),
+    ("settings",  "System Settings",          "Configure Vyom OS & Plasma 6",                  "preferences-system", "exec:systemsettings"),
+]
+
+def safe_math(expr):
+    cleaned = expr.strip()
+    if not cleaned or not re.fullmatch(r"[0-9\.\+\-\*\/\(\)\s\%\^]+", cleaned):
+        return None
+    if not any(op in cleaned for op in "+-*/^%"):
+        return None
+    try:
+        py_expr = cleaned.replace("^", "**")
+        py_expr = re.sub(r"(\d+(?:\.\d+)?)%", r"(\1/100.0)", py_expr)
+        val = eval(py_expr, {"__builtins__": {}}, {})
+        if isinstance(val, (int, float)) and math.isfinite(val):
+            return f"{val:.6g}" if isinstance(val, float) else str(val)
+    except Exception:
+        return None
+    return None
+
+def search_desktop_apps(q_lower, limit=6):
+    dirs = [
+        "/usr/share/applications",
+        "/var/lib/flatpak/exports/share/applications",
+        os.path.join(HOME, ".local/share/applications"),
+        os.path.join(HOME, ".local/share/flatpak/exports/share/applications"),
+    ]
+    seen = set()
+    hits = []
+    for d in dirs:
+        if not os.path.isdir(d):
+            continue
+        try:
+            entries = os.listdir(d)
+        except OSError:
+            continue
+        for fn in entries:
+            if not fn.endswith(".desktop") or fn in seen:
+                continue
+            path = os.path.join(d, fn)
+            name, comment, exec_cmd, icon, nodisplay = "", "", "", "application-x-executable", False
+            try:
+                with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                    in_entry = False
+                    for line in f:
+                        line = line.strip()
+                        if line.startswith("["):
+                            in_entry = (line == "[Desktop Entry]")
+                            continue
+                        if not in_entry or "=" not in line:
+                            continue
+                        k, v = line.split("=", 1)
+                        if k == "Name" and not name:
+                            name = v
+                        elif k == "Comment" and not comment:
+                            comment = v
+                        elif k == "Exec" and not exec_cmd:
+                            exec_cmd = re.sub(r"\s+%[fFuUdDnNickvm]", "", v).strip()
+                        elif k == "Icon" and icon == "application-x-executable":
+                            icon = v
+                        elif k == "NoDisplay" and v.lower() == "true":
+                            nodisplay = True
+            except OSError:
+                continue
+            if nodisplay or not name or not exec_cmd:
+                continue
+            hay = f"{name} {comment} {fn}".lower()
+            if q_lower in hay:
+                seen.add(fn)
+                score = 0 if name.lower().startswith(q_lower) else 1
+                hits.append((score, {
+                    "kind": "APP",
+                    "title": name,
+                    "subtitle": comment or f"Launch {name}",
+                    "icon": icon,
+                    "action": f"exec:{exec_cmd}",
+                }))
+    hits.sort(key=lambda x: (x[0], x[1]["title"].lower()))
+    return [h[1] for h in hits[:limit]]
+
+def search_user_files(q_lower, limit=6):
+    roots = [
+        os.path.join(HOME, "Desktop"),
+        os.path.join(HOME, "Documents"),
+        os.path.join(HOME, "Downloads"),
+        os.path.join(HOME, "Pictures"),
+        os.path.join(HOME, "Videos"),
+        HOME,
+    ]
+    hits = []
+    seen = set()
+    for r in roots:
+        if not os.path.isdir(r):
+            continue
+        max_depth = 1 if r == HOME else 3
+        base_depth = r.rstrip("/").count("/")
+        for cur, dirs, files in os.walk(r):
+            depth = cur.rstrip("/").count("/") - base_depth
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "__pycache__")]
+            if depth > max_depth:
+                dirs[:] = []
+                continue
+            for item in dirs + files:
+                if item.startswith("."):
+                    continue
+                if q_lower in item.lower():
+                    full = os.path.join(cur, item)
+                    if full in seen:
+                        continue
+                    seen.add(full)
+                    is_dir = os.path.isdir(full)
+                    hits.append({
+                        "kind": "FOLDER" if is_dir else "FILE",
+                        "title": item,
+                        "subtitle": full.replace(HOME, "~"),
+                        "icon": "folder" if is_dir else "text-x-generic",
+                        "action": f"open:{full}",
+                    })
+                    if len(hits) >= limit:
+                        return hits
+    return hits
+
+def do_search(mode, query):
+    q = query.strip()
+    ql = q.lower()
+    results = []
+
+    if not q:
+        # Clean default quick-launch suggestions
+        for kw in ("android", "windows", "self-heal", "ai", "update", "settings"):
+            for k, title, sub, icon, act in SYSTEM_COMMANDS:
+                if k == kw:
+                    results.append({"kind": "QUICK", "title": title, "subtitle": sub, "icon": icon, "action": act})
+                    break
+        print(json.dumps(results))
+        return
+
+    # Mode: Web
+    if mode == "web" or ql.startswith("web ") or ql.startswith("g:") or ql.startswith("?"):
+        clean_q = re.sub(r"^(web\s+|g:\s*|\?\s*)", "", q, flags=re.IGNORECASE).strip() or q
+        results.append({
+            "kind": "WEB",
+            "title": f"Search Google for \"{clean_q}\"",
+            "subtitle": "Opens directly in your default browser",
+            "icon": "internet-web-browser",
+            "action": f"web:https://www.google.com/search?q={urllib.parse.quote_plus(clean_q)}",
+        })
+        results.append({
+            "kind": "WEB",
+            "title": f"Search DuckDuckGo for \"{clean_q}\"",
+            "subtitle": "Private web search without tracking",
+            "icon": "internet-web-browser",
+            "action": f"web:https://duckduckgo.com/?q={urllib.parse.quote_plus(clean_q)}",
+        })
+        results.append({
+            "kind": "WEB",
+            "title": f"Search YouTube for \"{clean_q}\"",
+            "subtitle": "Search videos directly on YouTube",
+            "icon": "internet-web-browser",
+            "action": f"web:https://www.youtube.com/results?search_query={urllib.parse.quote_plus(clean_q)}",
+        })
+        print(json.dumps(results))
+        return
+
+    # Mode: Terminal / Shell Command
+    if mode == "term" or q.startswith(">") or q.startswith("$"):
+        cmd = q.lstrip(">$ ").strip()
+        if cmd:
+            results.append({
+                "kind": "TERM",
+                "title": f"Run in Terminal: {cmd}",
+                "subtitle": "Executes live inside Konsole (supports sudo & interactive tools)",
+                "icon": "utilities-terminal",
+                "action": f"term:{cmd}",
+            })
+            results.append({
+                "kind": "QUICK",
+                "title": f"Run Quietly Now: {cmd}",
+                "subtitle": "Runs command directly in background and notifies when done",
+                "icon": "utilities-terminal",
+                "action": f"sh:{cmd}",
+            })
+        print(json.dumps(results))
+        return
+
+    # Mode: Local AI
+    if mode == "ai" or ql.startswith("ai:"):
+        prompt = re.sub(r"^ai:\s*", "", q, flags=re.IGNORECASE).strip() or q
+        results.append({
+            "kind": "AI",
+            "title": f"Ask Vyom Private AI: \"{prompt}\"",
+            "subtitle": "Runs 100% locally on your device (Ollama, zero cloud)",
+            "icon": "vyom-ai",
+            "action": f"ai:{prompt}",
+        })
+        print(json.dumps(results))
+        return
+
+    # Mode: All (Unified Smart Search: Math + System Actions + Apps + Files + Direct Web + Direct Terminal)
+    ans = safe_math(q)
+    if ans is not None:
+        results.append({
+            "kind": "CALC",
+            "title": f"= {ans}",
+            "subtitle": f"Expression: {q} (click to copy to clipboard)",
+            "icon": "accessories-calculator",
+            "action": f"copy:{ans}",
+        })
+
+    # Matching System / Power Commands (restart, shutdown, lock, self-heal, etc.)
+    seen_titles = set()
+    for key, title, sub, icon, act in SYSTEM_COMMANDS:
+        if ql in key or ql in title.lower():
+            if title not in seen_titles:
+                seen_titles.add(title)
+                results.append({"kind": "SYSTEM", "title": title, "subtitle": sub, "icon": icon, "action": act})
+
+    # Matching Apps (Linux + Bottles Windows + Waydroid Android)
+    results.extend(search_desktop_apps(ql, limit=5))
+
+    # Matching User Files & Folders
+    results.extend(search_user_files(ql, limit=5))
+
+    # Always offer direct Web Search & Terminal Command fallback at bottom
+    results.append({
+        "kind": "WEB",
+        "title": f"Search Web for \"{q}\"",
+        "subtitle": "Open Google search directly in browser",
+        "icon": "internet-web-browser",
+        "action": f"web:https://www.google.com/search?q={urllib.parse.quote_plus(q)}",
+    })
+    results.append({
+        "kind": "TERM",
+        "title": f"Run as Terminal Command: {q}",
+        "subtitle": "Execute directly in Konsole",
+        "icon": "utilities-terminal",
+        "action": f"term:{q}",
+    })
+
+    print(json.dumps(results[:12]))
+
+def do_run(action):
+    if action.startswith("cmd:"):
+        c = action[4:]
+        if c == "restart":
+            subprocess.Popen(["bash", "-c",
+                'if command -v kdialog >/dev/null 2>&1; then kdialog --title "Vyom OS" --warningyesno "Restart Vyom OS now?" && systemctl reboot; else systemctl reboot; fi'])
+        elif c == "shutdown":
+            subprocess.Popen(["bash", "-c",
+                'if command -v kdialog >/dev/null 2>&1; then kdialog --title "Vyom OS" --warningyesno "Shut down Vyom OS now?" && systemctl poweroff; else systemctl poweroff; fi'])
+        elif c == "sleep":
+            subprocess.Popen(["systemctl", "suspend"])
+        elif c == "lock":
+            subprocess.Popen(["loginctl", "lock-session"])
+        elif c == "logout":
+            subprocess.Popen(["/usr/bin/vyom-cc-helper", "logout"])
+    elif action.startswith("web:"):
+        url = action[4:]
+        subprocess.Popen(["xdg-open", url], start_new_session=True)
+    elif action.startswith("open:"):
+        path = action[5:]
+        subprocess.Popen(["xdg-open", path], start_new_session=True)
+    elif action.startswith("exec:"):
+        cmd = action[5:]
+        subprocess.Popen(["bash", "-lc", f"nohup {cmd} >/dev/null 2>&1 &"], start_new_session=True)
+    elif action.startswith("term:"):
+        cmd = action[5:]
+        subprocess.Popen(["konsole", "--hold", "-e", "bash", "-lc", cmd], start_new_session=True)
+    elif action.startswith("sh:"):
+        cmd = action[3:]
+        subprocess.Popen(["bash", "-lc", f"OUT=$({cmd} 2>&1 | head -c 260); notify-send -a 'Vyom OmniBar' 'Command Finished' \"$OUT\""], start_new_session=True)
+    elif action.startswith("ai:"):
+        prompt = shlex.quote(action[3:])
+        subprocess.Popen(["konsole", "--hold", "-e", "bash", "-lc", f"echo 'Prompt: '{prompt}; /usr/bin/vyom-ai"], start_new_session=True)
+    elif action.startswith("copy:"):
+        val = action[5:]
+        subprocess.Popen(["bash", "-c", f"printf '%s' {shlex.quote(val)} | wl-copy 2>/dev/null || true; notify-send -a 'Vyom OmniBar' 'Copied' {shlex.quote(val)}"])
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("[]")
+        sys.exit(0)
+    verb = sys.argv[1]
+    if verb == "search":
+        mode = sys.argv[2] if len(sys.argv) > 2 else "all"
+        query = sys.argv[3] if len(sys.argv) > 3 else ""
+        do_search(mode, query)
+    elif verb == "run":
+        do_run(sys.argv[2] if len(sys.argv) > 2 else "")

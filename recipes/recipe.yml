@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v2.5 (Phase 3A + 3B: WinCore, DroidCore, Vyom Shield, Sentinel Self-Heal & Local AI)
+# Vyom OS v2.6 (Obsidian Unity: Unified Bar, OmniSearch, Top HUD Clock, WinCore, DroidCore, Shield & Sentinel)
 
 name: vyom-os
-description: "Vyom OS v2.5 (Obsidian Sentinel) - Native Windows & Android app integration, Vyom Shield quarantine sandbox, greenboot self-healing rollback, low-spec e-waste mode, and local private AI starter"
+description: "Vyom OS v2.6 (Obsidian Unity) - Native Windows & Android app integration, Vyom Shield quarantine sandbox, greenboot self-healing rollback, low-spec e-waste mode, and local private AI starter"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest

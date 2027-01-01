@@ -1,12 +1,11 @@
-# Vyom OS (v2.5 — Obsidian Sentinel: Phase 3A + 3B)
+# Vyom OS (v2.6 — Obsidian Unity)
 
 [![Build Vyom OS](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml/badge.svg)](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml)
 
-**Vyom OS v2.5 (Obsidian Sentinel)** unites **Phase 3A** and **Phase 3B** into an autonomous, self-defending atomic operating system built on Fedora Kinoite + KDE Plasma 6:
+**Vyom OS v2.6 (Obsidian Unity)** brings every visual element into one seamless **Obsidian, Violet & Warm Gold** design language on top of the complete Phase 3A + 3B stack:
 
-- **Vyom WinCore (`vyom-exe-launch`):** Double-click any Windows `.exe` or `.msi` to scan via Vyom Shield and run seamlessly inside an isolated Bottles environment.
-- **Vyom DroidCore (`vyom-droid-setup`, `vyom-apk-launch`):** Zero-terminal Android 13 Hub supporting Privacy Mode (Vanilla + Aurora Store/F-Droid) or Google Play (GApps), native Multi-Window Mode + Full Android Mode, automatic VM/NVIDIA display safeguards, automatic Intel (`libhoudini`) / AMD (`libndk`) ARM translation, and double-click `.apk` installation.
-- **Vyom Shield (`vyom-shield`, `vyom-sandbox`):** Pre-launch immune system checking double-extensions, binary/APK headers, developer signatures, and ClamAV antivirus definitions. Suspicious files can be quarantined (`chmod 000`) or executed inside a disposable `bubblewrap` Lockdown Sandbox with zero access to `/home`.
-- **Vyom Sentinel (`greenboot` + `vyom-doctor --heal` + `vyom-sentinel.timer`):** Mandatory boot health verification with automatic atomic rollback on repeated boot failure, plus periodic silent desktop self-repair.
-- **Low-Spec E-Waste Revival Mode + `recipes/vyom-lite.yml`:** Automatically tunes animations, ZRAM, and compositing for older 4–8 GB RAM laptops.
-- **Vyom AI (`vyom-ai`):** Optional 100% local, $0, zero-cloud private AI assistant powered by Ollama with RAM-aware open-weights model selection.
+- **Top HUD with Live Clock, Date & Calendar (`org.vyom.hud`):** Displays `VYOM OS`, live time & date (click for an interactive Obsidian & Gold Month Calendar), CPU, RAM, and Network speed.
+- **Vyom OmniBar (`org.vyom.omnisearch`, `Super+Space`):** Fills the bottom-left pill and opens a master command bar for installed apps (Linux, Windows, Android), files/folders, instant math, direct Web search (Google / DuckDuckGo / YouTube), real Terminal commands (`restart`, `shutdown`, `vyom-doctor`, `>`), and local private **Vyom AI**.
+- **Decluttered Bottom-Right Control & Notifications Pill (`org.vyom.controlcenter`):** Removes all stock white Linux system-tray clutter and the giant empty popup; displays 4 compact (`20px`) custom glossy Obsidian & Gold icons (Network, Volume, Notifications Bell with live unread badge, Control Center + Battery) opening a tabbed **Controls | Live Notifications** hub.
+- **Seamless Zero-Seam Glass SVGs & Clean 4K Wallpaper:** Rebuilt 9-slice `FrameSvg` using `hint-compose-over-border` (eliminating corner L-marks on the Volume bar & popups) plus expanded `vyom-clean-wallpaper` sweep.
+- **Full Phase 3A + 3B Included:** Vyom WinCore (`.exe`/`.msi`), Vyom DroidCore (Android 13 + `.apk` + Intel/AMD ARM translation), Vyom Shield (`vyom-shield` + `bubblewrap` Lockdown Sandbox), Vyom Sentinel (`greenboot` auto-rollback + `vyom-doctor --heal`), Low-Spec E-Waste Revival Mode (`recipes/vyom-lite.yml`), and `$0` local **Vyom AI**.

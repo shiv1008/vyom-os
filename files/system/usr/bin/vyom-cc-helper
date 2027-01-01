@@ -103,7 +103,7 @@ case "$ACTION" in
     fi
 
     # Atomic OS Version
-    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "2.5")
+    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "2.6")
 
     printf '%s\n' \
       "WIFI=$WIFI" \

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS v2.5 (Phase 3A + 3B: WinCore, DroidCore, Vyom Shield & Sentinel) Build Setup ==="
+echo "=== Vyom OS v2.6 (Obsidian Unity: Seamless Glass, OmniBar, Unified Controls & Phase 3A/3B) Build Setup ==="
 
 rm -rf /usr/share/vyom-cosmic \
        /usr/bin/vyom-atmos* \
@@ -30,6 +30,47 @@ done
 for asvg in decoration.svg close.svg maximize.svg restore.svg minimize.svg; do
   if [ ! -f "/usr/share/aurorae/themes/VyomObsidian/$asvg" ]; then
     echo "ERROR: Missing Aurorae window decoration asset: $asvg" >&2
+    exit 1
+  fi
+done
+
+# 2b. Fan out single-source Vyom glossy icons, Desktop icons & skel GTK defaults cleanly at build time
+mkdir -p /usr/share/icons/Vyom-Obsidian/scalable/status \
+         /usr/share/icons/hicolor/scalable/apps \
+         /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons \
+         /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons \
+         /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons \
+         /etc/skel/Desktop \
+         /etc/skel/.config/gtk-3.0 \
+         /etc/skel/.config/gtk-4.0
+
+for svgicon in /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-*.svg; do
+  [ -f "$svgicon" ] || continue
+  cp -f "$svgicon" /usr/share/icons/Vyom-Obsidian/scalable/status/
+  cp -f "$svgicon" /usr/share/icons/hicolor/scalable/apps/
+  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/
+  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons/
+  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/
+done
+
+if [ -d /usr/share/vyom/desktop-icons ]; then
+  cp -f /usr/share/vyom/desktop-icons/*.desktop /etc/skel/Desktop/
+fi
+if [ -d /usr/share/vyom/gtk-defaults/gtk-3.0 ]; then
+  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/* /etc/skel/.config/gtk-3.0/
+fi
+if [ -d /usr/share/vyom/gtk-defaults/gtk-4.0 ]; then
+  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/* /etc/skel/.config/gtk-4.0/
+fi
+
+# Verify every required bundled plasmoid icon landed cleanly
+for req_icon in \
+  /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/vyom-control.svg \
+  /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/vyom-notify.svg \
+  /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons/vyom-search.svg \
+  /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/vyom-calendar.svg; do
+  if [ ! -f "$req_icon" ]; then
+    echo "ERROR: Missing fanned-out icon: $req_icon" >&2
     exit 1
   fi
 done
@@ -97,7 +138,7 @@ OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 2.5 (Obsidian Sentinel)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 2.6 (Obsidian Unity)"/' \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -112,13 +153,13 @@ if [ -f "$OS_RELEASE" ]; then
     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="2.5"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="2.5"' >> "$OS_RELEASE"
+    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="2.6"/' "$OS_RELEASE" \
+    || echo 'IMAGE_VERSION="2.6"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="2.5"
-VYOM_CODENAME="Obsidian Sentinel"
+VYOM_VERSION="2.6"
+VYOM_CODENAME="Obsidian Unity"
 EOF
 
 mkdir -p /etc/xdg
@@ -126,9 +167,9 @@ cat <<'EOF' > /etc/xdg/kcm-about-distrorc
 [General]
 LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
-Variant=Obsidian Sentinel Edition
+Variant=Obsidian Unity Edition
 UseOSReleaseVersion=false
-Version=2.5
+Version=2.6
 EOF
 
 for svc in greenboot-healthcheck.service greenboot-set-rollback-trigger.service plasma-setup.service; do
@@ -160,4 +201,4 @@ fi
 systemctl --global enable vyom-migrate.service
 systemctl --global enable vyom-sentinel.timer
 
-echo "=== Vyom OS v2.5 Build Setup Complete ==="
+echo "=== Vyom OS v2.6 Build Setup Complete ==="
