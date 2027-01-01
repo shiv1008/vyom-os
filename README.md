@@ -1,11 +1,10 @@
-# Vyom OS (3.1 — Obsidian Master)
+# Vyom OS (3.2 — Obsidian Master)
 
 [![Build Vyom OS](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml/badge.svg)](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml)
 
-**Vyom OS 3.1 (Obsidian Master)** unifies the full-width Windows-familiar bottom taskbar and **Peek at Desktop** button with interactive per-segment Top HUD popups, dedicated bottom-right status popups, universal window buttons, animated Diamond-V boot/shutdown VFX, and the complete Phase 3 stack:
+**Vyom OS 3.2 (Obsidian Master)** brings the redesigned full-width dual-bar layout, glossy Obsidian & Gold **Peek at Desktop** icon, and verified animated **Diamond-V Boot, Restart, Shutdown & Login VFX**:
 
-- **Interactive Multi-Popup Top HUD (`org.vyom.hud`):** Every segment opens ONLY its own dedicated popup—**Time/Date** (Clock & Calendar), **CPU** (live usage, cores, clock, load, temp & top 5 processes), **RAM** (used/available/cached/ZRAM & top 5 memory apps), **NET** (live ↓/↑ speed, interface, IP & session totals), and **VYOM OS** (release, kernel, uptime & quick health tools).
-- **Full-Width Bottom Taskbar + Peek at Desktop:** Edge-to-edge Obsidian & Gold bottom bar combining **Vyom OmniSearch** (`Super+Space`) on the left, **Diamond-V Start + App Dock** centered, and **5 Dedicated Glossy Status Popups** (Network, Volume + Mute, Notifications, Portrait Control Center with Brightness, Battery Health) + **Peek at Desktop** on the far right.
-- **Zero-Line Seamless Glass & Universal Window Controls:** Eliminates detached yellow panel edge lines and corner L-marks; applies matching Obsidian/Gold/Violet/Ruby Min/Max/Close buttons to both KDE windows and Firefox/GTK apps.
-- **Diamond-V Boot, Restart & Shutdown VFX (`plymouth`):** Custom animated Obsidian, Violet & Gold splash theme across boot, reboot, and shutdown.
-- **Full Phase 3 Stack:** Vyom WinCore (`.exe`/`.msi`), Vyom DroidCore (Android 13 + `.apk` + `pkexec` auto-start), Vyom Shield (`vyom-shield` + `bubblewrap` Lockdown Sandbox), Vyom Sentinel (`greenboot` auto-rollback + `vyom-doctor --heal`), Low-Spec E-Waste Mode, Right-Click Refresh Desktop, and `$0` local **Vyom AI**.
+- **Full-Width Top Bar:** Extreme Left **VYOM OS** (System Overview popup), Center **CPU & RAM Telemetry** (independent CPU & RAM popups) + **Master Search Bar (`Super+Space`)**, Extreme Right **Date & Time** (Clock & Calendar popup).
+- **Full-Width Bottom Bar:** Centered **Diamond-V Start & App Dock**, Right **5 Dedicated Glossy Status Popups** (Network, Volume + Mute, Notifications, Portrait Control Center, Battery Health) + custom glossy Obsidian & Gold **Peek at Desktop** (`vyom-peek`).
+- **Animated Diamond-V Boot, Restart, Shutdown & Login VFX:** Fixes Plymouth activation (`ShowDelay=0` + dracut module + real high-res Starting/Restarting/Shutting Down Diamond-V VFX artwork) paired with a 60fps KDE Plasma 6 `KSplashQML` login animation.
+- **Full Phase 3 Stack:** Vyom WinCore, Vyom DroidCore, Vyom Shield, Vyom Sentinel, Vyom Lite, and local Vyom AI.

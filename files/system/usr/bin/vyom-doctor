@@ -86,7 +86,7 @@ if [ "$HEAL" = true ]; then
 fi
 
 log "${C_GOLD}============================================================${C_RESET}"
-log "${C_GOLD}  VYOM OS 3.1 // OBSIDIAN MASTER & SENTINEL DIAGNOSTICS${C_RESET}"
+log "${C_GOLD}  VYOM OS 3.2 // OBSIDIAN MASTER & SENTINEL DIAGNOSTICS${C_RESET}"
 log "${C_GOLD}============================================================${C_RESET}"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
@@ -101,7 +101,7 @@ else
 fi
 
 STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
-[ "$STAMP" = "3.1" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 3.1)"
+[ "$STAMP" = "3.2" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 3.2)"
 
 pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1 \
   && fail "CLEANUP" "Legacy overlay process detected" \
@@ -118,7 +118,7 @@ if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   done
   SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
   [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ] \
-    && ok "THEME_SVG" "VyomObsidian 3.1 zero-line 9-slice active (zero seams, zero .svgz)" \
+    && ok "THEME_SVG" "VyomObsidian 3.2 zero-line 9-slice active (zero seams, zero .svgz)" \
     || fail "THEME_SVG" "Theme SVG validation failed"
 else
   warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME'"
@@ -177,6 +177,17 @@ if [ -x /etc/greenboot/check/required.d/10-vyom-boot-health.sh ]; then
   ok "SENTINEL" "Self-healing active (${GB_INFO})"
 else
   warn "SENTINEL" "Greenboot health script missing"
+fi
+
+PLY_THEME=$(grep '^Theme=' /etc/plymouth/plymouthd.conf 2>/dev/null | cut -d= -f2 || echo "none")
+if [ "$PLY_THEME" = "vyom-obsidian" ] && [ -f /usr/share/plymouth/themes/vyom-obsidian/boot_logo.png ]; then
+  if grep -qw "rhgb" /proc/cmdline 2>/dev/null || grep -qw "splash" /proc/cmdline 2>/dev/null; then
+    ok "BOOT_SPLASH" "Diamond-V Plymouth VFX active (ShowDelay=0, rhgb present) + KSplashQML"
+  else
+    warn "BOOT_SPLASH" "Theme vyom-obsidian ready, but 'rhgb quiet' missing from kernel args (run: sudo rpm-ostree kargs --append-if-missing=rhgb --append-if-missing=quiet)"
+  fi
+else
+  fail "BOOT_SPLASH" "Plymouth theme is '$PLY_THEME' (expected vyom-obsidian)"
 fi
 
 if systemctl is-enabled uupd.timer >/dev/null 2>&1; then

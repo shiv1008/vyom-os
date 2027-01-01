@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup (3.1 — Obsidian Master). Stamped only when applied.
+# One-time per-version desktop setup (3.2 — Obsidian Master). Stamped only when applied.
 set -euo pipefail
 
-TARGET_VERSION="3.1"
+TARGET_VERSION="3.2"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
 
@@ -131,6 +131,8 @@ kw dolphinrc General ShowFullPath "false"
 kw dolphinrc General RememberOpenedTabs "true"
 kw dolphinrc IconsMode IconSize "64"
 kw dolphinrc IconsMode PreviewSize "64"
+kw ksplashrc KSplash Engine "KSplashQML"
+kw ksplashrc KSplash Theme "org.vyom.obsidian.desktop"
 
 rm -rf "${HOME}/.cache/icon-cache.kcache" \
        "${HOME}/.cache/plasma_theme_"* \

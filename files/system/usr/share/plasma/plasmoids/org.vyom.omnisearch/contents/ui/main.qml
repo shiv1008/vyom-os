@@ -8,8 +8,8 @@ import org.kde.plasma.plasma5support as Plasma5Support
 PlasmoidItem {
     id: omni
     preferredRepresentation: compactRepresentation
-    toolTipMainText: "Vyom OmniBar"
-    toolTipSubText: "Search apps, files, web, terminal commands or AI (Super+Space)"
+    toolTipMainText: omni.expanded ? "" : "Vyom OmniBar"
+    toolTipSubText: omni.expanded ? "" : "Search apps, files, web, terminal commands or AI (Super+Space)"
 
     property string activeMode: "all"   // all | web | term | ai
     property string queryText: ""

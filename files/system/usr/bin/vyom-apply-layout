@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the Vyom OS 3.1 (Obsidian Master) Desktop:
-#   - Top-center floating HUD pill (5 independent popups: VYOM OS, Time/Calendar, CPU, RAM, NET)
-#   - Full-width bottom taskbar (OmniSearch Left | Start + App Dock Center | Dedicated Status Popups + Peek at Desktop Right)
+# Builds Vyom OS 3.2 (Obsidian Master) Dual Full-Width Layout:
+#   Top Bar:    Extreme Left = VYOM OS | Center = CPU, RAM & Master Search | Extreme Right = Date & Time
+#   Bottom Bar: Center = Diamond-V Start & App Dock | Right = 5 Dedicated Glossy Status Popups + Glossy Peek at Desktop
 set -euo pipefail
 
 shell_eval() {
@@ -39,38 +39,58 @@ if (missing.length > 0) {
 } else {
     panels().forEach(function (p) { p.remove(); });
 
-    // 1. Top-center floating HUD pill (5 independent popups: VYOM OS, Time/Calendar, CPU, RAM, NET)
-    var hud = new Panel("org.kde.panel");
-    hud.location = "top";
-    hud.height = 44;
-    hud.lengthMode = "fit";
-    hud.alignment = "center";
-    hud.floating = true;
-    hud.hiding = "none";
-    hud.addWidget("org.vyom.hud");
+    // =========================================================================
+    // 1. FULL-WIDTH TOP BAR
+    //    Extreme Left:  VYOM OS (System Overview)
+    //    Middle:        CPU & RAM Telemetry + Master Search Bar (Super+Space)
+    //    Extreme Right: Date & Time (Clock & Calendar)
+    // =========================================================================
+    var topBar = new Panel("org.kde.panel");
+    topBar.location = "top";
+    topBar.height = 42;
+    topBar.lengthMode = "fill";
+    topBar.floating = false;
+    topBar.hiding = "none";
 
-    // 2. Full-width bottom taskbar (Windows-familiar span with all Vyom Master widgets + Peek at Desktop)
-    var bar = new Panel("org.kde.panel");
-    bar.location = "bottom";
-    bar.height = 48;
-    bar.lengthMode = "fill";
-    bar.alignment = "center";
-    bar.floating = false;
-    bar.hiding = "none";
+    var brand = topBar.addWidget("org.vyom.hud");
+    brand.currentConfigGroup = ["General"];
+    brand.writeConfig("hudMode", "brand");
 
-    // Left: Vyom OmniSearch (Apps, Files, Web, Terminal, AI)
-    var omni = bar.addWidget("org.vyom.omnisearch");
+    topBar.addWidget("org.kde.plasma.panelspacer");
+
+    var metrics = topBar.addWidget("org.vyom.hud");
+    metrics.currentConfigGroup = ["General"];
+    metrics.writeConfig("hudMode", "metrics");
+
+    var omni = topBar.addWidget("org.vyom.omnisearch");
     omni.globalShortcut = "Meta+Space";
 
-    bar.addWidget("org.kde.plasma.panelspacer");
+    topBar.addWidget("org.kde.plasma.panelspacer");
 
-    // Center: Diamond-V Start Button + Pinned & Running Apps
-    var start = bar.addWidget("org.kde.plasma.kickoff");
+    var clock = topBar.addWidget("org.vyom.hud");
+    clock.currentConfigGroup = ["General"];
+    clock.writeConfig("hudMode", "clock");
+
+    // =========================================================================
+    // 2. FULL-WIDTH BOTTOM TASKBAR
+    //    Center:        Diamond-V Start + Pinned & Open Apps Dock
+    //    Extreme Right: 5 Dedicated Glossy Status Popups + Glossy Peek at Desktop
+    // =========================================================================
+    var bottomBar = new Panel("org.kde.panel");
+    bottomBar.location = "bottom";
+    bottomBar.height = 48;
+    bottomBar.lengthMode = "fill";
+    bottomBar.floating = false;
+    bottomBar.hiding = "none";
+
+    bottomBar.addWidget("org.kde.plasma.panelspacer");
+
+    var start = bottomBar.addWidget("org.kde.plasma.kickoff");
     start.currentConfigGroup = ["General"];
     start.writeConfig("icon", "vyom-start");
     start.globalShortcut = "Alt+F1";
 
-    var tasks = bar.addWidget("org.kde.plasma.icontasks");
+    var tasks = bottomBar.addWidget("org.kde.plasma.icontasks");
     tasks.currentConfigGroup = ["General"];
     tasks.writeConfig("launchers", [__LAUNCHERS__]);
     tasks.writeConfig("indicateAudioStreams", true);
@@ -78,18 +98,20 @@ if (missing.length > 0) {
     tasks.writeConfig("showOnlyCurrentScreen", false);
     tasks.writeConfig("showOnlyCurrentActivity", false);
 
-    bar.addWidget("org.kde.plasma.panelspacer");
+    bottomBar.addWidget("org.kde.plasma.panelspacer");
 
-    // Right: Dedicated Glossy Status Popups (Network, Volume, Notifications, Control Center, Battery) + Peek at Desktop
-    bar.addWidget("org.vyom.controlcenter");
-    bar.addWidget("org.kde.plasma.showdesktop");
+    bottomBar.addWidget("org.vyom.controlcenter");
+
+    var peek = bottomBar.addWidget("org.kde.plasma.showdesktop");
+    peek.currentConfigGroup = ["General"];
+    peek.writeConfig("icon", "vyom-peek");
 
     var mode = __VM__ ? "opaque" : "adaptive";
-    [hud, bar].forEach(function (p) {
+    [topBar, bottomBar].forEach(function (p) {
         try { p.opacity = mode; } catch (e) {}
     });
 
-    // Configure Folder View desktop icons + watermark-free 4K wallpaper
+    // Folder View desktop icons + clean 4K wallpaper
     desktops().forEach(function (d) {
         d.wallpaperPlugin = "org.kde.image";
         d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
@@ -104,7 +126,7 @@ if (missing.length > 0) {
         d.writeConfig("viewMode", 0);
     });
 
-    print("VYOM_OK " + hud.id + " " + bar.id);
+    print("VYOM_OK " + topBar.id + " " + bottomBar.id);
 }
 JSEOF
 )
@@ -116,15 +138,15 @@ if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+)\ ([0-9]+) ]]; then
   echo "vyom-apply-layout: layout not applied: $OUT" >&2
   exit 1
 fi
-HUD_ID=${BASH_REMATCH[1]}
-BAR_ID=${BASH_REMATCH[2]}
+TOP_ID=${BASH_REMATCH[1]}
+BOT_ID=${BASH_REMATCH[2]}
 
 OPACITY=0
 [ "$VM" = true ] && OPACITY=1
-for id in "$HUD_ID" "$BAR_ID"; do
+for id in "$TOP_ID" "$BOT_ID"; do
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
 done
 
-echo "Vyom OS 3.1 layout applied (TopHUD=$HUD_ID, BottomBar=$BAR_ID). Reloading Plasma..."
+echo "Vyom OS 3.2 layout applied (TopBar=$TOP_ID, BottomBar=$BOT_ID). Reloading Plasma..."
 sleep 6
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

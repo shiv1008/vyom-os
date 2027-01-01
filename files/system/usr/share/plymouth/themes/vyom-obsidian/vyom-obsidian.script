@@ -1,44 +1,77 @@
-# Vyom OS v2.7 Animated Boot / Restart / Shutdown VFX
-Window.SetBackgroundTopColor(0.027, 0.031, 0.059);
-Window.SetBackgroundBottomColor(0.027, 0.031, 0.059);
-
-logo_img = Image("logo.png");
-ring_img = Image("ring.png");
-
-logo_sprite = Sprite(logo_img);
-ring_sprite = Sprite(ring_img);
-
-cx = Window.GetWidth() / 2;
-cy = Window.GetHeight() / 2 - 20;
-
-logo_sprite.SetPosition(cx - logo_img.GetWidth() / 2, cy - logo_img.GetHeight() / 2, 10);
-ring_sprite.SetPosition(cx - ring_img.GetWidth() / 2, cy - ring_img.GetHeight() / 2, 5);
+# Vyom OS 3.2 — Animated Diamond-V Boot, Restart & Shutdown VFX
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
 
 mode = Plymouth.GetMode();
-label_text = "VYOM OS";
-if (mode == "reboot") label_text = "RESTARTING...";
-else if (mode == "shutdown") label_text = "SHUTTING DOWN";
 
-title_img = Image.Text(label_text, 0.91, 0.74, 0.43, 1.0, "Inter Bold 16");
+cx = Window.GetWidth() / 2;
+cy = Window.GetHeight() / 2 - 24;
+
+if (mode == "reboot") {
+    base_img = Image("restart_logo.png");
+    label_text = "RESTARTING...";
+    tr = 0.96; tg = 0.84; tb = 0.56;
+} else if (mode == "shutdown" || mode == "suspend") {
+    base_img = Image("shutdown_logo.png");
+    label_text = "SHUTTING DOWN";
+    tr = 0.72; tg = 0.64; tb = 0.50;
+} else {
+    base_img = Image("boot_logo.png");
+    label_text = "VYOM OS";
+    tr = 0.96; tg = 0.84; tb = 0.56;
+}
+
+logo_sprite = Sprite(base_img);
+logo_sprite.SetPosition(cx - base_img.GetWidth() / 2, cy - base_img.GetHeight() / 2, 10);
+
+# Orbit ring VFX for restart & spinner arc for boot
+spinner_img = Image("spinner.png");
+orbit_img   = Image("orbit.png");
+
+fx_sprite = Sprite();
+if (mode == "reboot") {
+    fx_sprite.SetImage(orbit_img);
+    fx_sprite.SetPosition(cx - orbit_img.GetWidth() / 2, cy - orbit_img.GetHeight() / 2, 15);
+} else if (mode != "shutdown" && mode != "suspend") {
+    fx_sprite.SetImage(spinner_img);
+    fx_sprite.SetPosition(cx - spinner_img.GetWidth() / 2, cy + 215, 15);
+}
+
+# Crisp label (works even if Inter isn't in initramfs, falls back cleanly to sans-serif)
+title_img = Image.Text(label_text, tr, tg, tb, 1.0, "Sans Bold 18");
 title_sprite = Sprite(title_img);
-title_sprite.SetPosition(cx - title_img.GetWidth() / 2, cy + 145, 10);
+title_sprite.SetPosition(cx - title_img.GetWidth() / 2, cy + 165, 20);
 
+tick = 0;
 angle = 0;
-pulse = 0;
 
 fun refresh_callback() {
-    angle += 0.06;
-    pulse += 0.08;
-    rotated = ring_img.Rotate(angle);
-    ring_sprite.SetImage(rotated);
-    ring_sprite.SetPosition(cx - rotated.GetWidth() / 2, cy - rotated.GetHeight() / 2, 5);
+    tick += 1;
+    angle += 0.08;
 
-    if (mode == "shutdown") {
-        op = 0.65 + 0.25 * Math.Cos(pulse);
-        logo_sprite.SetOpacity(op);
-        ring_sprite.SetOpacity(op * 0.7);
+    if (mode == "reboot") {
+        # Counter-rotating 3D orbital energy sweep around Diamond-V
+        rot = orbit_img.Rotate(angle);
+        fx_sprite.SetImage(rot);
+        fx_sprite.SetPosition(cx - rot.GetWidth() / 2, cy - rot.GetHeight() / 2, 15);
+        fx_sprite.SetOpacity(0.70 + 0.28 * Math.Sin(tick * 0.09));
+        logo_sprite.SetOpacity(0.92 + 0.08 * Math.Cos(tick * 0.07));
+    } else if (mode == "shutdown" || mode == "suspend") {
+        # Serene warm-gold eclipse dimming smoothly into obsidian black
+        fade = 0.85 - 0.35 * (0.5 - 0.5 * Math.Cos(tick * 0.05));
+        logo_sprite.SetOpacity(fade);
+        title_sprite.SetOpacity(fade * 0.9);
     } else {
-        ring_sprite.SetOpacity(0.75 + 0.25 * Math.Sin(pulse));
+        # Boot ignition: smooth fade-in + golden pulse + rotating golden spinner arc
+        intro = tick / 18.0;
+        if (intro > 1.0) intro = 1.0;
+        pulse = 0.90 + 0.10 * Math.Sin(tick * 0.08);
+        logo_sprite.SetOpacity(intro * pulse);
+        title_sprite.SetOpacity(intro);
+        rot_sp = spinner_img.Rotate(angle * 1.15);
+        fx_sprite.SetImage(rot_sp);
+        fx_sprite.SetPosition(cx - rot_sp.GetWidth() / 2, cy + 215, 15);
+        fx_sprite.SetOpacity(intro);
     }
 }
 

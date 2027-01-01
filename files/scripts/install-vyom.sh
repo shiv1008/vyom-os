@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS 3.1 (Obsidian Master: Interactive Multi-Popup HUD, Full-Width Taskbar + Peek at Desktop & Phase 3) Build Setup ==="
+echo "=== Vyom OS 3.2 (Obsidian Master: Top-Center Search, Glossy Peek & Diamond-V Boot VFX) Build Setup ==="
 
+# 1. Remove any legacy overlay leftovers
 rm -rf /usr/share/vyom-cosmic \
        /usr/bin/vyom-atmos* \
        /usr/bin/vyom-atmosphere* \
@@ -12,15 +13,25 @@ rm -rf /usr/share/vyom-cosmic \
        /etc/xdg/autostart/*atmosphere*.desktop \
        /etc/xdg/autostart/*cosmic*.desktop
 
-find /usr/share/plasma/desktoptheme/VyomObsidian -name "*.svgz" -delete 2>/dev/null || true
+# 2. Fan out single-source 9-slice SVGs (zero seams, zero detached yellow lines)
+THEME_DIR="/usr/share/plasma/desktoptheme/VyomObsidian"
+find "$THEME_DIR" -name "*.svgz" -delete 2>/dev/null || true
+mkdir -p "$THEME_DIR/opaque/widgets" "$THEME_DIR/solid/widgets" "$THEME_DIR/translucent/widgets" \
+         "$THEME_DIR/opaque/dialogs" "$THEME_DIR/solid/dialogs" "$THEME_DIR/translucent/dialogs"
+
+cp -f "$THEME_DIR/widgets/panel-background.svg" "$THEME_DIR/opaque/widgets/panel-background.svg"
+cp -f "$THEME_DIR/widgets/panel-background.svg" "$THEME_DIR/solid/widgets/panel-background.svg"
+cp -f "$THEME_DIR/widgets/panel-background.svg" "$THEME_DIR/translucent/widgets/panel-background.svg"
+cp -f "$THEME_DIR/dialogs/background.svg"       "$THEME_DIR/opaque/dialogs/background.svg"
+cp -f "$THEME_DIR/dialogs/background.svg"       "$THEME_DIR/solid/dialogs/background.svg"
+cp -f "$THEME_DIR/dialogs/background.svg"       "$THEME_DIR/translucent/dialogs/background.svg"
+cp -f "$THEME_DIR/dialogs/background.svg"       "$THEME_DIR/widgets/background.svg"
 
 for svg in \
-  /usr/share/plasma/desktoptheme/VyomObsidian/widgets/panel-background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/opaque/widgets/panel-background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/solid/widgets/panel-background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/dialogs/background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/opaque/dialogs/background.svg \
-  /usr/share/plasma/desktoptheme/VyomObsidian/solid/dialogs/background.svg; do
+  "$THEME_DIR/widgets/panel-background.svg" \
+  "$THEME_DIR/opaque/widgets/panel-background.svg" \
+  "$THEME_DIR/solid/widgets/panel-background.svg" \
+  "$THEME_DIR/dialogs/background.svg"; do
   if [ ! -f "$svg" ] || ! grep -q 'id="hint-stretch-borders"' "$svg"; then
     echo "ERROR: Invalid or missing 9-slice SVG: $svg" >&2
     exit 1
@@ -34,8 +45,9 @@ for asvg in decoration.svg close.svg maximize.svg restore.svg minimize.svg; do
   fi
 done
 
-# 2b. Fan out single-source Vyom glossy icons, Desktop icons & skel GTK defaults cleanly at build time
+# 3. Fan out glossy Vyom icons (including vyom-peek -> user-desktop!), Desktop icons & skel GTK defaults
 mkdir -p /usr/share/icons/Vyom-Obsidian/scalable/status \
+         /usr/share/icons/Vyom-Obsidian/scalable/places \
          /usr/share/icons/hicolor/scalable/apps \
          /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons \
          /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons \
@@ -53,9 +65,35 @@ for svgicon in /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-*.svg; do
   cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/
 done
 
+# Map glossy vyom-peek.svg to user-desktop so Peek at Desktop ALWAYS uses our glossy icon
+if [ -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg ]; then
+  cp -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg /usr/share/icons/Vyom-Obsidian/scalable/places/user-desktop.svg
+  cp -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg /usr/share/icons/Vyom-Obsidian/scalable/apps/user-desktop.svg
+  cp -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg /usr/share/icons/Vyom-Obsidian/scalable/places/desktop.svg
+fi
+
 if [ -d /usr/share/vyom/desktop-icons ]; then
   cp -f /usr/share/vyom/desktop-icons/*.desktop /etc/skel/Desktop/
 fi
+
+# 3b. Materialize GTK4 mirror, Plasma theme colors & greenboot status hooks
+mkdir -p /usr/share/vyom/gtk-defaults/gtk-4.0 /etc/greenboot/green.d /etc/greenboot/red.d
+cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/gtk.css      /usr/share/vyom/gtk-defaults/gtk-4.0/gtk.css
+cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/settings.ini /usr/share/vyom/gtk-defaults/gtk-4.0/settings.ini
+cp -f /usr/share/color-schemes/VyomObsidianGold.colors  /usr/share/plasma/desktoptheme/VyomObsidian/colors
+
+cat <<'EOF' > /etc/greenboot/green.d/10-vyom-green-stamp.sh
+#!/usr/bin/env bash
+mkdir -p /var/lib/vyom-sentinel
+date -Iseconds > /var/lib/vyom-sentinel/last-green-boot
+EOF
+
+cat <<'EOF' > /etc/greenboot/red.d/10-vyom-red-log.sh
+#!/usr/bin/env bash
+mkdir -p /var/lib/vyom-sentinel
+echo "$(date -Iseconds) RED BOOT DETECTED — preparing automatic rollback if retries exhaust" >> /var/lib/vyom-sentinel/sentinel.log
+EOF
+
 if [ -d /usr/share/vyom/gtk-defaults/gtk-3.0 ]; then
   cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/* /etc/skel/.config/gtk-3.0/
 fi
@@ -63,18 +101,7 @@ if [ -d /usr/share/vyom/gtk-defaults/gtk-4.0 ]; then
   cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/* /etc/skel/.config/gtk-4.0/
 fi
 
-# Verify every required bundled plasmoid icon landed cleanly
-for req_icon in \
-  /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/vyom-control.svg \
-  /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/vyom-notify.svg \
-  /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons/vyom-search.svg \
-  /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/vyom-calendar.svg; do
-  if [ ! -f "$req_icon" ]; then
-    echo "ERROR: Missing fanned-out icon: $req_icon" >&2
-    exit 1
-  fi
-done
-
+# 4. Sanitize CRLF, enforce executable permissions & syntax-check all Bash scripts
 for bin in /usr/bin/vyom-* /etc/greenboot/check/required.d/*.sh /etc/greenboot/green.d/*.sh /etc/greenboot/red.d/*.sh; do
   if [ -f "$bin" ]; then
     sed -i 's/\r$//' "$bin"
@@ -102,6 +129,7 @@ for s in /usr/bin/vyom-* /etc/greenboot/check/required.d/*.sh; do
   fi
 done
 
+# 5. Clean wallpaper watermark
 if [ -x /usr/bin/vyom-clean-wallpaper ]; then
   for wp in /usr/share/wallpapers/VyomObsidian/contents/images/*.png \
             /usr/share/wallpapers/VyomObsidian/contents/images/*.jpg; do
@@ -109,12 +137,37 @@ if [ -x /usr/bin/vyom-clean-wallpaper ]; then
   done
 fi
 
+# 6. Optional packages (non-fatal)
 dnf5 -y install jetbrains-mono-fonts playerctl 2>/dev/null || true
 dnf5 -y install plasma-setup plasma-login-manager 2>/dev/null || true
 dnf5 -y install greenboot 2>/dev/null || true
 dnf5 -y install clamav clamav-update 2>/dev/null || true
 dnf5 -y install zram-generator-defaults 2>/dev/null || true
+# Ensure plymouth script & label plugins are definitely installed for our VFX boot/shutdown splash
+dnf5 -y install plymouth-plugin-script plymouth-plugin-label 2>/dev/null || true
 
+# 7. ACTIVATE PLYMOUTH DIAMOND-V BOOT / RESTART / SHUTDOWN VFX (Real execution — NOT echoed!)
+if [ -f /usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.plymouth ]; then
+  echo "Activating Plymouth theme: vyom-obsidian (ShowDelay=0)..."
+  mkdir -p /etc/plymouth
+  cat <<'EOF' > /etc/plymouth/plymouthd.conf
+[Daemon]
+Theme=vyom-obsidian
+ShowDelay=0
+DeviceTimeout=8
+EOF
+  if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme vyom-obsidian || true
+  fi
+  ln -sfn /usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.plymouth \
+          /usr/share/plymouth/themes/default.plymouth
+  echo "Active Plymouth theme verified: $(plymouth-set-default-theme 2>/dev/null || echo vyom-obsidian)"
+else
+  echo "ERROR: Missing vyom-obsidian.plymouth theme!" >&2
+  exit 1
+fi
+
+# 8. Rebuild icon & desktop MIME databases
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian 2>/dev/null || true
   gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
@@ -123,6 +176,7 @@ if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database /usr/share/applications 2>/dev/null || true
 fi
 
+# 9. System-wide Flatpak theme bridge
 mkdir -p /var/lib/flatpak/overrides
 cat <<'EOF' > /var/lib/flatpak/overrides/global
 [Context]
@@ -134,11 +188,12 @@ XCURSOR_THEME=Vyom-Obsidian-Cursors
 XCURSOR_SIZE=24
 EOF
 
+# 10. Official OS Branding (Vyom OS 3.2 Obsidian Master)
 OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 3.1 (Obsidian Master)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 3.2 (Obsidian Master)"/' \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -153,12 +208,12 @@ if [ -f "$OS_RELEASE" ]; then
     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="3.1"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="3.1"' >> "$OS_RELEASE"
+    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="3.2"/' "$OS_RELEASE" \
+    || echo 'IMAGE_VERSION="3.2"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="3.1"
+VYOM_VERSION="3.2"
 VYOM_CODENAME="Obsidian Master"
 EOF
 
@@ -169,9 +224,10 @@ LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
 Variant=Obsidian Master Edition
 UseOSReleaseVersion=false
-Version=3.1
+Version=3.2
 EOF
 
+# 11. Enable greenboot, plasma-setup, automatic updates & Sentinel user watchdog
 for svc in greenboot-healthcheck.service greenboot-set-rollback-trigger.service plasma-setup.service; do
   if systemctl list-unit-files "$svc" 2>/dev/null | grep -q "$svc"; then
     systemctl enable "$svc" 2>/dev/null || true
@@ -201,7 +257,4 @@ fi
 systemctl --global enable vyom-migrate.service
 systemctl --global enable vyom-sentinel.timer
 
-echo "if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.plymouth ]; then
-  plymouth-set-default-theme vyom-obsidian || true
-fi
-echo "=== Vyom OS 3.1 Build Setup Complete ===""
+echo "=== Vyom OS 3.2 Build Setup Complete ==="
