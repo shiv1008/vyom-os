@@ -7,12 +7,12 @@
       }
     ],
     "Category": "System Information",
-    "Description": "Obsidian & Gold macOS-inspired Control Center and Notification Panel",
+    "Description": "Obsidian & Gold Control Center and System Hub",
     "Icon": "vyom-control",
     "Id": "org.vyom.controlcenter",
     "License": "Apache-2.0",
     "Name": "Vyom Control Center",
-    "Version": "1.4"
+    "Version": "1.5"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }

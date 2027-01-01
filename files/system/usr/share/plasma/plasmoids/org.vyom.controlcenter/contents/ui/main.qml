@@ -8,9 +8,8 @@ import org.kde.plasma.plasma5support as Plasma5Support
 PlasmoidItem {
     id: root
     preferredRepresentation: compactRepresentation
-    toolTipMainText: "Control Center"
+    toolTipMainText: "Vyom Control Center"
 
-    // -1 means the hardware is not there
     property int wifi: -1
     property string netName: "Wired"
     property int bt: -1
@@ -79,10 +78,10 @@ PlasmoidItem {
         Layout.preferredWidth: 1
         Layout.preferredHeight: 60
         radius: 12
-        opacity: available ? 1 : 0.5
-        color: active ? Qt.rgba(0.91, 0.74, 0.43, 0.20) : Qt.rgba(1, 1, 1, 0.06)
+        opacity: available ? 1 : 0.48
+        color: active ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : Qt.rgba(1, 1, 1, 0.05)
         border.width: 1
-        border.color: active ? "#E8BC6C" : Qt.rgba(1, 1, 1, 0.10)
+        border.color: active ? "#E8BC6C" : Qt.rgba(0.83, 0.69, 0.22, 0.20)
 
         RowLayout {
             anchors.fill: parent
@@ -96,20 +95,19 @@ PlasmoidItem {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                PlasmaComponents.Label { Layout.fillWidth: true; text: tile.title; elide: Text.ElideRight; font.pixelSize: 12 }
-                PlasmaComponents.Label { Layout.fillWidth: true; text: tile.subtitle; elide: Text.ElideRight; font.pixelSize: 10; opacity: 0.7 }
+                PlasmaComponents.Label { Layout.fillWidth: true; text: tile.title; elide: Text.ElideRight; font.pixelSize: 12; font.weight: Font.Medium }
+                PlasmaComponents.Label { Layout.fillWidth: true; text: tile.subtitle; elide: Text.ElideRight; font.pixelSize: 10; opacity: 0.72 }
             }
         }
         MouseArea {
             anchors.fill: parent
             enabled: tile.available
+            cursorShape: tile.available ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: tile.toggled()
         }
     }
 
     compactRepresentation: MouseArea {
-        // Plasma sizes panel items from Layout.*, not implicitWidth.
-        // Without these three lines the icons overlap the tray and clock.
         Layout.minimumWidth: pill.implicitWidth + Kirigami.Units.largeSpacing * 2
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
@@ -121,24 +119,23 @@ PlasmoidItem {
             id: pill
             anchors.centerIn: parent
             spacing: 6
-            Kirigami.Icon { source: "vyom-control"; Layout.preferredWidth: 22; Layout.preferredHeight: 22 }
-            PlasmaComponents.Label { visible: root.battery >= 0; text: root.battery + "%" }
+            Kirigami.Icon { source: "vyom-control"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+            PlasmaComponents.Label { visible: root.battery >= 0; text: root.battery + "%"; font.pixelSize: 12 }
         }
     }
 
     fullRepresentation: ColumnLayout {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
         Layout.preferredWidth: Kirigami.Units.gridUnit * 20
-        // Height follows the content, so nothing overflows or overlaps
         Layout.minimumHeight: implicitHeight
         Layout.preferredHeight: implicitHeight
         spacing: 10
 
         RowLayout {
             Layout.fillWidth: true
-            PlasmaComponents.Label { text: "CONTROL CENTER"; font.weight: Font.Bold; color: "#E8BC6C" }
+            PlasmaComponents.Label { text: "VYOM CONTROL CENTER"; font.weight: Font.Bold; font.letterSpacing: 0.8; color: "#E8BC6C" }
             Item { Layout.fillWidth: true }
-            PlasmaComponents.Label { visible: root.battery >= 0; text: root.battery + "%" }
+            PlasmaComponents.Label { visible: root.battery >= 0; text: root.battery + "%"; color: "#B89EFF"; font.weight: Font.Medium }
         }
 
         GridLayout {

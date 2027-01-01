@@ -29,7 +29,7 @@ RAM=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{printf "%.1f|%.1f", (t-
 
 VOL=-1
 if command -v wpctl >/dev/null 2>&1; then
-  V=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f", $2*100}')
+  V=$(timeout -k 1 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f", $2*100}')
   [ -n "$V" ] && VOL=$V
 fi
 

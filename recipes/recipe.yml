@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v1.4 - Obsidian & Gold Native Edition (KDE Plasma 6)
+# Vyom OS v1.5 - Phase 1: Obsidian & Gold Visual Core (KDE Plasma 6)
 
 name: vyom-os
-description: "Vyom OS v1.4 - Obsidian & Gold native Plasma 6 desktop with Start menu, HUD, Control Center and auto-updates"
+description: "Vyom OS v1.5 - Obsidian & Gold native Plasma 6 desktop with zero-artifact 9-slice theme, floating HUD/dock, unified GTK/Flatpak styling, and runtime diagnostics"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
@@ -24,6 +24,7 @@ modules:
         - brightnessctl
         - bubblewrap
         - pipewire-utils
+        - glx-utils
         - openssl
         - waydroid
 
@@ -35,7 +36,7 @@ modules:
         install:
           - com.usebottles.bottles
 
-  # Post-copy branding, icon cache, legacy purge, VFX migration & auto-updates
+  # Post-copy branding, SVG validation, GTK/Flatpak bridges, legacy purge & auto-updates
   - type: script
     scripts:
       - install-vyom.sh

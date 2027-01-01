@@ -46,41 +46,46 @@ PlasmoidItem {
         onTriggered: exec.connectSource("/usr/bin/vyom-hud-stats")
     }
 
-    // One telemetry column. Fixed width stops the panel jumping as numbers change.
     component Cell: ColumnLayout {
         id: cell
         property string label
         property string value
         property real fill: -1
-        property int cellWidth: 100
+        property color barColor: "#E8BC6C"
+        property int cellWidth: 96
         Layout.preferredWidth: cellWidth
         Layout.minimumWidth: cellWidth
         Layout.maximumWidth: cellWidth
-        spacing: 1
+        spacing: 2
 
-        PlasmaComponents.Label {
-            text: cell.label
-            font.pixelSize: 10
-            font.weight: Font.Bold
-            color: "#E8BC6C"
-        }
-        PlasmaComponents.Label {
+        RowLayout {
             Layout.fillWidth: true
-            text: cell.value
-            font.pixelSize: 12
-            elide: Text.ElideRight
+            spacing: 4
+            PlasmaComponents.Label {
+                text: cell.label
+                font.pixelSize: 10
+                font.weight: Font.Bold
+                color: "#E8BC6C"
+            }
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: cell.value
+                font.pixelSize: 11
+                color: "#EEF2FF"
+                elide: Text.ElideRight
+            }
         }
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 3
             radius: 2
             opacity: cell.fill < 0 ? 0 : 1
-            color: Qt.rgba(1, 1, 1, 0.14)
+            color: Qt.rgba(1, 1, 1, 0.12)
             Rectangle {
                 height: parent.height
                 radius: 2
                 width: parent.width * Math.max(0, Math.min(1, cell.fill))
-                color: "#9C7CFF"
+                color: cell.barColor
             }
         }
     }
@@ -93,28 +98,35 @@ PlasmoidItem {
         RowLayout {
             id: row
             anchors.centerIn: parent
-            spacing: 18
+            spacing: 16
 
             PlasmaComponents.Label {
                 text: "VYOM OS // HUD"
                 font.pixelSize: 11
                 font.weight: Font.Bold
                 font.letterSpacing: 1
-                color: "#B89EFF"
+                color: "#E8BC6C"
             }
-            Cell { label: "CPU"; value: hud.cpu + "%"; fill: hud.cpu / 100; cellWidth: 70 }
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 20
+                color: Qt.rgba(0.83, 0.69, 0.22, 0.35)
+            }
+            Cell { label: "CPU"; value: hud.cpu + "%"; fill: hud.cpu / 100; barColor: "#E8BC6C"; cellWidth: 74 }
             Cell {
                 label: "RAM"
-                value: hud.ramUsed.toFixed(1) + " / " + hud.ramTotal.toFixed(1) + " GB"
+                value: hud.ramUsed.toFixed(1) + "/" + hud.ramTotal.toFixed(1) + "G"
                 fill: hud.ramTotal > 0 ? hud.ramUsed / hud.ramTotal : 0
-                cellWidth: 105
+                barColor: "#9C7CFF"
+                cellWidth: 118
             }
-            Cell { label: "NET"; value: "↓ " + hud.rate(hud.down) + "  ↑ " + hud.rate(hud.up); cellWidth: 160 }
+            Cell { label: "NET"; value: "↓" + hud.rate(hud.down) + " ↑" + hud.rate(hud.up); cellWidth: 158 }
             Cell {
-                label: "AUDIO"
-                value: hud.volume < 0 ? "No device" : hud.volume + "%"
+                label: "VOL"
+                value: hud.volume < 0 ? "—" : hud.volume + "%"
                 fill: hud.volume < 0 ? -1 : hud.volume / 100
-                cellWidth: 70
+                barColor: "#E8BC6C"
+                cellWidth: 72
             }
         }
     }

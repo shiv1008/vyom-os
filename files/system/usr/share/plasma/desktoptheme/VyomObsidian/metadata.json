@@ -1,0 +1,24 @@
+{
+  "KPackageStructure": "Plasma/Theme",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vyom OS"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Obsidian, Violet & Warm Gold zero-artifact 9-slice Plasma 6 theme",
+    "Id": "VyomObsidian",
+    "License": "Apache-2.0",
+    "Name": "Vyom Obsidian & Gold",
+    "Version": "1.5"
+  },
+  "X-Plasma-API": "5.0",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "contrastEffect": {
+    "contrast": 1.08,
+    "enabled": true,
+    "intensity": 1.05,
+    "saturation": 1.12
+  }
+}

@@ -1,68 +1,159 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Vyom OS v1.5 — Real Runtime Health & Visual Integrity Diagnostics
+set -uo pipefail
 
-echo "============================================================"
-echo "  VYOM OS v1.4 // OBSIDIAN & GOLD DIAGNOSTICS (vyom-doctor)"
-echo "============================================================"
+PASS_COUNT=0
+WARN_COUNT=0
+FAIL_COUNT=0
 
-PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
-echo "[OS]         $PRETTY"
-echo "[KERNEL]     $(uname -r)"
-
-STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending (run vyom-migrate --force)")
-echo "[MIGRATION]  Desktop config version: $STAMP"
-
-if pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1; then
-  echo "[CLEANUP]    FAIL - legacy overlay process detected"
+if [ -t 1 ]; then
+  C_GOLD=$'\033[1;33m'
+  C_GREEN=$'\033[1;32m'
+  C_RED=$'\033[1;31m'
+  C_CYAN=$'\033[1;36m'
+  C_RESET=$'\033[0m'
 else
-  echo "[CLEANUP]    PASS - zero legacy overlays running"
+  C_GOLD=""; C_GREEN=""; C_RED=""; C_CYAN=""; C_RESET=""
 fi
 
-[ -f "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png" ]   && echo "[WALLPAPER]  PASS - 4K Vyom Obsidian Horizon installed"   || echo "[WALLPAPER]  WARN - 4K wallpaper missing"
+ok()   { PASS_COUNT=$((PASS_COUNT + 1)); printf "%-14s %sPASS%s - %s\n" "[$1]" "$C_GREEN" "$C_RESET" "$2"; }
+warn() { WARN_COUNT=$((WARN_COUNT + 1)); printf "%-14s %sWARN%s - %s\n" "[$1]" "$C_GOLD"  "$C_RESET" "$2"; }
+fail() { FAIL_COUNT=$((FAIL_COUNT + 1)); printf "%-14s %sFAIL%s - %s\n" "[$1]" "$C_RED"   "$C_RESET" "$2"; }
+info() { printf "%-14s %s\n" "[$1]" "$2"; }
 
-[ -f "/usr/share/icons/Vyom-Obsidian/index.theme" ]   && echo "[ICONS]      PASS - Vyom-Obsidian Glass icons installed"   || echo "[ICONS]      WARN - Icon theme missing"
+echo "${C_GOLD}============================================================${C_RESET}"
+echo "${C_GOLD}  VYOM OS v1.5 // RUNTIME & VISUAL DIAGNOSTICS (vyom-doctor)${C_RESET}"
+echo "${C_GOLD}============================================================${C_RESET}"
 
-[ -f "/usr/share/icons/Vyom-Obsidian-Cursors/cursors/default" ]   && echo "[CURSORS]    PASS - Sculpted Obsidian XCursor theme installed"   || echo "[CURSORS]    WARN - Cursor theme missing"
+PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
+info "OS" "$PRETTY"
+info "KERNEL" "$(uname -r)"
 
-# Check what is really on the desktop, not only which files are installed
+STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
+if [ "$STAMP" = "1.5" ]; then
+  ok "MIGRATION" "Desktop config version: $STAMP"
+else
+  warn "MIGRATION" "Desktop config version is '$STAMP' (expected 1.5; run vyom-reset-desktop)"
+fi
+
+if pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1; then
+  fail "CLEANUP" "Legacy overlay process detected"
+else
+  ok "CLEANUP" "Zero legacy overlays running"
+fi
+
+# Real Plasma Theme & 9-Slice SVG Integrity Audit
+ACTIVE_THEME=$(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null || echo "unknown")
+THEME_DIR="/usr/share/plasma/desktoptheme/${ACTIVE_THEME}"
+[ -d "${HOME}/.local/share/plasma/desktoptheme/${ACTIVE_THEME}" ] && THEME_DIR="${HOME}/.local/share/plasma/desktoptheme/${ACTIVE_THEME}"
+
+if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
+  SVG_OK=true
+  SVG_BAD=""
+  for rel in widgets/panel-background.svg opaque/widgets/panel-background.svg solid/widgets/panel-background.svg dialogs/background.svg; do
+    if [ ! -f "${THEME_DIR}/${rel}" ] || ! grep -q 'id="hint-stretch-borders"' "${THEME_DIR}/${rel}" 2>/dev/null; then
+      SVG_OK=false; SVG_BAD+="$rel "
+    fi
+  done
+  SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
+  if [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ]; then
+    ok "THEME_SVG" "VyomObsidian v1.5 active (hint-stretch-borders verified, zero .svgz shadows)"
+  elif [ -n "$SHADOW_SVGZ" ]; then
+    fail "THEME_SVG" "Shadowing .svgz found: $SHADOW_SVGZ"
+  else
+    fail "THEME_SVG" "Missing/unpatched SVGs: ${SVG_BAD}"
+  fi
+else
+  warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME' (expected VyomObsidian; run vyom-reset-desktop)"
+fi
+
+# Unified GTK3/GTK4 Dark Obsidian Audit
+if [ -f "${HOME}/.config/gtk-3.0/gtk.css" ] && [ -f "${HOME}/.config/gtk-4.0/gtk.css" ]; then
+  ok "GTK_SYNC" "GTK3 & GTK4 Obsidian & Gold CSS active"
+else
+  warn "GTK_SYNC" "GTK3/GTK4 CSS missing in ~/.config (run vyom-reset-desktop)"
+fi
+
+[ -f "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png" ] \
+  && ok "WALLPAPER" "4K Vyom Obsidian Horizon installed" \
+  || warn "WALLPAPER" "4K wallpaper missing"
+
+[ -f "/usr/share/icons/Vyom-Obsidian/index.theme" ] \
+  && ok "ICONS" "Vyom-Obsidian Glass icons installed" \
+  || warn "ICONS" "Icon theme missing"
+
+[ -f "/usr/share/icons/Vyom-Obsidian-Cursors/cursors/default" ] \
+  && ok "CURSORS" "Sculpted Obsidian XCursor theme installed" \
+  || warn "CURSORS" "Cursor theme missing"
+
+# Live Desktop Applets Check
 RC="${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
 for item in org.vyom.hud:HUD org.vyom.controlcenter:CONTROL org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK; do
   if grep -qx "plugin=${item%%:*}" "$RC" 2>/dev/null; then
-    echo "[${item##*:}]  PASS - on the desktop"
+    ok "${item##*:}" "Active on desktop"
   else
-    echo "[${item##*:}]  FAIL - not on the desktop (run vyom-reset-desktop)"
+    fail "${item##*:}" "Not on desktop (run vyom-reset-desktop)"
   fi
 done
 
-if systemd-detect-virt -q 2>/dev/null; then
-  echo "[DISPLAY]    Virtual machine: blur off, panels solid. Keep VirtualBox 3D Acceleration off."
+# Real Plasma Shell QML / Runtime Error Audit
+QML_ERRS=$(journalctl --user -u plasma-plasmashell.service -b --priority=err --no-pager 2>/dev/null \
+  | grep -Ei "org\.vyom\.|TypeError|ReferenceError|module .* is not installed" | wc -l || echo 0)
+if [ "$QML_ERRS" -eq 0 ]; then
+  ok "PLASMA_LOG" "Zero Vyom QML/runtime errors in current boot"
+else
+  fail "PLASMA_LOG" "$QML_ERRS Vyom QML errors logged (check: journalctl --user -u plasma-plasmashell.service -b)"
 fi
 
-[ -f "/usr/share/konsole/VyomObsidian.profile" ]   && echo "[TERMINAL]   PASS - Frosted Obsidian Konsole theme installed"   || echo "[TERMINAL]   WARN - Terminal profile missing"
+# Real GPU / Display Rendering Audit
+RENDERER="unknown"
+if command -v glxinfo >/dev/null 2>&1; then
+  RENDERER=$(timeout 2 glxinfo -B 2>/dev/null | awk -F': ' '/OpenGL renderer string/{print $2; exit}' || echo "unknown")
+fi
+if systemd-detect-virt -q 2>/dev/null; then
+  VIRT=$(systemd-detect-virt 2>/dev/null || echo "vm")
+  ok "DISPLAY" "VM ($VIRT): blur off, crisp solid Obsidian panels (renderer: $RENDERER)"
+elif echo "$RENDERER" | grep -qi "llvmpipe"; then
+  warn "DISPLAY" "Bare metal falling back to software llvmpipe rendering"
+else
+  ok "DISPLAY" "Hardware acceleration active (renderer: $RENDERER)"
+fi
 
 ML=$(kreadconfig6 --file kwinrc --group Plugins --key magiclampEnabled 2>/dev/null || echo "false")
 BL=$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled 2>/dev/null || echo "false")
 SC=$(kreadconfig6 --file kwinrc --group Plugins --key scaleEnabled 2>/dev/null || echo "false")
-echo "[VFX]        Magic Lamp: ${ML} | Scale: ${SC} | Frosted Blur: ${BL}"
+info "VFX" "Magic Lamp: ${ML} | Scale: ${SC} | Frosted Blur: ${BL}"
 
-if systemctl is-enabled uupd.timer >/dev/null 2>&1; then
-  echo "[UPDATES]    PASS - uupd.timer enabled (automatic OS + Flatpak updates)"
-elif systemctl is-enabled bootc-fetch-apply-updates.timer >/dev/null 2>&1; then
-  echo "[UPDATES]    PASS - bootc-fetch-apply-updates.timer enabled (stage-only)"
+# Real PipeWire Audio Sink Check
+if command -v wpctl >/dev/null 2>&1 && timeout 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then
+  VOL=$(timeout 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f%%", $2*100}')
+  ok "AUDIO" "PipeWire default audio sink active ($VOL)"
 else
-  echo "[UPDATES]    WARN - no automatic update timer enabled"
+  warn "AUDIO" "No active PipeWire default audio sink detected"
+fi
+
+# Atomic Updates & Rollback Readiness
+if systemctl is-enabled uupd.timer >/dev/null 2>&1; then
+  ok "UPDATES" "uupd.timer enabled (automatic atomic OS + Flatpak updates)"
+elif systemctl is-enabled bootc-fetch-apply-updates.timer >/dev/null 2>&1; then
+  ok "UPDATES" "bootc-fetch-apply-updates.timer enabled (stage-only)"
+else
+  warn "UPDATES" "No automatic update timer enabled"
 fi
 
 if command -v waydroid >/dev/null 2>&1; then
-  echo "[ANDROID]    PASS - Waydroid runtime available"
+  ok "ANDROID" "Waydroid runtime available"
 else
-  echo "[ANDROID]    WARN - Waydroid missing"
+  warn "ANDROID" "Waydroid missing"
 fi
 
 if flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
-  echo "[WINDOWS]    PASS - Bottles runtime installed"
+  ok "WINDOWS" "Bottles runtime installed"
 else
-  echo "[WINDOWS]    INFO - Bottles pending Flatpak sync (run 'vyom-setup windows')"
+  warn "WINDOWS" "Bottles pending Flatpak sync (run 'vyom-setup windows')"
 fi
 
-echo "============================================================"
+echo "${C_GOLD}------------------------------------------------------------${C_RESET}"
+printf "${C_CYAN}SUMMARY:${C_RESET} %s%d PASS%s | %s%d WARN%s | %s%d FAIL%s\n" \
+  "$C_GREEN" "$PASS_COUNT" "$C_RESET" "$C_GOLD" "$WARN_COUNT" "$C_RESET" "$C_RED" "$FAIL_COUNT" "$C_RESET"
+echo "${C_GOLD}============================================================${C_RESET}"

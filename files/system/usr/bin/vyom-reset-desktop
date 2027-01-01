@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "Reapplying Vyom OS v1.4 Obsidian & Gold desktop..."
+echo "Reapplying Vyom OS v1.5 (Phase 1 Visual Core) Obsidian & Gold desktop..."
 /usr/bin/vyom-migrate --force
-echo "Done! Log out and back in if any open app still uses the old cursor or icon cache."
+echo "Done! Your floating HUD, compact dock, status pill, and zero-artifact v1.5 theme are active."

@@ -7,6 +7,8 @@ ACTION="${1:-poll}"
 ARG="${2:-}"
 
 has() { command -v "$1" >/dev/null 2>&1; }
+# No single check may freeze the whole Control Center
+limit() { timeout -k 1 2 "$@"; }
 
 dnd_active() {
   local until y mo d h mi rest
@@ -24,10 +26,10 @@ night_active() {
 case "$ACTION" in
   poll)
     WIFI=-1; NET_NAME="Wired"
-    if has nmcli && nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
-      if [ "$(nmcli radio wifi 2>/dev/null)" = "enabled" ]; then
+    if has nmcli && limit nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
+      if [ "$(limit nmcli radio wifi 2>/dev/null)" = "enabled" ]; then
         WIFI=1
-        NET_NAME=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+        NET_NAME=$(limit nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
         [ -n "$NET_NAME" ] || NET_NAME="Not connected"
       else
         WIFI=0; NET_NAME="Off"
@@ -35,8 +37,9 @@ case "$ACTION" in
     fi
 
     BT=-1
-    if has bluetoothctl; then
-      SHOW=$(timeout 2 bluetoothctl show 2>/dev/null)
+    # bluetoothctl can wait forever when there is no adapter, as in a VM
+    if has bluetoothctl && [ -n "$(ls -A /sys/class/bluetooth 2>/dev/null)" ]; then
+      SHOW=$(limit bluetoothctl show 2>/dev/null)
       if grep -q "Powered: yes" <<< "$SHOW"; then BT=1
       elif grep -q "Powered: no" <<< "$SHOW"; then BT=0; fi
     fi
@@ -46,14 +49,14 @@ case "$ACTION" in
 
     VOL=-1
     if has wpctl; then
-      V=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f", $2*100}')
+      V=$(limit wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f", $2*100}')
       [ -n "$V" ] && VOL=$V
     fi
 
     BRIGHT=-1
     if has brightnessctl; then
       # Screen backlight only, never keyboard LEDs
-      B=$(brightnessctl -m --class=backlight 2>/dev/null | head -n1 | awk -F, '{gsub(/%/,"",$4); print $4}')
+      B=$(limit brightnessctl -m --class=backlight 2>/dev/null | head -n1 | awk -F, '{gsub(/%/,"",$4); print $4}')
       [ -n "$B" ] && BRIGHT=$B
     fi
 
@@ -64,10 +67,10 @@ case "$ACTION" in
 
     TITLE="Nothing playing"; ARTIST=""; PLAYING=0
     if has playerctl; then
-      ST=$(playerctl status 2>/dev/null)
+      ST=$(limit playerctl status 2>/dev/null)
       if [ "$ST" = "Playing" ] || [ "$ST" = "Paused" ]; then
-        TITLE=$(playerctl metadata title 2>/dev/null | head -n1)
-        ARTIST=$(playerctl metadata artist 2>/dev/null | head -n1)
+        TITLE=$(limit playerctl metadata title 2>/dev/null | head -n1)
+        ARTIST=$(limit playerctl metadata artist 2>/dev/null | head -n1)
         [ "$ST" = "Playing" ] && PLAYING=1
       fi
     fi
