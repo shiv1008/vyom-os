@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Scoped privileged helper for Vyom Control Center v2.0 (One-Click OS Rollback)
+set -euo pipefail
+
+case "${1:-}" in
+  rollback)
+    /usr/bin/bootc rollback
+    /usr/bin/systemctl reboot
+    ;;
+  *)
+    echo "Unsupported privileged action" >&2
+    exit 1
+    ;;
+esac

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "Reapplying Vyom OS v1.5 (Phase 1 Visual Core) Obsidian & Gold desktop..."
+echo "Reapplying Vyom OS v2.0 Obsidian & Gold desktop, Control Center v2, window buttons & desktop icons..."
 /usr/bin/vyom-migrate --force
-echo "Done! Your floating HUD, compact dock, status pill, and zero-artifact v1.5 theme are active."
+echo "Done! Your v2.0 desktop is active."

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <!-- Deep obsidian glass body gradient -->
+    <linearGradient id="obsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22263C"/>
+      <stop offset="48%" stop-color="#121524"/>
+      <stop offset="100%" stop-color="#090B14"/>
+    </linearGradient>
+    <!-- Top-left glass specular reflection -->
+    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#B89EFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Warm brushed gold border rim -->
+    <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6D88F"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#8F6E1E"/>
+    </linearGradient>
+    <!-- Active gold switch track -->
+    <linearGradient id="goldTrack" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C89B3C"/>
+      <stop offset="100%" stop-color="#F4D37E"/>
+    </linearGradient>
+    <!-- Secondary violet-obsidian switch track -->
+    <linearGradient id="violetTrack" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7B5CE6"/>
+      <stop offset="100%" stop-color="#B498FF"/>
+    </linearGradient>
+    <!-- Pearl-gold switch knob -->
+    <radialGradient id="knobGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#EDE6D6"/>
+      <stop offset="100%" stop-color="#C9B896"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Outer soft shadow halo -->
+  <rect x="3" y="4" width="58" height="58" rx="16" fill="#000000" fill-opacity="0.45"/>
+
+  <!-- Main Obsidian Glass Squircle -->
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#obsBg)" stroke="url(#goldRim)" stroke-width="2"/>
+
+  <!-- Subtle inner glass bevel -->
+  <rect x="6" y="6" width="52" height="52" rx="13" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+
+  <!-- Top curved glass reflection highlight -->
+  <path d="M 19,6 H 45 C 52,6 58,12 58,19 V 26 C 45,31 19,31 6,24 V 19 C 6,12 12,6 19,6 Z" fill="url(#glassSheen)"/>
+
+  <!-- Top Control Pill (Gold Active ON) -->
+  <rect x="13" y="16" width="38" height="13" rx="6.5" fill="url(#goldTrack)"/>
+  <rect x="13.5" y="16.5" width="37" height="12" rx="6" fill="none" stroke="#FFF4CE" stroke-opacity="0.45" stroke-width="0.8"/>
+  <circle cx="44" cy="22.5" r="5" fill="#0D0F18" fill-opacity="0.30"/>
+  <circle cx="44" cy="22.5" r="4.5" fill="url(#knobGrad)"/>
+
+  <!-- Bottom Control Pill (Violet Accent) -->
+  <rect x="13" y="35" width="38" height="13" rx="6.5" fill="#1A1E33" stroke="url(#violetTrack)" stroke-width="1.6"/>
+  <rect x="15" y="37" width="17" height="9" rx="4.5" fill="url(#violetTrack)" fill-opacity="0.35"/>
+  <circle cx="20" cy="41.5" r="4.5" fill="url(#knobGrad)"/>
+</svg>

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Vyom OS v1.5 floating pill desktop through plasmashell.
-# Uses busctl (part of systemd) because Fedora has no "qdbus6" command.
+# Builds the Vyom OS v2.0 floating pill desktop + Folder View desktop icons through plasmashell.
 set -euo pipefail
 
 shell_eval() {
@@ -66,7 +65,7 @@ if (missing.length > 0) {
     tasks.writeConfig("launchers", [__LAUNCHERS__]);
     tasks.writeConfig("indicateAudioStreams", true);
 
-    // 3. Bottom-right compact floating Status & Control Center pill
+    // 3. Bottom-right compact floating Status, Notifications & Control Center pill
     var tray = new Panel("org.kde.panel");
     tray.location = "bottom";
     tray.height = 46;
@@ -75,7 +74,11 @@ if (missing.length > 0) {
     tray.floating = true;
     tray.hiding = "none";
 
-    tray.addWidget("org.kde.plasma.systemtray");
+    // Clean always-visible notification bell + tidy system tray + glossy Control Center + crisp clock
+    var notif = tray.addWidget("org.kde.plasma.notifications");
+    var sysTray = tray.addWidget("org.kde.plasma.systemtray");
+    sysTray.currentConfigGroup = ["General"];
+    sysTray.writeConfig("hiddenItems", ["org.kde.plasma.notifications"]);
     tray.addWidget("org.vyom.controlcenter");
 
     var clock = tray.addWidget("org.kde.plasma.digitalclock");
@@ -89,10 +92,19 @@ if (missing.length > 0) {
         try { p.opacity = mode; } catch (e) {}
     });
 
+    // Configure Folder View desktop icons + clean watermark-free 4K wallpaper
     desktops().forEach(function (d) {
         d.wallpaperPlugin = "org.kde.image";
         d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
         d.writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
+
+        d.currentConfigGroup = ["General"];
+        d.writeConfig("url", "desktop:/");
+        d.writeConfig("arrangement", 1);      // Top-to-bottom neat column along left edge
+        d.writeConfig("iconSize", 3);         // Clean medium-large crisp icons
+        d.writeConfig("labelWidth", 1);
+        d.writeConfig("textLines", 2);
+        d.writeConfig("viewMode", 0);
     });
 
     print("VYOM_OK " + hud.id + " " + dock.id + " " + tray.id);
@@ -111,13 +123,12 @@ HUD_ID=${BASH_REMATCH[1]}
 DOCK_ID=${BASH_REMATCH[2]}
 TRAY_ID=${BASH_REMATCH[3]}
 
-# panelOpacity: 0 adaptive (bare metal glass), 1 opaque (VM crisp solid)
 OPACITY=0
 [ "$VM" = true ] && OPACITY=1
 for id in "$HUD_ID" "$DOCK_ID" "$TRAY_ID"; do
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
 done
 
-echo "Vyom OS v1.5 floating layout applied (HUD=$HUD_ID, Dock=$DOCK_ID, Status=$TRAY_ID). Reloading Plasma..."
+echo "Vyom OS v2.0 layout applied (HUD=$HUD_ID, Dock=$DOCK_ID, Status=$TRAY_ID). Reloading Plasma..."
 sleep 6
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

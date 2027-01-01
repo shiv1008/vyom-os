@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Link
+Name=Trash
+Comment=View deleted files
+URL=trash:/
+Icon=user-trash-full

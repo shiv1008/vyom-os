@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Vyom OS v2.0 Pro (NVIDIA Open Kernel Modules — RTX 20 / Quadro T-series & newer)
+
+name: vyom-nvidia-open
+description: "Vyom OS v2.0 Pro - Obsidian & Gold Atomic Desktop with pre-baked NVIDIA Open Kernel Modules & Hybrid GPU support"
+
+base-image: ghcr.io/blue-build/base-images/fedora-kinoite-nvidia-open
+image-version: 45
+
+modules:
+  - from-file: common/files.yml
+  - from-file: common/packages.yml
+  - type: dnf
+    install:
+      packages:
+        - nvtop
+        - switcheroo-control
+  - from-file: common/flatpaks.yml
+  - from-file: common/scripts.yml
+  - type: initramfs
+  - type: signing

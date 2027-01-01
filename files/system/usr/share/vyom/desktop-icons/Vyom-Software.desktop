@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vyom Store
+Comment=Install Linux & Flatpak apps
+Exec=plasma-discover
+Icon=plasmadiscover
+Terminal=false
+Categories=System;

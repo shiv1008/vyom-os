@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="24" viewBox="0 0 168 24">
+  <g id="active-center">
+    <rect x="0" y="0" width="24" height="24" fill="none"/>
+    <circle cx="12" cy="12" r="9.5" fill="#221E1A" stroke="#E8BC6C" stroke-opacity="0.60" stroke-width="1.2"/>
+    <line x1="7.8" y1="12.5" x2="16.2" y2="12.5" stroke="#F2CE85" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="hover-center">
+    <rect x="28" y="0" width="24" height="24" fill="none"/>
+    <circle cx="40" cy="12" r="9.5" fill="#D4A13B" stroke="#FFF0BE" stroke-opacity="0.95" stroke-width="1.2"/>
+    <line x1="35.8" y1="12.5" x2="44.2" y2="12.5" stroke="#0D0F18" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="pressed-center">
+    <rect x="56" y="0" width="24" height="24" fill="none"/>
+    <circle cx="68" cy="12" r="9.5" fill="#A87D28" stroke="#E8BC6C" stroke-opacity="0.95" stroke-width="1.2"/>
+    <line x1="63.8" y1="12.5" x2="72.2" y2="12.5" stroke="#0D0F18" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="inactive-center">
+    <rect x="84" y="0" width="24" height="24" fill="none"/>
+    <circle cx="96" cy="12" r="9.5" fill="#181B29" stroke="#5C6480" stroke-opacity="0.35" stroke-width="1.2"/>
+    <line x1="91.8" y1="12.5" x2="100.2" y2="12.5" stroke="#8B93B0" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="hover-inactive-center">
+    <rect x="112" y="0" width="24" height="24" fill="none"/>
+    <circle cx="124" cy="12" r="9.5" fill="#B88B30" stroke="#F6D88F" stroke-opacity="0.80" stroke-width="1.2"/>
+    <line x1="119.8" y1="12.5" x2="128.2" y2="12.5" stroke="#0D0F18" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="pressed-inactive-center">
+    <rect x="140" y="0" width="24" height="24" fill="none"/>
+    <circle cx="152" cy="12" r="9.5" fill="#926C22" stroke="#E8BC6C" stroke-opacity="0.80" stroke-width="1.2"/>
+    <line x1="147.8" y1="12.5" x2="156.2" y2="12.5" stroke="#0D0F18" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

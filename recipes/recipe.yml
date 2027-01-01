@@ -1,48 +1,16 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS v1.5 - Phase 1: Obsidian & Gold Visual Core (KDE Plasma 6)
+# Vyom OS v2.0 (Phase 2: Native UX, Control Center Hub, Aurorae Buttons & Desktop Icons)
 
 name: vyom-os
-description: "Vyom OS v1.5 - Obsidian & Gold native Plasma 6 desktop with zero-artifact 9-slice theme, floating HUD/dock, unified GTK/Flatpak styling, and runtime diagnostics"
+description: "Vyom OS v2.0 - Obsidian & Gold native Plasma 6 desktop with Control Center v2, Notification Hub, Aurorae window buttons, clean 4K wallpaper, desktop icons, and atomic rollback"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest
 
 modules:
-  - type: files
-    files:
-      - source: system
-        destination: /
-
-  # Native OS packages, fonts, hardware controls & unified runtimes
-  - type: dnf
-    install:
-      packages:
-        - plymouth-plugin-script
-        - papirus-icon-theme
-        - papirus-icon-theme-dark
-        - rsms-inter-fonts
-        - brightnessctl
-        - bubblewrap
-        - pipewire-utils
-        - glx-utils
-        - openssl
-        - waydroid
-
-  # Auto-install Bottles for unified Windows .exe app support
-  - type: default-flatpaks
-    configurations:
-      - notify: true
-        scope: system
-        install:
-          - com.usebottles.bottles
-
-  # Post-copy branding, SVG validation, GTK/Flatpak bridges, legacy purge & auto-updates
-  - type: script
-    scripts:
-      - install-vyom.sh
-
-  # Refresh initramfs cleanly
+  - from-file: common/files.yml
+  - from-file: common/packages.yml
+  - from-file: common/flatpaks.yml
+  - from-file: common/scripts.yml
   - type: initramfs
-
-  # Sign container image with cosign
   - type: signing

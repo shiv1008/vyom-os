@@ -1,0 +1,17 @@
+type: dnf
+install:
+  packages:
+    - plymouth-plugin-script
+    - papirus-icon-theme
+    - papirus-icon-theme-dark
+    - rsms-inter-fonts
+    - brightnessctl
+    - bubblewrap
+    - pipewire-utils
+    - glx-utils
+    - power-profiles-daemon
+    - kdialog
+    - libnotify
+    - python3-pillow
+    - openssl
+    - waydroid

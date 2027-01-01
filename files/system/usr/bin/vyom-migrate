@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup. Stamped only when the layout really applied,
-# so a failed run is retried at the next login.
+# One-time per-version desktop setup (v2.0). Stamped only when the layout really applied.
 set -euo pipefail
 
-TARGET_VERSION="1.5"
+TARGET_VERSION="2.0"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
 
@@ -27,7 +26,7 @@ rm -rf "${HOME}/.local/share/plasma/plasmoids/org.vyom."* \
 
 kw() { kwriteconfig6 --notify --file "$1" --group "$2" --key "$3" "$4"; }
 
-# 2. Apply VyomObsidian v1.5 Plasma Theme, color scheme, cursors, icons & fonts
+# 2. Apply VyomObsidian Plasma Theme, color scheme, original icons & cursors, fonts
 plasma-apply-desktoptheme VyomObsidian 2>/dev/null || true
 kw plasmarc Theme name "VyomObsidian"
 
@@ -46,13 +45,45 @@ kw kdeglobals WM activeFont       "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1"
 kw kcminputrc Mouse cursorTheme   "Vyom-Obsidian-Cursors"
 kw kcminputrc Mouse cursorSize    "24"
 
-# Window buttons on the right
-kw kwinrc org.kde.kdecoration2 library        "org.kde.breeze"
-kw kwinrc org.kde.kdecoration2 theme          "Breeze"
+# 3. Sculpted Obsidian & Gold Minimize / Maximize / Close Window Buttons (Aurorae + Breeze fallback)
+kw breezerc Common OutlineCloseButton "true"
+kw breezerc Common ShadowSize "ShadowMedium"
+kw breezerc Common ShadowStrength "140"
+kw breezerc Common ShadowColor "212,175,55"
+kw breezerc Windeco ButtonSize "ButtonLarge"
+kw breezerc Windeco DrawBorderOnMaximizedWindows "false"
+
+if [ -f "/usr/share/aurorae/themes/VyomObsidian/VyomObsidianrc" ]; then
+  kw kwinrc org.kde.kdecoration2 library        "org.kde.kwin.aurorae"
+  kw kwinrc org.kde.kdecoration2 theme          "__aurorae__svg__VyomObsidian"
+else
+  kw kwinrc org.kde.kdecoration2 library        "org.kde.breeze"
+  kw kwinrc org.kde.kdecoration2 theme          "Breeze"
+fi
 kw kwinrc org.kde.kdecoration2 ButtonsOnLeft  "M"
 kw kwinrc org.kde.kdecoration2 ButtonsOnRight "IAX"
 
-# 3. Sync Unified GTK3 & GTK4 Obsidian & Gold styling for existing user accounts
+# 4. Global Command Palette (Super+Space -> KRunner centered floating search)
+kw krunnerrc General FreeFloating "true"
+kw krunnerrc General RetainPriorSearch "false"
+kw kglobalshortcutsrc "services/org.kde.krunner.desktop" "_launch" "Meta+Space	Alt+Space	Alt+F2	Search,Alt+Space	Alt+F2	Search,KRunner"
+
+# 5. Populate Vyom Desktop Icons (without deleting any existing user files on Desktop)
+DESKTOP_DIR="${HOME}/Desktop"
+if command -v xdg-user-dir >/dev/null 2>&1; then
+  DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
+fi
+mkdir -p "$DESKTOP_DIR"
+if [ -d /usr/share/vyom/desktop-icons ]; then
+  for dfile in /usr/share/vyom/desktop-icons/*.desktop; do
+    [ -f "$dfile" ] || continue
+    base="$(basename "$dfile")"
+    cp -f "$dfile" "${DESKTOP_DIR}/${base}"
+    chmod 0755 "${DESKTOP_DIR}/${base}"
+  done
+fi
+
+# 6. Sync Unified GTK3 & GTK4 Obsidian & Gold styling
 if [ -d /usr/share/vyom/gtk-defaults ]; then
   mkdir -p "${HOME}/.config/gtk-3.0" "${HOME}/.config/gtk-4.0"
   cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/settings.ini "${HOME}/.config/gtk-3.0/settings.ini"
@@ -61,7 +92,7 @@ if [ -d /usr/share/vyom/gtk-defaults ]; then
   cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/gtk.css      "${HOME}/.config/gtk-4.0/gtk.css"
 fi
 
-# 4. KWin Effects (blur strictly off inside virtual machines)
+# 7. KWin Effects (blur strictly off inside virtual machines)
 if systemd-detect-virt -q 2>/dev/null; then GLASS=false; else GLASS=true; fi
 kw kwinrc Plugins blurEnabled     "$GLASS"
 kw kwinrc Plugins contrastEnabled "$GLASS"
@@ -74,7 +105,7 @@ kw kwinrc Plugins scaleEnabled     "true"
 
 kw konsolerc "Desktop Entry" DefaultProfile "VyomObsidian.profile"
 
-# 5. Purge ALL Plasma SVG & QML caches so v1.5 9-slice SVGs load immediately
+# 8. Purge ALL Plasma SVG, icon & QML caches so v2.0 assets load cleanly
 rm -rf "${HOME}/.cache/icon-cache.kcache" \
        "${HOME}/.cache/plasma_theme_"* \
        "${HOME}/.cache/plasma-svgelements"* \
@@ -87,7 +118,7 @@ if [ "$GLASS" = false ]; then
   done
 fi
 
-# 6. Panels, Start menu, HUD, Control Center, wallpaper
+# 9. Panels, Start menu, HUD, Control Center v2, Desktop Icons, Wallpaper
 if ! /usr/bin/vyom-apply-layout; then
   echo "vyom-migrate: layout failed; it will run again at next login" >&2
   exit 1

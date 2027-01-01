@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vyom OS v1.5 — Real Runtime Health & Visual Integrity Diagnostics
+# Vyom OS v2.0 — Real Runtime Health & Visual Integrity Diagnostics
 set -uo pipefail
 
 PASS_COUNT=0
@@ -22,7 +22,7 @@ fail() { FAIL_COUNT=$((FAIL_COUNT + 1)); printf "%-14s %sFAIL%s - %s\n" "[$1]" "
 info() { printf "%-14s %s\n" "[$1]" "$2"; }
 
 echo "${C_GOLD}============================================================${C_RESET}"
-echo "${C_GOLD}  VYOM OS v1.5 // RUNTIME & VISUAL DIAGNOSTICS (vyom-doctor)${C_RESET}"
+echo "${C_GOLD}  VYOM OS v2.0 // RUNTIME & VISUAL DIAGNOSTICS (vyom-doctor)${C_RESET}"
 echo "${C_GOLD}============================================================${C_RESET}"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
@@ -30,10 +30,10 @@ info "OS" "$PRETTY"
 info "KERNEL" "$(uname -r)"
 
 STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
-if [ "$STAMP" = "1.5" ]; then
+if [ "$STAMP" = "2.0" ]; then
   ok "MIGRATION" "Desktop config version: $STAMP"
 else
-  warn "MIGRATION" "Desktop config version is '$STAMP' (expected 1.5; run vyom-reset-desktop)"
+  warn "MIGRATION" "Desktop config version is '$STAMP' (expected 2.0; run vyom-reset-desktop)"
 fi
 
 if pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1; then
@@ -57,7 +57,7 @@ if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   done
   SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
   if [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ]; then
-    ok "THEME_SVG" "VyomObsidian v1.5 active (hint-stretch-borders verified, zero .svgz shadows)"
+    ok "THEME_SVG" "VyomObsidian active (hint-stretch-borders verified, zero .svgz shadows)"
   elif [ -n "$SHADOW_SVGZ" ]; then
     fail "THEME_SVG" "Shadowing .svgz found: $SHADOW_SVGZ"
   else
@@ -65,6 +65,26 @@ if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   fi
 else
   warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME' (expected VyomObsidian; run vyom-reset-desktop)"
+fi
+
+# Aurorae Window Decoration (Minimize / Maximize / Close) Audit
+WINDECO=$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme 2>/dev/null || echo "unknown")
+if [ "$WINDECO" = "__aurorae__svg__VyomObsidian" ] && [ -f "/usr/share/aurorae/themes/VyomObsidian/close.svg" ]; then
+  ok "WIN_BUTTONS" "VyomObsidian sculpted Min/Max/Close decoration active"
+else
+  warn "WIN_BUTTONS" "Active decoration is '$WINDECO' (run vyom-reset-desktop)"
+fi
+
+# Desktop Icons Audit
+DESKTOP_DIR="${HOME}/Desktop"
+command -v xdg-user-dir >/dev/null 2>&1 && DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
+D_COUNT=$(find "$DESKTOP_DIR" -maxdepth 1 -name "Vyom-*.desktop" 2>/dev/null | wc -l || true)
+D_COUNT=${D_COUNT//[^0-9]/}
+D_COUNT=${D_COUNT:-0}
+if [ "$D_COUNT" -ge 4 ]; then
+  ok "DESKTOP" "$D_COUNT Vyom desktop icons active in $DESKTOP_DIR"
+else
+  warn "DESKTOP" "Only $D_COUNT Vyom desktop icons found (run vyom-reset-desktop)"
 fi
 
 # Unified GTK3/GTK4 Dark Obsidian Audit
@@ -75,11 +95,11 @@ else
 fi
 
 [ -f "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png" ] \
-  && ok "WALLPAPER" "4K Vyom Obsidian Horizon installed" \
+  && ok "WALLPAPER" "4K Vyom Obsidian Horizon installed (watermark-cleaned)" \
   || warn "WALLPAPER" "4K wallpaper missing"
 
 [ -f "/usr/share/icons/Vyom-Obsidian/index.theme" ] \
-  && ok "ICONS" "Vyom-Obsidian Glass icons installed" \
+  && ok "ICONS" "Vyom-Obsidian Glass icons + glossy vyom-control installed" \
   || warn "ICONS" "Icon theme missing"
 
 [ -f "/usr/share/icons/Vyom-Obsidian-Cursors/cursors/default" ] \
@@ -88,7 +108,7 @@ fi
 
 # Live Desktop Applets Check
 RC="${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
-for item in org.vyom.hud:HUD org.vyom.controlcenter:CONTROL org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK; do
+for item in org.vyom.hud:HUD org.vyom.controlcenter:CONTROL org.kde.plasma.notifications:NOTIFY org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK; do
   if grep -qx "plugin=${item%%:*}" "$RC" 2>/dev/null; then
     ok "${item##*:}" "Active on desktop"
   else
@@ -96,9 +116,11 @@ for item in org.vyom.hud:HUD org.vyom.controlcenter:CONTROL org.kde.plasma.kicko
   fi
 done
 
-# Real Plasma Shell QML / Runtime Error Audit
-QML_ERRS=$(journalctl --user -u plasma-plasmashell.service -b --priority=err --no-pager 2>/dev/null \
-  | grep -Ei "org\.vyom\.|TypeError|ReferenceError|module .* is not installed" | wc -l || echo 0)
+# Real Plasma Shell QML / Runtime Error Audit (pipefail-safe integer counter)
+QML_ERRS=$( (journalctl --user -u plasma-plasmashell.service -b --priority=err --no-pager 2>/dev/null || true) \
+  | { grep -Eic "org\.vyom\.|TypeError|ReferenceError|module .* is not installed" || true; } )
+QML_ERRS=${QML_ERRS//[^0-9]/}
+QML_ERRS=${QML_ERRS:-0}
 if [ "$QML_ERRS" -eq 0 ]; then
   ok "PLASMA_LOG" "Zero Vyom QML/runtime errors in current boot"
 else

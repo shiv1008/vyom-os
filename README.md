@@ -1,17 +1,13 @@
-# Vyom OS (v1.5 — Phase 1: Obsidian & Gold Visual Core)
+# Vyom OS (v2.0 — Phase 2: Native UX, Control Center Hub & Visual Polish)
 
 [![Build Vyom OS](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml/badge.svg)](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml)
 
-**Vyom OS v1.5** completes **Phase 1 (Visual Core & Runtime Diagnostics)** of the Vyom OS roadmap: a native **KDE Plasma 6** atomic desktop operating system with a zero-artifact **Obsidian, Violet & Warm Gold** theme across Plasma, Qt, GTK3, GTK4, and Flatpak apps.
+**Vyom OS v2.0** completes **Phase 2** of the Vyom OS roadmap: a refined **KDE Plasma 6** atomic desktop operating system featuring a complete Obsidian & Gold Control Center with integrated Notifications & One-Click Atomic Rollback, sculpted window buttons, watermark-free 4K wallpaper, desktop icons, `Super+Space` Command Palette, `plasma-setup` first-boot onboarding, and modular Intel/AMD + NVIDIA BlueBuild editions.
 
-## What's New in Phase 1 (v1.5)
-- **Zero-Artifact 9-Slice Plasma Theme (`VyomObsidian` v1.5):** Hand-verified `panel-background.svg` and `dialogs/background.svg` across base, `translucent/`, `opaque/`, and `solid/` variants with `hint-stretch-borders` and open exterior gold hairlines—permanently eliminating repeating grey tile blocks and hollow corner cutouts on both bare metal and VirtualBox VMs.
-- **True Floating Pill Layout:** Centered floating Top HUD (`VYOM OS // HUD`), compact fit-to-content floating Bottom Dock (Start Menu + pinned apps), and a dedicated floating Bottom-Right Status Pill (System Tray, Control Center, Clock).
-- **Unified Qt + GTK3/4 + Flatpak Dark Obsidian Styling:** Matching color scheme (`VyomObsidianGold.colors`), GTK3/GTK4 CSS overrides, and system-wide Flatpak theme bridges so third-party apps match the Obsidian & Gold glass aesthetic.
-- **Honest Runtime `vyom-doctor` v1.5:** Audits real SVG `hint-stretch-borders` integrity, checks for shadowing `.svgz` files, scans live `plasmashell` journal errors, inspects GPU acceleration vs. `llvmpipe`, checks PipeWire audio sinks, and verifies atomic update readiness.
-
-## Commands Inside Vyom OS
-- `vyom-doctor` — Full runtime health, SVG integrity, QML log, GPU, audio, update, and app-runtime audit.
-- `vyom-update` / `vyom-update status` / `vyom-update rollback` — Manage atomic OS updates and instant rollback.
-- `vyom-reset-desktop` — Reapply the pristine v1.5 floating HUD, dock, status pill, theme, and GTK sync anytime.
-- `vyom-setup all` — Initialize unified Windows (Bottles) & Android (Waydroid) app support.
+## Highlights in Phase 2 (v2.0)
+- **Control Center v2.0 + Integrated Notifications Hub:** Redesigned Obsidian & Gold glass panel with a matching glossy `vyom-control` icon, 2×2 quick tiles (Network, Bluetooth, Night Light, Power Mode), custom tick-free capsule sliders (Volume + Display Brightness), inline Notifications controls (DND toggle, Test, Manage) + tray notification bell, Media card, and **One-Click Atomic Rollback** (`bootc rollback` with confirmation).
+- **Sculpted Minimize / Maximize / Close Window Buttons:** Native `VyomObsidian` Aurorae window decoration with warm Gold minimize, Violet-Gold maximize/restore, and Ruby-Gold close `×` buttons.
+- **Clean 4K Wallpaper:** Automated build-time `vyom-clean-wallpaper` removes the bottom-right corner watermark from the 4K Obsidian Horizon wallpaper seamlessly.
+- **Desktop Icons Out of the Box:** Folder View desktop pre-populated with clean shortcuts (`Home`, `Trash`, `Vyom Store`, `Windows Apps`, `Vyom Health`, `Settings`).
+- **Command Palette & Onboarding:** `Super+Space` floating KRunner search, `plasma-setup` first-boot wizard support, and modular `recipes/common/` + `vyom-nvidia-open.yml` / `vyom-nvidia-legacy.yml` editions.
+- **Fixed `vyom-doctor` v2.0:** `pipefail`-safe QML log check plus live checks for Aurorae window buttons, desktop icons, and notification applet (`0 FAIL`).

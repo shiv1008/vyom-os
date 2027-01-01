@@ -7,12 +7,12 @@
       }
     ],
     "Category": "System Information",
-    "Description": "Obsidian & Gold Control Center and System Hub",
+    "Description": "Obsidian & Gold v2.0 Control Center with Notifications, Power Profiles, Capsule Sliders, and Atomic Rollback",
     "Icon": "vyom-control",
     "Id": "org.vyom.controlcenter",
     "License": "Apache-2.0",
     "Name": "Vyom Control Center",
-    "Version": "1.5"
+    "Version": "2.0"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }

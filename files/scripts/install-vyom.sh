@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS v1.5 (Phase 1: Obsidian & Gold Visual Core) Build Setup ==="
+echo "=== Vyom OS v2.0 (Phase 2: Native UX, Control Center Hub & Visual Polish) Build Setup ==="
 
 # 1. Hard-purge any legacy v1.0 / v1.1 overlay files
 rm -rf /usr/share/vyom-cosmic \
@@ -13,10 +13,10 @@ rm -rf /usr/share/vyom-cosmic \
        /etc/xdg/autostart/*atmosphere*.desktop \
        /etc/xdg/autostart/*cosmic*.desktop
 
-# 2. Ensure no legacy .svgz files shadow our verified v1.5 VyomObsidian SVGs
+# 2. Ensure no legacy .svgz files shadow our verified VyomObsidian SVGs
 find /usr/share/plasma/desktoptheme/VyomObsidian -name "*.svgz" -delete 2>/dev/null || true
 
-# Verify every 9-slice SVG has hint-stretch-borders at build time
+# Build-time validation of 9-slice Plasma SVGs & Aurorae window buttons
 for svg in \
   /usr/share/plasma/desktoptheme/VyomObsidian/widgets/panel-background.svg \
   /usr/share/plasma/desktoptheme/VyomObsidian/opaque/widgets/panel-background.svg \
@@ -30,13 +30,28 @@ for svg in \
   fi
 done
 
-# 3. Sanitize line endings & enforce executable permissions on all Vyom tools
+for asvg in decoration.svg close.svg maximize.svg restore.svg minimize.svg; do
+  if [ ! -f "/usr/share/aurorae/themes/VyomObsidian/$asvg" ]; then
+    echo "ERROR: Missing Aurorae window decoration asset: $asvg" >&2
+    exit 1
+  fi
+done
+
+# 3. Sanitize line endings & enforce executable permissions on all Vyom tools & desktop icons
 for bin in /usr/bin/vyom-migrate /usr/bin/vyom-doctor /usr/bin/vyom-update \
            /usr/bin/vyom-setup /usr/bin/vyom-apply-layout /usr/bin/vyom-cc-helper \
-           /usr/bin/vyom-hud-stats /usr/bin/vyom-reset-desktop; do
+           /usr/bin/vyom-cc-privileged /usr/bin/vyom-hud-stats /usr/bin/vyom-reset-desktop \
+           /usr/bin/vyom-clean-wallpaper; do
   if [ -f "$bin" ]; then
     sed -i 's/\r$//' "$bin"
     chmod 0755 "$bin"
+  fi
+done
+
+for dfile in /etc/skel/Desktop/*.desktop /usr/share/vyom/desktop-icons/*.desktop; do
+  if [ -f "$dfile" ]; then
+    sed -i 's/\r$//' "$dfile"
+    chmod 0755 "$dfile"
   fi
 done
 
@@ -47,20 +62,32 @@ for cfg in /usr/lib/systemd/user/vyom-migrate.service /etc/profile.d/vyom-prompt
   fi
 done
 
-# Fail the image build, not the desktop, if any Vyom script has a syntax error
+# Fail the image build, not the desktop, if any Bash script has a syntax error
 for s in /usr/bin/vyom-*; do
-  [ -f "$s" ] && bash -n "$s"
+  if [ -f "$s" ] && head -n 1 "$s" | grep -q "bash"; then
+    bash -n "$s"
+  fi
 done
 
-# Optional crisp monospace font & playerctl for live media card (non-fatal)
-dnf5 -y install jetbrains-mono-fonts playerctl 2>/dev/null || true
-
-# 4. Rebuild icon theme cache cleanly
-if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian 2>/dev/null || true
+# 4. Surgically remove bottom-right watermark from 4K Vyom Obsidian Horizon wallpaper
+if [ -x /usr/bin/vyom-clean-wallpaper ]; then
+  for wp in /usr/share/wallpapers/VyomObsidian/contents/images/*.png \
+            /usr/share/wallpapers/VyomObsidian/contents/images/*.jpg; do
+    [ -f "$wp" ] && /usr/bin/vyom-clean-wallpaper "$wp" || true
+  done
 fi
 
-# 5. System-wide Flatpak theme bridge (so Flatpak apps inherit GTK3/GTK4 Obsidian CSS & icons)
+# 5. Optional crisp monospace font, playerctl, and Plasma Setup onboarding (non-fatal)
+dnf5 -y install jetbrains-mono-fonts playerctl 2>/dev/null || true
+dnf5 -y install plasma-setup plasma-login-manager 2>/dev/null || true
+
+# 6. Rebuild icon theme caches cleanly (so new glossy vyom-control.svg loads immediately)
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian 2>/dev/null || true
+  gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
+fi
+
+# 7. System-wide Flatpak theme bridge
 mkdir -p /var/lib/flatpak/overrides
 cat <<'EOF' > /var/lib/flatpak/overrides/global
 [Context]
@@ -72,12 +99,12 @@ XCURSOR_THEME=Vyom-Obsidian-Cursors
 XCURSOR_SIZE=24
 EOF
 
-# 6. Official OS Branding (preserves Fedora VERSION_ID for DNF/Flatpak compatibility)
+# 8. Official OS Branding (v2.0)
 OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 1.5 (Obsidian Visual Core)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 2.0 (Obsidian Native)"/' \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -95,16 +122,15 @@ if [ -f "$OS_RELEASE" ]; then
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
 
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="1.5"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="1.5"' >> "$OS_RELEASE"
+    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="2.0"/' "$OS_RELEASE" \
+    || echo 'IMAGE_VERSION="2.0"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="1.5"
-VYOM_CODENAME="Obsidian Visual Core"
+VYOM_VERSION="2.0"
+VYOM_CODENAME="Obsidian Native"
 EOF
 
-# KDE System Settings -> About This System branding
 mkdir -p /etc/xdg
 cat <<'EOF' > /etc/xdg/kcm-about-distrorc
 [General]
@@ -112,10 +138,16 @@ LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
 Variant=Obsidian & Gold Native Edition
 UseOSReleaseVersion=false
-Version=1.5
+Version=2.0
 EOF
 
-# 7. Unified Background Automatic Updates (uupd primary, stage-only bootc fallback)
+# 9. Enable Power Profiles & Plasma Setup (first-boot wizard only triggers on fresh installs with 0 users)
+systemctl enable power-profiles-daemon.service 2>/dev/null || true
+if systemctl list-unit-files plasma-setup.service 2>/dev/null | grep -q 'plasma-setup.service'; then
+  systemctl enable plasma-setup.service 2>/dev/null || true
+fi
+
+# 10. Unified Background Automatic Updates (uupd primary, stage-only bootc fallback)
 if ! command -v uupd >/dev/null 2>&1; then
   (dnf5 -y copr enable ublue-os/packages && dnf5 -y install uupd && dnf5 -y copr disable ublue-os/packages) || true
 fi
@@ -138,7 +170,7 @@ EOF
   echo "Configured stage-only automatic updates via bootc-fetch-apply-updates.timer"
 fi
 
-# 8. Enable automatic one-time per-version desktop & VFX migration for all logins
+# 11. Enable automatic one-time per-version desktop & VFX migration for all logins
 systemctl --global enable vyom-migrate.service
 
-echo "=== Vyom OS v1.5 Build Setup Complete ==="
+echo "=== Vyom OS v2.0 Build Setup Complete ==="
