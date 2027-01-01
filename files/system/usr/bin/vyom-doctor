@@ -86,7 +86,7 @@ if [ "$HEAL" = true ]; then
 fi
 
 log "${C_GOLD}============================================================${C_RESET}"
-log "${C_GOLD}  VYOM OS v2.7 // OBSIDIAN MASTER & SENTINEL DIAGNOSTICS${C_RESET}"
+log "${C_GOLD}  VYOM OS 3.1 // OBSIDIAN MASTER & SENTINEL DIAGNOSTICS${C_RESET}"
 log "${C_GOLD}============================================================${C_RESET}"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
@@ -101,7 +101,7 @@ else
 fi
 
 STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
-[ "$STAMP" = "2.7" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 2.7)"
+[ "$STAMP" = "3.1" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 3.1)"
 
 pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1 \
   && fail "CLEANUP" "Legacy overlay process detected" \
@@ -118,7 +118,7 @@ if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   done
   SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
   [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ] \
-    && ok "THEME_SVG" "VyomObsidian v2.7 zero-line 9-slice active (zero seams, zero .svgz)" \
+    && ok "THEME_SVG" "VyomObsidian 3.1 zero-line 9-slice active (zero seams, zero .svgz)" \
     || fail "THEME_SVG" "Theme SVG validation failed"
 else
   warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME'"
@@ -140,7 +140,7 @@ D_COUNT=${D_COUNT//[^0-9]/}; D_COUNT=${D_COUNT:-0}
   || warn "GTK_SYNC" "GTK3/GTK4 CSS missing (run vyom-doctor --heal)"
 
 RC="${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc"
-for item in org.vyom.hud:HUD org.vyom.omnisearch:OMNIBAR org.vyom.controlcenter:CONTROL org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK; do
+for item in org.vyom.hud:HUD org.vyom.omnisearch:OMNIBAR org.vyom.controlcenter:CONTROL org.kde.plasma.kickoff:START org.kde.plasma.icontasks:DOCK org.kde.plasma.showdesktop:PEEK; do
   grep -qx "plugin=${item%%:*}" "$RC" 2>/dev/null \
     && ok "${item##*:}" "Active on desktop" \
     || fail "${item##*:}" "Not on desktop (run vyom-reset-desktop)"

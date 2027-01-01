@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Builds the Vyom OS v2.6 (Obsidian Unity) 4-pill floating desktop + Folder View icons.
+# Builds the Vyom OS 3.1 (Obsidian Master) Desktop:
+#   - Top-center floating HUD pill (5 independent popups: VYOM OS, Time/Calendar, CPU, RAM, NET)
+#   - Full-width bottom taskbar (OmniSearch Left | Start + App Dock Center | Dedicated Status Popups + Peek at Desktop Right)
 set -euo pipefail
 
 shell_eval() {
@@ -27,7 +29,9 @@ VM=false
 if systemd-detect-virt -q 2>/dev/null; then VM=true; fi
 
 JS=$(cat <<'JSEOF'
-var need = ["org.vyom.hud", "org.vyom.omnisearch", "org.vyom.controlcenter", "org.kde.plasma.kickoff", "org.kde.plasma.icontasks"];
+var need = ["org.vyom.hud", "org.vyom.omnisearch", "org.vyom.controlcenter",
+            "org.kde.plasma.kickoff", "org.kde.plasma.icontasks",
+            "org.kde.plasma.panelspacer", "org.kde.plasma.showdesktop"];
 var missing = need.filter(function (t) { return knownWidgetTypes.indexOf(t) < 0; });
 
 if (missing.length > 0) {
@@ -35,7 +39,7 @@ if (missing.length > 0) {
 } else {
     panels().forEach(function (p) { p.remove(); });
 
-    // 1. Top-center floating HUD pill (Brand + Live Clock & Date + Calendar + CPU/RAM/NET)
+    // 1. Top-center floating HUD pill (5 independent popups: VYOM OS, Time/Calendar, CPU, RAM, NET)
     var hud = new Panel("org.kde.panel");
     hud.location = "top";
     hud.height = 44;
@@ -45,32 +49,28 @@ if (missing.length > 0) {
     hud.hiding = "none";
     hud.addWidget("org.vyom.hud");
 
-    // 2. Bottom-left floating OmniSearch pill (Fills empty left corner; Super+Space Master Search/Web/Terminal/AI)
-    var searchPanel = new Panel("org.kde.panel");
-    searchPanel.location = "bottom";
-    searchPanel.height = 46;
-    searchPanel.lengthMode = "fit";
-    searchPanel.alignment = "left";
-    searchPanel.floating = true;
-    searchPanel.hiding = "none";
-    var omni = searchPanel.addWidget("org.vyom.omnisearch");
+    // 2. Full-width bottom taskbar (Windows-familiar span with all Vyom Master widgets + Peek at Desktop)
+    var bar = new Panel("org.kde.panel");
+    bar.location = "bottom";
+    bar.height = 48;
+    bar.lengthMode = "fill";
+    bar.alignment = "center";
+    bar.floating = false;
+    bar.hiding = "none";
+
+    // Left: Vyom OmniSearch (Apps, Files, Web, Terminal, AI)
+    var omni = bar.addWidget("org.vyom.omnisearch");
     omni.globalShortcut = "Meta+Space";
 
-    // 3. Bottom-center floating App Dock (Start + Pinned + ALL Open Apps, Files & Folders)
-    var dock = new Panel("org.kde.panel");
-    dock.location = "bottom";
-    dock.height = 54;
-    dock.lengthMode = "fit";
-    dock.alignment = "center";
-    dock.floating = true;
-    dock.hiding = "none";
+    bar.addWidget("org.kde.plasma.panelspacer");
 
-    var start = dock.addWidget("org.kde.plasma.kickoff");
+    // Center: Diamond-V Start Button + Pinned & Running Apps
+    var start = bar.addWidget("org.kde.plasma.kickoff");
     start.currentConfigGroup = ["General"];
     start.writeConfig("icon", "vyom-start");
     start.globalShortcut = "Alt+F1";
 
-    var tasks = dock.addWidget("org.kde.plasma.icontasks");
+    var tasks = bar.addWidget("org.kde.plasma.icontasks");
     tasks.currentConfigGroup = ["General"];
     tasks.writeConfig("launchers", [__LAUNCHERS__]);
     tasks.writeConfig("indicateAudioStreams", true);
@@ -78,19 +78,14 @@ if (missing.length > 0) {
     tasks.writeConfig("showOnlyCurrentScreen", false);
     tasks.writeConfig("showOnlyCurrentActivity", false);
 
-    // 4. Bottom-right unified Glossy Status, Notifications & Control Center pill
-    //    (Zero stock System Tray clutter, zero giant empty popup, zero redundant clock!)
-    var tray = new Panel("org.kde.panel");
-    tray.location = "bottom";
-    tray.height = 46;
-    tray.lengthMode = "fit";
-    tray.alignment = "right";
-    tray.floating = true;
-    tray.hiding = "none";
-    tray.addWidget("org.vyom.controlcenter");
+    bar.addWidget("org.kde.plasma.panelspacer");
+
+    // Right: Dedicated Glossy Status Popups (Network, Volume, Notifications, Control Center, Battery) + Peek at Desktop
+    bar.addWidget("org.vyom.controlcenter");
+    bar.addWidget("org.kde.plasma.showdesktop");
 
     var mode = __VM__ ? "opaque" : "adaptive";
-    [hud, searchPanel, dock, tray].forEach(function (p) {
+    [hud, bar].forEach(function (p) {
         try { p.opacity = mode; } catch (e) {}
     });
 
@@ -109,7 +104,7 @@ if (missing.length > 0) {
         d.writeConfig("viewMode", 0);
     });
 
-    print("VYOM_OK " + hud.id + " " + searchPanel.id + " " + dock.id + " " + tray.id);
+    print("VYOM_OK " + hud.id + " " + bar.id);
 }
 JSEOF
 )
@@ -117,21 +112,19 @@ JS=${JS/__LAUNCHERS__/$LAUNCHERS}
 JS=${JS/__VM__/$VM}
 
 OUT=$(shell_eval "$JS") || { echo "vyom-apply-layout: Plasma rejected the layout script" >&2; exit 1; }
-if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+)\ ([0-9]+)\ ([0-9]+)\ ([0-9]+) ]]; then
+if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+)\ ([0-9]+) ]]; then
   echo "vyom-apply-layout: layout not applied: $OUT" >&2
   exit 1
 fi
 HUD_ID=${BASH_REMATCH[1]}
-OMNI_ID=${BASH_REMATCH[2]}
-DOCK_ID=${BASH_REMATCH[3]}
-TRAY_ID=${BASH_REMATCH[4]}
+BAR_ID=${BASH_REMATCH[2]}
 
 OPACITY=0
 [ "$VM" = true ] && OPACITY=1
-for id in "$HUD_ID" "$OMNI_ID" "$DOCK_ID" "$TRAY_ID"; do
+for id in "$HUD_ID" "$BAR_ID"; do
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
 done
 
-echo "Vyom OS v2.6 layout applied (HUD=$HUD_ID, OmniBar=$OMNI_ID, Dock=$DOCK_ID, Control=$TRAY_ID). Reloading Plasma..."
+echo "Vyom OS 3.1 layout applied (TopHUD=$HUD_ID, BottomBar=$BAR_ID). Reloading Plasma..."
 sleep 6
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

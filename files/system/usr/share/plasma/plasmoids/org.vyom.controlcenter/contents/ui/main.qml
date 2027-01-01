@@ -33,7 +33,7 @@ PlasmoidItem {
     property string mediaTitle: "Nothing playing"
     property string mediaArtist: ""
     property bool mediaPlaying: false
-    property string osVersion: "2.7"
+    property string osVersion: "3.1"
 
     property int notifCount: notifLoader.item ? notifLoader.item.unreadCount : 0
 

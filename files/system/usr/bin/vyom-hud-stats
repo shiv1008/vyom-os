@@ -1,7 +1,210 @@
 #!/usr/bin/env bash
-# Prints: cpu%|ramUsedGB|ramTotalGB|downBytesPerSec|upBytesPerSec|volume%
+# Vyom OS v3.1 — Top HUD Telemetry Engine (Fast Poll + On-Demand Detailed JSON)
 set -uo pipefail
 export LC_ALL=C
+
+MODE="${1:-poll}"
+SUB="${2:-}"
+
+if [ "$MODE" = "detail" ]; then
+  python3 - "$SUB" <<'PYEOF'
+import json, os, platform, subprocess, sys
+
+sub = sys.argv[1] if len(sys.argv) > 1 else "sys"
+
+def run_cmd(cmd):
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=2).strip()
+    except Exception:
+        return ""
+
+def human_bytes(n):
+    n = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024.0:
+            return f"{n:.1f} {unit}"
+        n /= 1024.0
+    return f"{n:.1f} PB"
+
+if sub == "sys":
+    os_name = "Vyom OS 3.1 (Obsidian Master)"
+    try:
+        with open("/etc/os-release", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("PRETTY_NAME="):
+                    os_name = line.split("=", 1)[1].strip().strip('"')
+                    break
+    except OSError:
+        pass
+    uptime_str = "Just booted"
+    try:
+        with open("/proc/uptime", "r", encoding="utf-8") as f:
+            secs = int(float(f.read().split()[0]))
+        d, rem = divmod(secs, 86400)
+        h, rem = divmod(rem, 3600)
+        m, _ = divmod(rem, 60)
+        parts = []
+        if d: parts.append(f"{d}d")
+        if h: parts.append(f"{h}h")
+        parts.append(f"{m}m")
+        uptime_str = " ".join(parts)
+    except OSError:
+        pass
+    mem_gb = 0.0
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    mem_gb = int(line.split()[1]) / 1048576.0
+                    break
+    except OSError:
+        pass
+    mode = "Low-Spec E-Waste Mode" if (os.path.exists("/etc/vyom/lite-edition") or mem_gb < 6.0) else "Standard Performance"
+    print(json.dumps({
+        "os": os_name,
+        "kernel": platform.release(),
+        "host": platform.node(),
+        "uptime": uptime_str,
+        "mode": mode,
+        "ram": f"{mem_gb:.1f} GB",
+    }))
+
+elif sub == "cpu":
+    model = "Unknown CPU"
+    cores = os.cpu_count() or 1
+    freq_mhz = 0.0
+    try:
+        with open("/proc/cpuinfo", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("model name") and model == "Unknown CPU":
+                    model = line.split(":", 1)[1].strip()
+                elif line.startswith("cpu MHz") and freq_mhz == 0.0:
+                    try:
+                        freq_mhz = float(line.split(":", 1)[1].strip())
+                    except ValueError:
+                        pass
+    except OSError:
+        pass
+    load = "0.00  0.00  0.00"
+    try:
+        with open("/proc/loadavg", "r", encoding="utf-8") as f:
+            p = f.read().split()
+            load = f"{p[0]} · {p[1]} · {p[2]}"
+    except OSError:
+        pass
+    temp = "N/A"
+    try:
+        for d in sorted(os.listdir("/sys/class/thermal")):
+            tp = os.path.join("/sys/class/thermal", d, "temp")
+            if os.path.isfile(tp):
+                val = int(open(tp).read().strip())
+                if val > 1000:
+                    temp = f"{val / 1000.0:.0f}°C"
+                    break
+    except Exception:
+        pass
+    procs = []
+    ps_out = run_cmd(["ps", "-eo", "comm,%cpu", "--sort=-%cpu", "--no-headers"])
+    for line in ps_out.splitlines():
+        parts = line.rsplit(None, 1)
+        if len(parts) == 2 and parts[0] not in ("ps", "vyom-hud-stats", "python3"):
+            procs.append({"name": parts[0], "val": f"{parts[1]}%"})
+        if len(procs) >= 5:
+            break
+    print(json.dumps({
+        "model": model,
+        "cores": str(cores),
+        "freq": f"{freq_mhz / 1000.0:.2f} GHz" if freq_mhz > 0 else "Auto",
+        "load": load,
+        "temp": temp,
+        "procs": procs,
+    }))
+
+elif sub == "ram":
+    info = {}
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as f:
+            for line in f:
+                k, v = line.split(":", 1)
+                info[k] = int(v.strip().split()[0]) * 1024
+    except OSError:
+        pass
+    total = info.get("MemTotal", 1)
+    avail = info.get("MemAvailable", 0)
+    used = max(0, total - avail)
+    cached = info.get("Cached", 0) + info.get("Buffers", 0)
+    swap_t = info.get("SwapTotal", 0)
+    swap_f = info.get("SwapFree", 0)
+    swap_u = max(0, swap_t - swap_f)
+    pct = int(round(used * 100.0 / max(1, total)))
+    procs = []
+    ps_out = run_cmd(["ps", "-eo", "comm,rss", "--sort=-rss", "--no-headers"])
+    for line in ps_out.splitlines():
+        parts = line.rsplit(None, 1)
+        if len(parts) == 2:
+            try:
+                mb = int(parts[1]) / 1024.0
+                procs.append({"name": parts[0], "val": f"{mb:.0f} MB"})
+            except ValueError:
+                pass
+        if len(procs) >= 5:
+            break
+    print(json.dumps({
+        "pct": pct,
+        "used": human_bytes(used),
+        "avail": human_bytes(avail),
+        "total": human_bytes(total),
+        "cached": human_bytes(cached),
+        "swap": f"{human_bytes(swap_u)} / {human_bytes(swap_t)}" if swap_t > 0 else "Off",
+        "procs": procs,
+    }))
+
+elif sub == "net":
+    iface = "None"
+    ip_addr = "Not assigned"
+    state = "Disconnected"
+    rx_tot = 0
+    tx_tot = 0
+    route = run_cmd(["ip", "-o", "route", "get", "1.1.1.1"])
+    if route:
+        tokens = route.split()
+        if "dev" in tokens:
+            iface = tokens[tokens.index("dev") + 1]
+        if "src" in tokens:
+            ip_addr = tokens[tokens.index("src") + 1]
+        state = "Connected"
+    else:
+        addrs = run_cmd(["ip", "-4", "-o", "addr", "show", "scope", "global"])
+        if addrs:
+            line = addrs.splitlines()[0].split()
+            if len(line) >= 4:
+                iface = line[1]
+                ip_addr = line[3].split("/")[0]
+                state = "Local Link"
+    try:
+        with open("/proc/net/dev", "r", encoding="utf-8") as f:
+            for line in f.readlines()[2:]:
+                name, rest = line.split(":", 1)
+                name = name.strip()
+                if iface != "None" and name != iface:
+                    continue
+                if iface == "None" and name.startswith(("lo", "waydroid", "virbr", "veth", "docker", "podman")):
+                    continue
+                cols = rest.split()
+                rx_tot += int(cols[0])
+                tx_tot += int(cols[8])
+    except OSError:
+        pass
+    print(json.dumps({
+        "iface": iface,
+        "state": state,
+        "ip": ip_addr,
+        "rx_total": human_bytes(rx_tot),
+        "tx_total": human_bytes(tx_tot),
+    }))
+PYEOF
+  exit 0
+fi
 
 STATE="${XDG_RUNTIME_DIR:-/tmp}/vyom-hud-${UID}.state"
 

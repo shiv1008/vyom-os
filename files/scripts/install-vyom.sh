@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS v2.7 (Obsidian Master: Dedicated Popups, Zero-Line Glass, Firefox Buttons & Diamond-V Boot VFX) Build Setup ==="
+echo "=== Vyom OS 3.1 (Obsidian Master: Interactive Multi-Popup HUD, Full-Width Taskbar + Peek at Desktop & Phase 3) Build Setup ==="
 
 rm -rf /usr/share/vyom-cosmic \
        /usr/bin/vyom-atmos* \
@@ -138,7 +138,7 @@ OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 2.7 (Obsidian Master)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 3.1 (Obsidian Master)"/' \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -153,12 +153,12 @@ if [ -f "$OS_RELEASE" ]; then
     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="2.7"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="2.7"' >> "$OS_RELEASE"
+    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="3.1"/' "$OS_RELEASE" \
+    || echo 'IMAGE_VERSION="3.1"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="2.7"
+VYOM_VERSION="3.1"
 VYOM_CODENAME="Obsidian Master"
 EOF
 
@@ -169,7 +169,7 @@ LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
 Variant=Obsidian Master Edition
 UseOSReleaseVersion=false
-Version=2.7
+Version=3.1
 EOF
 
 for svc in greenboot-healthcheck.service greenboot-set-rollback-trigger.service plasma-setup.service; do
@@ -204,4 +204,4 @@ systemctl --global enable vyom-sentinel.timer
 echo "if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.plymouth ]; then
   plymouth-set-default-theme vyom-obsidian || true
 fi
-echo "=== Vyom OS v2.7 Build Setup Complete ===""
+echo "=== Vyom OS 3.1 Build Setup Complete ===""

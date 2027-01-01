@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup (v2.7 — Obsidian Master). Stamped only when applied.
+# One-time per-version desktop setup (3.1 — Obsidian Master). Stamped only when applied.
 set -euo pipefail
 
-TARGET_VERSION="2.7"
+TARGET_VERSION="3.1"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
 

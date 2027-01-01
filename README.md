@@ -1,11 +1,11 @@
-# Vyom OS (v2.6 — Obsidian Unity)
+# Vyom OS (3.1 — Obsidian Master)
 
 [![Build Vyom OS](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml/badge.svg)](https://github.com/shiv1008/vyom-os/actions/workflows/build.yml)
 
-**Vyom OS v2.6 (Obsidian Unity)** brings every visual element into one seamless **Obsidian, Violet & Warm Gold** design language on top of the complete Phase 3A + 3B stack:
+**Vyom OS 3.1 (Obsidian Master)** unifies the full-width Windows-familiar bottom taskbar and **Peek at Desktop** button with interactive per-segment Top HUD popups, dedicated bottom-right status popups, universal window buttons, animated Diamond-V boot/shutdown VFX, and the complete Phase 3 stack:
 
-- **Top HUD with Live Clock, Date & Calendar (`org.vyom.hud`):** Displays `VYOM OS`, live time & date (click for an interactive Obsidian & Gold Month Calendar), CPU, RAM, and Network speed.
-- **Vyom OmniBar (`org.vyom.omnisearch`, `Super+Space`):** Fills the bottom-left pill and opens a master command bar for installed apps (Linux, Windows, Android), files/folders, instant math, direct Web search (Google / DuckDuckGo / YouTube), real Terminal commands (`restart`, `shutdown`, `vyom-doctor`, `>`), and local private **Vyom AI**.
-- **Decluttered Bottom-Right Control & Notifications Pill (`org.vyom.controlcenter`):** Removes all stock white Linux system-tray clutter and the giant empty popup; displays 4 compact (`20px`) custom glossy Obsidian & Gold icons (Network, Volume, Notifications Bell with live unread badge, Control Center + Battery) opening a tabbed **Controls | Live Notifications** hub.
-- **Seamless Zero-Seam Glass SVGs & Clean 4K Wallpaper:** Rebuilt 9-slice `FrameSvg` using `hint-compose-over-border` (eliminating corner L-marks on the Volume bar & popups) plus expanded `vyom-clean-wallpaper` sweep.
-- **Full Phase 3A + 3B Included:** Vyom WinCore (`.exe`/`.msi`), Vyom DroidCore (Android 13 + `.apk` + Intel/AMD ARM translation), Vyom Shield (`vyom-shield` + `bubblewrap` Lockdown Sandbox), Vyom Sentinel (`greenboot` auto-rollback + `vyom-doctor --heal`), Low-Spec E-Waste Revival Mode (`recipes/vyom-lite.yml`), and `$0` local **Vyom AI**.
+- **Interactive Multi-Popup Top HUD (`org.vyom.hud`):** Every segment opens ONLY its own dedicated popup—**Time/Date** (Clock & Calendar), **CPU** (live usage, cores, clock, load, temp & top 5 processes), **RAM** (used/available/cached/ZRAM & top 5 memory apps), **NET** (live ↓/↑ speed, interface, IP & session totals), and **VYOM OS** (release, kernel, uptime & quick health tools).
+- **Full-Width Bottom Taskbar + Peek at Desktop:** Edge-to-edge Obsidian & Gold bottom bar combining **Vyom OmniSearch** (`Super+Space`) on the left, **Diamond-V Start + App Dock** centered, and **5 Dedicated Glossy Status Popups** (Network, Volume + Mute, Notifications, Portrait Control Center with Brightness, Battery Health) + **Peek at Desktop** on the far right.
+- **Zero-Line Seamless Glass & Universal Window Controls:** Eliminates detached yellow panel edge lines and corner L-marks; applies matching Obsidian/Gold/Violet/Ruby Min/Max/Close buttons to both KDE windows and Firefox/GTK apps.
+- **Diamond-V Boot, Restart & Shutdown VFX (`plymouth`):** Custom animated Obsidian, Violet & Gold splash theme across boot, reboot, and shutdown.
+- **Full Phase 3 Stack:** Vyom WinCore (`.exe`/`.msi`), Vyom DroidCore (Android 13 + `.apk` + `pkexec` auto-start), Vyom Shield (`vyom-shield` + `bubblewrap` Lockdown Sandbox), Vyom Sentinel (`greenboot` auto-rollback + `vyom-doctor --heal`), Low-Spec E-Waste Mode, Right-Click Refresh Desktop, and `$0` local **Vyom AI**.
