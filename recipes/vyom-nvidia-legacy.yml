@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 name: vyom-nvidia-legacy
-description: "Vyom OS 3.2 Pro Legacy - Obsidian Master Atomic Desktop with pre-baked NVIDIA 580.x drivers"
+description: "Vyom OS 4.0 Pro Legacy - Obsidian Suite Atomic Desktop with NVIDIA 580.x drivers & 4K NVDEC VA-API"
 
 base-image: ghcr.io/blue-build/base-images/fedora-kinoite-nvidia
 image-version: 45
@@ -13,6 +13,7 @@ modules:
       packages:
         - nvtop
         - switcheroo-control
+        - libva-nvidia-driver
   - from-file: common/flatpaks.yml
   - from-file: common/scripts.yml
   - type: initramfs

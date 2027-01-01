@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""
+Vyom Vision v4.0 -- Fast Photo Gallery Viewer & Non-Destructive Edit Studio
+Features: Smooth zoom/pan, folder filmstrip, slideshow, EXIF inspector, Undo/Redo,
+Rotate/Flip/Drag-to-Crop/Resize, Brightness/Contrast/Saturation/Sharpness/Blur,
+9 Filters, Freehand Draw, Privacy Pixelate Redaction Brush, Text Overlay & Multi-Format Export.
+"""
+import io
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_ui import get_qss
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps, ExifTags
+from PyQt6.QtCore import Qt, QPoint, QRect, QSize, QTimer
+from PyQt6.QtGui import QAction, QColor, QIcon, QImage, QKeySequence, QPainter, QPen, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication, QColorDialog, QComboBox, QFileDialog, QFormLayout, QGroupBox,
+    QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem, QMainWindow,
+    QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QStatusBar,
+    QToolBar, QVBoxLayout, QWidget,
+)
+
+IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
+
+
+def pil_to_qpixmap(pil_img):
+    rgba = pil_img.convert("RGBA")
+    data = rgba.tobytes("raw", "RGBA")
+    qim = QImage(data, rgba.width, rgba.height, rgba.width * 4, QImage.Format.Format_RGBA8888)
+    return QPixmap.fromImage(qim.copy())
+
+
+class ImageCanvas(QLabel):
+    def __init__(self, parent_win):
+        super().__init__()
+        self.win = parent_win
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setStyleSheet("background-color: #080A10;")
+        self.zoom = 1.0
+        self.tool = "view"      # view | crop | draw | redact
+        self.brush_color = "#E8BC6C"
+        self.brush_size = 6
+        self.drag_start = None
+        self.drag_curr = None
+        self.last_img_pt = None
+        self._pix = None
+
+    def set_pil(self, pil_img, reset_zoom=False):
+        self._pix = pil_to_qpixmap(pil_img)
+        if reset_zoom:
+            self.fit_to_viewport()
+        else:
+            self._render()
+
+    def fit_to_viewport(self):
+        if not self._pix:
+            return
+        vp = self.parentWidget().size() if self.parentWidget() else QSize(800, 600)
+        sx = (vp.width() - 24) / max(1, self._pix.width())
+        sy = (vp.height() - 24) / max(1, self._pix.height())
+        self.zoom = max(0.05, min(2.0, min(sx, sy)))
+        self._render()
+
+    def _render(self):
+        if not self._pix:
+            return
+        tw = max(1, int(self._pix.width() * self.zoom))
+        th = max(1, int(self._pix.height() * self.zoom))
+        scaled = self._pix.scaled(tw, th, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        self.setPixmap(scaled)
+        self.resize(scaled.size())
+        self.win.lbl_zoom.setText(f"{int(self.zoom * 100)}%")
+
+    def _to_img_coords(self, pos):
+        if not self._pix:
+            return None
+        ix = int(pos.x() / max(0.01, self.zoom))
+        iy = int(pos.y() / max(0.01, self.zoom))
+        return (
+            max(0, min(self._pix.width() - 1, ix)),
+            max(0, min(self._pix.height() - 1, iy)),
+        )
+
+    def wheelEvent(self, event):
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier and self._pix:
+            factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+            self.zoom = max(0.05, min(8.0, self.zoom * factor))
+            self._render()
+        else:
+            super().wheelEvent(event)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._pix:
+            if self.tool in ("crop", "redact"):
+                self.drag_start = event.position().toPoint()
+                self.drag_curr = self.drag_start
+                self.update()
+            elif self.tool == "draw":
+                self.win.push_undo()
+                self.last_img_pt = self._to_img_coords(event.position())
+
+    def mouseMoveEvent(self, event):
+        if self.tool in ("crop", "redact") and self.drag_start is not None:
+            self.drag_curr = event.position().toPoint()
+            self.update()
+        elif self.tool == "draw" and self.last_img_pt is not None:
+            pt = self._to_img_coords(event.position())
+            if pt:
+                dr = ImageDraw.Draw(self.win.base_img)
+                dr.line([self.last_img_pt, pt], fill=self.brush_color, width=self.brush_size)
+                self.last_img_pt = pt
+                self.win.refresh_preview()
+
+    def mouseReleaseEvent(self, event):
+        if self.tool in ("crop", "redact") and self.drag_start is not None and self.drag_curr is not None:
+            p1 = self._to_img_coords(self.drag_start)
+            p2 = self._to_img_coords(self.drag_curr)
+            self.drag_start = None
+            self.drag_curr = None
+            self.update()
+            if p1 and p2:
+                x0, x1 = sorted((p1[0], p2[0]))
+                y0, y1 = sorted((p1[1], p2[1]))
+                if (x1 - x0) > 8 and (y1 - y0) > 8:
+                    if self.tool == "crop":
+                        self.win.apply_crop((x0, y0, x1, y1))
+                    elif self.tool == "redact":
+                        self.win.apply_pixelate((x0, y0, x1, y1))
+        elif self.tool == "draw":
+            self.last_img_pt = None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.drag_start and self.drag_curr:
+            painter = QPainter(self)
+            color = QColor("#E8BC6C") if self.tool == "crop" else QColor("#E86A7D")
+            painter.setPen(QPen(color, 2, Qt.PenStyle.DashLine))
+            painter.fillRect(QRect(self.drag_start, self.drag_curr).normalized(), QColor(color.red(), color.green(), color.blue(), 45))
+            painter.drawRect(QRect(self.drag_start, self.drag_curr).normalized())
+
+
+class VyomVision(QMainWindow):
+    def __init__(self, paths=None):
+        super().__init__()
+        self.setWindowTitle("Vyom Vision — Photo Viewer & Studio Editor")
+        self.setWindowIcon(QIcon.fromTheme("vyom-vision"))
+        self.resize(1160, 740)
+        self.setStyleSheet(get_qss())
+        self.setAcceptDrops(True)
+
+        self.current_path = ""
+        self.folder_files = []
+        self.base_img = None
+        self.display_img = None
+        self.undo_stack = []
+        self.redo_stack = []
+
+        self.slide_timer = QTimer(self)
+        self.slide_timer.timeout.connect(lambda: self.step_image(1))
+
+        self._build_ui()
+        if paths and os.path.isfile(paths[0]):
+            self.load_image(paths[0])
+
+    def _build_ui(self):
+        tb = QToolBar("Vision")
+        tb.setMovable(False)
+        self.addToolBar(tb)
+
+        def act(text, sc, cb, checkable=False):
+            a = QAction(text, self)
+            if sc: a.setShortcut(QKeySequence(sc))
+            a.setCheckable(checkable)
+            a.triggered.connect(cb)
+            tb.addAction(a)
+            return a
+
+        act("Open", "Ctrl+O", self.open_dialog)
+        act("Save As", "Ctrl+S", self.save_as)
+        tb.addSeparator()
+        act("Prev", "Left", lambda: self.step_image(-1))
+        act("Next", "Right", lambda: self.step_image(1))
+        self.act_slide = act("Slideshow", "Space", self.toggle_slideshow, checkable=True)
+        tb.addSeparator()
+        act("Fit", "0", lambda: self.canvas.fit_to_viewport())
+        act("100%", "1", lambda: (setattr(self.canvas, "zoom", 1.0), self.canvas._render()))
+        act("Zoom +", "Ctrl+=", lambda: (setattr(self.canvas, "zoom", min(8.0, self.canvas.zoom * 1.2)), self.canvas._render()))
+        act("Zoom -", "Ctrl+-", lambda: (setattr(self.canvas, "zoom", max(0.05, self.canvas.zoom / 1.2)), self.canvas._render()))
+        tb.addSeparator()
+        act("Undo", "Ctrl+Z", self.undo)
+        act("Redo", "Ctrl+Y", self.redo)
+        act("EXIF Info", "I", self.show_exif)
+        tb.addSeparator()
+        self.act_studio = act("Edit Studio", "E", lambda c: self.studio_panel.setVisible(c), checkable=True)
+        self.act_studio.setChecked(True)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        main_v = QVBoxLayout(central)
+        main_v.setContentsMargins(6, 6, 6, 6)
+        main_v.setSpacing(6)
+
+        mid = QHBoxLayout()
+        self.scroll = QScrollArea()
+        self.scroll.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.canvas = ImageCanvas(self)
+        self.scroll.setWidget(self.canvas)
+        mid.addWidget(self.scroll, 1)
+
+        # Edit Studio Right Sidebar
+        self.studio_panel = self._build_studio()
+        mid.addWidget(self.studio_panel)
+        main_v.addLayout(mid, 1)
+
+        # Bottom Folder Filmstrip
+        self.filmstrip = QListWidget()
+        self.filmstrip.setFlow(QListWidget.Flow.LeftToRight)
+        self.filmstrip.setFixedHeight(78)
+        self.filmstrip.setIconSize(QSize(56, 56))
+        self.filmstrip.itemClicked.connect(self._on_film_click)
+        main_v.addWidget(self.filmstrip)
+
+        self.status = QStatusBar()
+        self.setStatusBar(self.status)
+        self.lbl_info = QLabel("Open or drag-and-drop any photo to begin")
+        self.lbl_zoom = QLabel("100%")
+        self.status.addWidget(self.lbl_info, 1)
+        self.status.addPermanentWidget(self.lbl_zoom)
+
+    def _build_studio(self):
+        sc = QScrollArea()
+        sc.setFixedWidth(295)
+        sc.setWidgetResizable(True)
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setSpacing(8)
+
+        # Tools
+        gb_t = QGroupBox("Studio Tools")
+        tl = QVBoxLayout(gb_t)
+        r1 = QHBoxLayout()
+        self.btn_t_view = QPushButton("Pan/View"); self.btn_t_view.setCheckable(True); self.btn_t_view.setChecked(True)
+        self.btn_t_crop = QPushButton("Crop"); self.btn_t_crop.setCheckable(True)
+        r1.addWidget(self.btn_t_view); r1.addWidget(self.btn_t_crop)
+        r2 = QHBoxLayout()
+        self.btn_t_draw = QPushButton("Draw"); self.btn_t_draw.setCheckable(True)
+        self.btn_t_red = QPushButton("Privacy Blur"); self.btn_t_red.setCheckable(True)
+        r2.addWidget(self.btn_t_draw); r2.addWidget(self.btn_t_red)
+        tl.addLayout(r1); tl.addLayout(r2)
+
+        for b, mode in ((self.btn_t_view, "view"), (self.btn_t_crop, "crop"), (self.btn_t_draw, "draw"), (self.btn_t_red, "redact")):
+            b.clicked.connect(lambda _, m=mode: self._set_tool(m))
+
+        r3 = QHBoxLayout()
+        b_col = QPushButton("Brush Color"); b_col.clicked.connect(self.pick_brush_color)
+        b_txt = QPushButton("Add Text"); b_txt.clicked.connect(self.add_text_overlay)
+        r3.addWidget(b_col); r3.addWidget(b_txt)
+        tl.addLayout(r3)
+        lay.addWidget(gb_t)
+
+        # Transform & Resize
+        gb_tr = QGroupBox("Transform & Resize")
+        trl = QVBoxLayout(gb_tr)
+        rr = QHBoxLayout()
+        for lbl, fn in [("Rot L", lambda: self.transform("rotL")), ("Rot R", lambda: self.transform("rotR")),
+                        ("Flip H", lambda: self.transform("flipH")), ("Flip V", lambda: self.transform("flipV"))]:
+            b = QPushButton(lbl); b.clicked.connect(fn); rr.addWidget(b)
+        trl.addLayout(rr)
+        b_res = QPushButton("Resize Image..."); b_res.clicked.connect(self.resize_dialog)
+        trl.addWidget(b_res)
+        lay.addWidget(gb_tr)
+
+        # Live Adjustments
+        gb_adj = QGroupBox("Color & Tone Adjustments")
+        af = QFormLayout(gb_adj)
+        self.sliders = {}
+        for key, lbl, lo, hi, df in [
+            ("bright", "Brightness", 20, 200, 100),
+            ("contrast", "Contrast", 20, 200, 100),
+            ("sat", "Saturation", 0, 220, 100),
+            ("sharp", "Sharpness", 0, 300, 100),
+            ("blur", "Soft Blur", 0, 20, 0),
+        ]:
+            s = QSlider(Qt.Orientation.Horizontal); s.setRange(lo, hi); s.setValue(df)
+            s.valueChanged.connect(self.refresh_preview)
+            self.sliders[key] = s
+            af.addRow(lbl, s)
+
+        self.cmb_filter = QComboBox()
+        self.cmb_filter.addItems([
+            "Original", "Obsidian Gold", "Vivid", "Noir (B&W)", "Warm Cinema",
+            "Cool Twilight", "Invert", "Edge Enhance", "Emboss"
+        ])
+        self.cmb_filter.currentIndexChanged.connect(self.refresh_preview)
+        af.addRow("Filter", self.cmb_filter)
+
+        b_bake = QPushButton("Commit Adjustments"); b_bake.setObjectName("PrimaryBtn"); b_bake.clicked.connect(self.bake_adjustments)
+        b_clr = QPushButton("Reset Sliders"); b_clr.clicked.connect(self._reset_sliders)
+        af.addRow(b_bake)
+        af.addRow(b_clr)
+        lay.addWidget(gb_adj)
+        lay.addStretch(1)
+        sc.setWidget(w)
+        return sc
+
+    def _set_tool(self, mode):
+        self.canvas.tool = mode
+        for b, m in ((self.btn_t_view, "view"), (self.btn_t_crop, "crop"), (self.btn_t_draw, "draw"), (self.btn_t_red, "redact")):
+            b.setChecked(m == mode)
+        hints = {
+            "view": "View Mode: Ctrl+Wheel to zoom",
+            "crop": "Crop Mode: Drag a box over the photo to crop",
+            "draw": "Draw Mode: Drag directly on the photo to annotate",
+            "redact": "Privacy Blur Mode: Drag a box over sensitive info to pixelate it",
+        }
+        self.status.showMessage(hints[mode], 5000)
+
+    def _reset_sliders(self):
+        for k, df in (("bright", 100), ("contrast", 100), ("sat", 100), ("sharp", 100), ("blur", 0)):
+            self.sliders[k].blockSignals(True); self.sliders[k].setValue(df); self.sliders[k].blockSignals(False)
+        self.cmb_filter.blockSignals(True); self.cmb_filter.setCurrentIndex(0); self.cmb_filter.blockSignals(False)
+        self.refresh_preview()
+
+    def open_dialog(self):
+        fn, _ = QFileDialog.getOpenFileName(
+            self, "Open Photo", os.path.expanduser("~/Pictures"),
+            "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff)"
+        )
+        if fn:
+            self.load_image(fn)
+
+    def load_image(self, path):
+        try:
+            img = ImageOps.exif_transpose(Image.open(path)).convert("RGBA")
+        except Exception as e:
+            QMessageBox.warning(self, "Open Failed", str(e))
+            return
+        self.current_path = path
+        self.base_img = img
+        self.undo_stack.clear()
+        self.redo_stack.clear()
+        self._reset_sliders()
+        self.display_img = img.copy()
+        self.canvas.set_pil(self.display_img, reset_zoom=True)
+        sz_kb = os.path.getsize(path) / 1024.0
+        self.lbl_info.setText(f"{os.path.basename(path)}  ·  {img.width}x{img.height}  ·  {sz_kb:.1f} KB")
+        self.setWindowTitle(f"Vyom Vision — {os.path.basename(path)}")
+        self._populate_filmstrip(os.path.dirname(path))
+
+    def _populate_filmstrip(self, folder):
+        files = sorted(
+            os.path.join(folder, f) for f in os.listdir(folder)
+            if os.path.splitext(f)[1].lower() in IMG_EXTS
+        )
+        if files == self.folder_files:
+            return
+        self.folder_files = files
+        self.filmstrip.clear()
+        for fp in files[:120]:
+            it = QListWidgetItem(os.path.basename(fp))
+            it.setData(Qt.ItemDataRole.UserRole, fp)
+            try:
+                th = Image.open(fp); th.thumbnail((64, 64))
+                it.setIcon(QIcon(pil_to_qpixmap(th)))
+            except Exception:
+                pass
+            self.filmstrip.addItem(it)
+
+    def _on_film_click(self, item):
+        fp = item.data(Qt.ItemDataRole.UserRole)
+        if fp and fp != self.current_path:
+            self.load_image(fp)
+
+    def step_image(self, delta):
+        if not self.folder_files or self.current_path not in self.folder_files:
+            return
+        idx = (self.folder_files.index(self.current_path) + delta) % len(self.folder_files)
+        self.load_image(self.folder_files[idx])
+
+    def toggle_slideshow(self, checked):
+        if checked:
+            self.slide_timer.start(3000)
+        else:
+            self.slide_timer.stop()
+
+    def push_undo(self):
+        if self.base_img is not None:
+            self.undo_stack.append(self.base_img.copy())
+            if len(self.undo_stack) > 15:
+                self.undo_stack.pop(0)
+            self.redo_stack.clear()
+
+    def undo(self):
+        if self.undo_stack:
+            self.redo_stack.append(self.base_img.copy())
+            self.base_img = self.undo_stack.pop()
+            self.refresh_preview()
+
+    def redo(self):
+        if self.redo_stack:
+            self.undo_stack.append(self.base_img.copy())
+            self.base_img = self.redo_stack.pop()
+            self.refresh_preview()
+
+    def _compute_edited(self):
+        if self.base_img is None:
+            return None
+        img = self.base_img.convert("RGB")
+        b = self.sliders["bright"].value() / 100.0
+        c = self.sliders["contrast"].value() / 100.0
+        s = self.sliders["sat"].value() / 100.0
+        sh = self.sliders["sharp"].value() / 100.0
+        bl = self.sliders["blur"].value()
+
+        if b != 1.0: img = ImageEnhance.Brightness(img).enhance(b)
+        if c != 1.0: img = ImageEnhance.Contrast(img).enhance(c)
+        if s != 1.0: img = ImageEnhance.Color(img).enhance(s)
+        if sh != 1.0: img = ImageEnhance.Sharpness(img).enhance(sh)
+        if bl > 0: img = img.filter(ImageFilter.GaussianBlur(radius=bl * 0.6))
+
+        flt = self.cmb_filter.currentText()
+        if flt == "Noir (B&W)":
+            img = ImageOps.grayscale(img).convert("RGB")
+        elif flt == "Obsidian Gold":
+            g = ImageOps.grayscale(img)
+            img = ImageOps.colorize(g, black="#0D0F18", mid="#6B4CD4", white="#F6D88F")
+        elif flt == "Vivid":
+            img = ImageEnhance.Color(ImageEnhance.Contrast(img).enhance(1.18)).enhance(1.35)
+        elif flt == "Warm Cinema":
+            r, g, b_ch = img.split()
+            r = r.point(lambda x: min(255, int(x * 1.12)))
+            b_ch = b_ch.point(lambda x: int(x * 0.88))
+            img = Image.merge("RGB", (r, g, b_ch))
+        elif flt == "Cool Twilight":
+            r, g, b_ch = img.split()
+            r = r.point(lambda x: int(x * 0.88))
+            b_ch = b_ch.point(lambda x: min(255, int(x * 1.15)))
+            img = Image.merge("RGB", (r, g, b_ch))
+        elif flt == "Invert":
+            img = ImageOps.invert(img)
+        elif flt == "Edge Enhance":
+            img = img.filter(ImageFilter.EDGE_ENHANCE_MORE)
+        elif flt == "Emboss":
+            img = img.filter(ImageFilter.EMBOSS)
+        return img.convert("RGBA")
+
+    def refresh_preview(self):
+        if self.base_img is None:
+            return
+        self.display_img = self._compute_edited()
+        self.canvas.set_pil(self.display_img, reset_zoom=False)
+
+    def bake_adjustments(self):
+        if self.display_img is None:
+            return
+        self.push_undo()
+        self.base_img = self.display_img.copy()
+        self._reset_sliders()
+        self.status.showMessage("Adjustments committed to image.", 3000)
+
+    def transform(self, op):
+        if self.base_img is None:
+            return
+        self.push_undo()
+        if op == "rotL": self.base_img = self.base_img.rotate(90, expand=True)
+        elif op == "rotR": self.base_img = self.base_img.rotate(-90, expand=True)
+        elif op == "flipH": self.base_img = ImageOps.mirror(self.base_img)
+        elif op == "flipV": self.base_img = ImageOps.flip(self.base_img)
+        self.refresh_preview()
+
+    def apply_crop(self, box):
+        self.push_undo()
+        self.base_img = self.base_img.crop(box)
+        self.refresh_preview()
+        self.canvas.fit_to_viewport()
+        self._set_tool("view")
+
+    def apply_pixelate(self, box):
+        self.push_undo()
+        region = self.base_img.crop(box)
+        pw = max(4, region.width // 14)
+        ph = max(4, region.height // 14)
+        pix = region.resize((pw, ph), Image.Resampling.BILINEAR).resize(region.size, Image.Resampling.NEAREST)
+        self.base_img.paste(pix, box[:2])
+        self.refresh_preview()
+
+    def pick_brush_color(self):
+        c = QColorDialog.getColor(QColor(self.canvas.brush_color), self, "Brush / Text Color")
+        if c.isValid():
+            self.canvas.brush_color = c.name()
+
+    def add_text_overlay(self):
+        if self.base_img is None:
+            return
+        txt, ok = QInputDialog.getText(self, "Add Text Overlay", "Text to stamp on image:")
+        if ok and txt:
+            self.push_undo()
+            dr = ImageDraw.Draw(self.base_img)
+            try:
+                fnt = ImageFont.truetype("/usr/share/fonts/rsms-inter-fonts/Inter-Bold.otf", max(24, self.base_img.height // 18))
+            except Exception:
+                fnt = ImageFont.load_default()
+            dr.text((32, 32), txt, fill=self.canvas.brush_color, font=fnt)
+            self.refresh_preview()
+
+    def resize_dialog(self):
+        if self.base_img is None:
+            return
+        val, ok = QInputDialog.getText(
+            self, "Resize Image", f"New dimensions WxH (current {self.base_img.width}x{self.base_img.height}):",
+            text=f"{self.base_img.width}x{self.base_img.height}"
+        )
+        if ok and "x" in val.lower():
+            try:
+                nw, nh = [int(x.strip()) for x in val.lower().split("x", 1)]
+                if nw > 0 and nh > 0:
+                    self.push_undo()
+                    self.base_img = self.base_img.resize((nw, nh), Image.Resampling.LANCZOS)
+                    self.refresh_preview()
+            except Exception as e:
+                QMessageBox.warning(self, "Resize Error", str(e))
+
+    def show_exif(self):
+        if not self.current_path:
+            return
+        lines = [f"File: {self.current_path}"]
+        if self.base_img:
+            lines.append(f"Dimensions: {self.base_img.width} x {self.base_img.height} px")
+        try:
+            exif = Image.open(self.current_path).getexif()
+            for k, v in exif.items():
+                name = ExifTags.TAGS.get(k, str(k))
+                lines.append(f"{name}: {str(v)[:80]}")
+        except Exception:
+            pass
+        QMessageBox.information(self, "Photo Info & EXIF", "\n".join(lines[:25]))
+
+    def save_as(self):
+        if self.display_img is None:
+            return
+        fn, _ = QFileDialog.getSaveFileName(
+            self, "Save / Export Photo", self.current_path or os.path.expanduser("~/Pictures/edited.png"),
+            "PNG (*.png);;JPEG (*.jpg);;WebP (*.webp);;BMP (*.bmp)"
+        )
+        if fn:
+            try:
+                out = self.display_img
+                if fn.lower().endswith((".jpg", ".jpeg", ".bmp")):
+                    out = out.convert("RGB")
+                out.save(fn, quality=92)
+                self.status.showMessage(f"Saved to {fn}", 4000)
+            except Exception as e:
+                QMessageBox.warning(self, "Save Error", str(e))
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if urls:
+            self.load_image(urls[0].toLocalFile())
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName("Vyom Vision")
+    win = VyomVision(sys.argv[1:])
+    win.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

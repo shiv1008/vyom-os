@@ -100,7 +100,7 @@ case "$ACTION" in
       fi
     fi
 
-    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "3.2")
+    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "4.0")
 
     printf '%s\n' \
       "WIFI=$WIFI" \

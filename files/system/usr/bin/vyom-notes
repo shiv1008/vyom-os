@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""
+Vyom Notes v4.0 -- Fast Multi-Tab Native Notepad & Markdown Studio
+Features: Auto-save session restore, code & Markdown syntax highlighting,
+live split Markdown preview, Find & Replace, PDF export, and local Vyom AI assistant.
+"""
+import json
+import os
+import re
+import sys
+import threading
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_ui import ask_local_ai, get_qss
+
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QObject
+from PyQt6.QtGui import (
+    QAction, QColor, QFont, QIcon, QKeySequence, QSyntaxHighlighter, QTextCharFormat,
+    QTextDocument,
+)
+from PyQt6.QtPrintSupport import QPrinter
+from PyQt6.QtWidgets import (
+    QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+    QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QStatusBar, QTabWidget,
+    QTextBrowser, QToolBar, QVBoxLayout, QWidget,
+)
+
+SESSION_DIR = os.path.expanduser("~/.local/share/vyom-notes")
+SESSION_FILE = os.path.join(SESSION_DIR, "session.json")
+
+
+class VyomHighlighter(QSyntaxHighlighter):
+    def __init__(self, doc):
+        super().__init__(doc)
+        self.rules = []
+
+        def fmt(color, bold=False, italic=False):
+            f = QTextCharFormat()
+            f.setForeground(QColor(color))
+            if bold:
+                f.setFontWeight(QFont.Weight.Bold)
+            if italic:
+                f.setFontItalic(True)
+            return f
+
+        # Markdown headings, bold, inline code
+        self.rules.append((re.compile(r"^#{1,6}\s.*$"), fmt("#E8BC6C", bold=True)))
+        self.rules.append((re.compile(r"\*\*[^*]+\*\*"), fmt("#FFF0C2", bold=True)))
+        self.rules.append((re.compile(r"`[^`]+`"), fmt("#B89EFF")))
+        # Common programming keywords (Python, Bash, JS, YAML)
+        kws = r"\b(def|class|import|from|return|if|elif|else|for|while|try|except|with|as|True|False|None|function|const|let|var|fi|done|then|export)\b"
+        self.rules.append((re.compile(kws), fmt("#9C7CFF", bold=True)))
+        self.rules.append((re.compile(r'"[^"\n]*"|\'[^\'\n]*\''), fmt("#5EDA9A")))
+        self.rules.append((re.compile(r"(#|//).*$"), fmt("#7E86A4", italic=True)))
+        self.rules.append((re.compile(r"\b\d+(?:\.\d+)?\b"), fmt("#F4A261")))
+
+    def highlightBlock(self, text):
+        for pattern, f in self.rules:
+            for m in pattern.finditer(text):
+                self.setFormat(m.start(), m.end() - m.start(), f)
+
+
+class AISignals(QObject):
+    done = pyqtSignal(str)
+
+
+class NoteTab(QWidget):
+    def __init__(self, filepath="", text=""):
+        super().__init__()
+        self.filepath = filepath
+        self.modified = False
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+
+        self.editor = QPlainTextEdit()
+        self.editor.setFont(QFont("JetBrains Mono", 11))
+        self.editor.setPlainText(text)
+        self.editor.setTabStopDistance(32)
+        self.highlighter = VyomHighlighter(self.editor.document())
+
+        self.preview = QTextBrowser()
+        self.preview.setOpenExternalLinks(True)
+        self.preview.hide()
+
+        self.splitter.addWidget(self.editor)
+        self.splitter.addWidget(self.preview)
+        lay.addWidget(self.splitter)
+
+        self.editor.textChanged.connect(self._on_changed)
+
+    def _on_changed(self):
+        self.modified = True
+        if self.preview.isVisible():
+            self.preview.setMarkdown(self.editor.toPlainText())
+
+    def toggle_preview(self, show):
+        self.preview.setVisible(show)
+        if show:
+            self.preview.setMarkdown(self.editor.toPlainText())
+            self.splitter.setSizes([500, 500])
+
+    def title_label(self):
+        base = os.path.basename(self.filepath) if self.filepath else "Untitled"
+        return ("* " if self.modified else "") + base
+
+
+class VyomNotes(QMainWindow):
+    def __init__(self, files_to_open=None):
+        super().__init__()
+        self.setWindowTitle("Vyom Notes — Notepad & Markdown Studio")
+        self.setWindowIcon(QIcon.fromTheme("vyom-notes"))
+        self.resize(1000, 680)
+        self.setStyleSheet(get_qss())
+        self.ai_signals = AISignals()
+        self.ai_signals.done.connect(self._on_ai_done)
+
+        self._build_ui()
+        self._restore_session()
+        if files_to_open:
+            for f in files_to_open:
+                if os.path.isfile(f):
+                    self.open_path(f)
+        if self.tabs.count() == 0:
+            self.new_tab()
+
+        self.autosave_timer = QTimer(self)
+        self.autosave_timer.timeout.connect(self._save_session)
+        self.autosave_timer.start(8000)
+
+    def _build_ui(self):
+        tb = QToolBar("Main")
+        tb.setMovable(False)
+        self.addToolBar(tb)
+
+        def add_act(text, shortcut, cb, checkable=False):
+            a = QAction(text, self)
+            if shortcut:
+                a.setShortcut(QKeySequence(shortcut))
+            a.setCheckable(checkable)
+            a.triggered.connect(cb)
+            tb.addAction(a)
+            return a
+
+        add_act("New", "Ctrl+N", lambda: self.new_tab())
+        add_act("Open", "Ctrl+O", self.open_dialog)
+        add_act("Save", "Ctrl+S", self.save_current)
+        add_act("Save As", "Ctrl+Shift+S", self.save_as)
+        add_act("Export PDF", None, self.export_pdf)
+        tb.addSeparator()
+        self.act_preview = add_act("Markdown Preview", "Ctrl+M", self.toggle_preview, checkable=True)
+        self.act_wrap = add_act("Word Wrap", None, self.toggle_wrap, checkable=True)
+        self.act_wrap.setChecked(True)
+        add_act("Find/Replace", "Ctrl+F", self.toggle_find)
+        add_act("Focus (F11)", "F11", self.toggle_focus)
+        tb.addSeparator()
+        add_act("Zoom +", "Ctrl+=", lambda: self.zoom(1))
+        add_act("Zoom -", "Ctrl+-", lambda: self.zoom(-1))
+        tb.addSeparator()
+        add_act("Vyom AI Assist", "Ctrl+Shift+A", self.ai_assist)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        vl = QVBoxLayout(central)
+        vl.setContentsMargins(8, 6, 8, 6)
+        vl.setSpacing(6)
+
+        # Find & Replace bar (hidden until Ctrl+F)
+        self.find_bar = QWidget()
+        fl = QHBoxLayout(self.find_bar)
+        fl.setContentsMargins(0, 0, 0, 0)
+        self.inp_find = QLineEdit(); self.inp_find.setPlaceholderText("Find text...")
+        self.inp_rep = QLineEdit(); self.inp_rep.setPlaceholderText("Replace with...")
+        b_next = QPushButton("Find Next"); b_next.clicked.connect(self.find_next)
+        b_rep = QPushButton("Replace All"); b_rep.clicked.connect(self.replace_all)
+        b_cls = QPushButton("Close"); b_cls.clicked.connect(self.find_bar.hide)
+        for w in (self.inp_find, self.inp_rep, b_next, b_rep, b_cls):
+            fl.addWidget(w)
+        self.find_bar.hide()
+        vl.addWidget(self.find_bar)
+
+        self.tabs = QTabWidget()
+        self.tabs.setTabsClosable(True)
+        self.tabs.setMovable(True)
+        self.tabs.tabCloseRequested.connect(self.close_tab)
+        self.tabs.currentChanged.connect(self._update_status)
+        vl.addWidget(self.tabs, 1)
+
+        self.status = QStatusBar()
+        self.setStatusBar(self.status)
+        self.lbl_stats = QLabel("Ln 1, Col 1  |  0 words  |  0 chars")
+        self.status.addPermanentWidget(self.lbl_stats)
+
+    def current_tab(self):
+        return self.tabs.currentWidget()
+
+    def new_tab(self, filepath="", text="", modified=False):
+        tab = NoteTab(filepath, text)
+        tab.modified = modified
+        tab.editor.cursorPositionChanged.connect(self._update_status)
+        tab.editor.textChanged.connect(self._on_tab_text_changed)
+        idx = self.tabs.addTab(tab, tab.title_label())
+        self.tabs.setCurrentIndex(idx)
+        tab.toggle_preview(self.act_preview.isChecked())
+        self._update_status()
+        return tab
+
+    def _on_tab_text_changed(self):
+        tab = self.current_tab()
+        if tab:
+            self.tabs.setTabText(self.tabs.currentIndex(), tab.title_label())
+            self._update_status()
+
+    def _update_status(self):
+        tab = self.current_tab()
+        if not tab:
+            return
+        cur = tab.editor.textCursor()
+        txt = tab.editor.toPlainText()
+        words = len(txt.split())
+        self.lbl_stats.setText(
+            f"Ln {cur.blockNumber() + 1}, Col {cur.columnNumber() + 1}  |  {words} words  |  {len(txt)} chars"
+        )
+
+    def open_dialog(self):
+        files, _ = QFileDialog.getOpenFileNames(self, "Open File", os.path.expanduser("~"), "All Files (*.*)")
+        for f in files:
+            self.open_path(f)
+
+    def open_path(self, path):
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
+            self.new_tab(path, content, modified=False)
+        except Exception as e:
+            QMessageBox.warning(self, "Open Error", str(e))
+
+    def save_current(self):
+        tab = self.current_tab()
+        if not tab:
+            return
+        if not tab.filepath:
+            return self.save_as()
+        try:
+            with open(tab.filepath, "w", encoding="utf-8") as f:
+                f.write(tab.editor.toPlainText())
+            tab.modified = False
+            self.tabs.setTabText(self.tabs.currentIndex(), tab.title_label())
+            self.status.showMessage(f"Saved {tab.filepath}", 3000)
+        except Exception as e:
+            QMessageBox.warning(self, "Save Error", str(e))
+
+    def save_as(self):
+        tab = self.current_tab()
+        if not tab:
+            return
+        fn, _ = QFileDialog.getSaveFileName(
+            self, "Save As", tab.filepath or os.path.expanduser("~/Documents/note.md"),
+            "Markdown (*.md);;Text (*.txt);;All Files (*.*)"
+        )
+        if fn:
+            tab.filepath = fn
+            self.save_current()
+
+    def export_pdf(self):
+        tab = self.current_tab()
+        if not tab:
+            return
+        fn, _ = QFileDialog.getSaveFileName(self, "Export PDF", os.path.expanduser("~/Documents/note.pdf"), "PDF (*.pdf)")
+        if not fn:
+            return
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+        printer.setOutputFileName(fn)
+        doc = QTextDocument()
+        doc.setMarkdown(tab.editor.toPlainText())
+        doc.print(printer)
+        self.status.showMessage(f"Exported PDF to {fn}", 4000)
+
+    def close_tab(self, idx):
+        tab = self.tabs.widget(idx)
+        if tab and tab.modified and tab.editor.toPlainText().strip():
+            ans = QMessageBox.question(
+                self, "Unsaved Note",
+                f"Save changes to '{tab.title_label()}' before closing?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel
+            )
+            if ans == QMessageBox.StandardButton.Cancel:
+                return
+            if ans == QMessageBox.StandardButton.Yes:
+                self.tabs.setCurrentIndex(idx)
+                self.save_current()
+        self.tabs.removeTab(idx)
+        if self.tabs.count() == 0:
+            self.new_tab()
+
+    def toggle_preview(self, checked):
+        tab = self.current_tab()
+        if tab:
+            tab.toggle_preview(checked)
+
+    def toggle_wrap(self, checked):
+        mode = QPlainTextEdit.LineWrapMode.WidgetWidth if checked else QPlainTextEdit.LineWrapMode.NoWrap
+        for i in range(self.tabs.count()):
+            self.tabs.widget(i).editor.setLineWrapMode(mode)
+
+    def toggle_find(self):
+        self.find_bar.setVisible(not self.find_bar.isVisible())
+        if self.find_bar.isVisible():
+            self.inp_find.setFocus()
+
+    def find_next(self):
+        tab = self.current_tab()
+        q = self.inp_find.text()
+        if tab and q:
+            if not tab.editor.find(q):
+                cur = tab.editor.textCursor()
+                cur.movePosition(cur.MoveOperation.Start)
+                tab.editor.setTextCursor(cur)
+                tab.editor.find(q)
+
+    def replace_all(self):
+        tab = self.current_tab()
+        q = self.inp_find.text()
+        if tab and q:
+            txt = tab.editor.toPlainText()
+            count = txt.count(q)
+            tab.editor.setPlainText(txt.replace(q, self.inp_rep.text()))
+            self.status.showMessage(f"Replaced {count} occurrence(s)", 3000)
+
+    def zoom(self, delta):
+        tab = self.current_tab()
+        if tab:
+            f = tab.editor.font()
+            f.setPointSize(max(7, min(28, f.pointSize() + delta)))
+            tab.editor.setFont(f)
+
+    def toggle_focus(self):
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+
+    def ai_assist(self):
+        tab = self.current_tab()
+        if not tab:
+            return
+        sel = tab.editor.textCursor().selectedText().strip() or tab.editor.toPlainText().strip()
+        if not sel:
+            QMessageBox.information(self, "Vyom AI", "Write or select some text first to summarize or polish locally.")
+            return
+        self.status.showMessage("Asking local Vyom AI (127.0.0.1)...", 10000)
+
+        def worker():
+            ans = ask_local_ai(f"Summarize clearly or polish grammar for this note:\n\n{sel[:3000]}")
+            self.ai_signals.done.emit(ans)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_ai_done(self, ans):
+        self.status.showMessage("Vyom AI finished.", 3000)
+        tab = self.current_tab()
+        if tab:
+            tab.editor.appendPlainText(f"\n\n---\n### Vyom AI Note\n{ans}\n")
+
+    def _save_session(self):
+        try:
+            os.makedirs(SESSION_DIR, exist_ok=True)
+            data = []
+            for i in range(self.tabs.count()):
+                t = self.tabs.widget(i)
+                data.append({"filepath": t.filepath, "text": t.editor.toPlainText(), "modified": t.modified})
+            with open(SESSION_FILE, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+        except Exception:
+            pass
+
+    def _restore_session(self):
+        try:
+            if os.path.isfile(SESSION_FILE):
+                with open(SESSION_FILE, "r", encoding="utf-8") as f:
+                    items = json.load(f)
+                for it in items[:8]:
+                    self.new_tab(it.get("filepath", ""), it.get("text", ""), bool(it.get("modified", False)))
+        except Exception:
+            pass
+
+    def closeEvent(self, event):
+        self._save_session()
+        super().closeEvent(event)
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName("Vyom Notes")
+    win = VyomNotes(sys.argv[1:])
+    win.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

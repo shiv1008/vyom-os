@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds Vyom OS 3.2 (Obsidian Master) Dual Full-Width Layout:
-#   Top Bar:    Extreme Left = VYOM OS | Center = CPU, RAM & Master Search | Extreme Right = Date & Time
-#   Bottom Bar: Center = Diamond-V Start & App Dock | Right = 5 Dedicated Glossy Status Popups + Glossy Peek at Desktop
+# Builds Vyom OS 4.0 (Obsidian Suite) Desktop dynamically from ~/.config/vyom/profile.json.
+# Default: Top Bar (VYOM OS Left | CPU, RAM & Master Search Center | Date & Time Right)
+#          Bottom Bar (Start + App Dock Center | 5 Glossy Status Popups + Glossy Peek Right)
 set -euo pipefail
 
 shell_eval() {
@@ -16,14 +16,49 @@ for _ in $(seq 1 60); do
 done
 [ "$ready" = 1 ] || { echo "vyom-apply-layout: plasmashell is not running" >&2; exit 1; }
 
-LAUNCHERS='"preferred://browser"'
-for id in org.kde.konsole com.usebottles.bottles org.kde.discover systemsettings org.kde.elisa; do
+# Pin Vyom Core Suite + Dolphin + Konsole + Bottles + Discover cleanly
+LAUNCHERS='"applications:org.kde.dolphin.desktop"'
+for id in vyom-browser vyom-play vyom-vision vyom-notes vyom-customizer org.kde.konsole com.usebottles.bottles org.kde.discover; do
   for dir in /usr/share/applications /var/lib/flatpak/exports/share/applications \
              "$HOME/.local/share/flatpak/exports/share/applications"; do
     if [ -f "$dir/$id.desktop" ]; then LAUNCHERS+=",\"applications:$id.desktop\""; break; fi
   done
 done
-LAUNCHERS="\"applications:org.kde.dolphin.desktop\",$LAUNCHERS"
+
+# Read customizer preferences safely with Python (falls back to Vyom 4.0 defaults)
+eval "$(python3 - <<'PYEOF'
+import json, os, shlex
+p = {
+    "show_top_bar": True,
+    "top_bar_height": 42,
+    "top_bar_floating": False,
+    "bottom_bar_height": 48,
+    "bottom_bar_floating": False,
+    "dock_alignment": "center",
+    "omni_position": "top-center",
+    "clock_position": "top-right",
+    "show_peek": True,
+    "wallpaper": "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png",
+}
+cfg = os.path.expanduser("~/.config/vyom/profile.json")
+try:
+    if os.path.isfile(cfg):
+        with open(cfg, "r", encoding="utf-8") as f:
+            p.update(json.load(f))
+except Exception:
+    pass
+print(f"SHOW_TOP={'true' if p['show_top_bar'] else 'false'}")
+print(f"TOP_H={int(p['top_bar_height'])}")
+print(f"TOP_FLOAT={'true' if p['top_bar_floating'] else 'false'}")
+print(f"BOT_H={int(p['bottom_bar_height'])}")
+print(f"BOT_FLOAT={'true' if p['bottom_bar_floating'] else 'false'}")
+print(f"DOCK_ALIGN={shlex.quote(str(p['dock_alignment']))}")
+print(f"OMNI_POS={shlex.quote(str(p['omni_position']))}")
+print(f"CLOCK_POS={shlex.quote(str(p['clock_position']))}")
+print(f"SHOW_PEEK={'true' if p['show_peek'] else 'false'}")
+print(f"WP_PATH={shlex.quote(str(p['wallpaper']))}")
+PYEOF
+)"
 
 VM=false
 if systemd-detect-virt -q 2>/dev/null; then VM=true; fi
@@ -38,52 +73,62 @@ if (missing.length > 0) {
     print("VYOM_MISSING " + missing.join(","));
 } else {
     panels().forEach(function (p) { p.remove(); });
+    var createdIds = [];
+    var mode = __VM__ ? "opaque" : "adaptive";
 
-    // =========================================================================
-    // 1. FULL-WIDTH TOP BAR
-    //    Extreme Left:  VYOM OS (System Overview)
-    //    Middle:        CPU & RAM Telemetry + Master Search Bar (Super+Space)
-    //    Extreme Right: Date & Time (Clock & Calendar)
-    // =========================================================================
-    var topBar = new Panel("org.kde.panel");
-    topBar.location = "top";
-    topBar.height = 42;
-    topBar.lengthMode = "fill";
-    topBar.floating = false;
-    topBar.hiding = "none";
+    // 1. TOP BAR (when enabled)
+    if (__SHOW_TOP__) {
+        var topBar = new Panel("org.kde.panel");
+        topBar.location = "top";
+        topBar.height = __TOP_H__;
+        topBar.lengthMode = __TOP_FLOAT__ ? "fit" : "fill";
+        topBar.alignment = "center";
+        topBar.floating = __TOP_FLOAT__;
+        topBar.hiding = "none";
 
-    var brand = topBar.addWidget("org.vyom.hud");
-    brand.currentConfigGroup = ["General"];
-    brand.writeConfig("hudMode", "brand");
+        var brand = topBar.addWidget("org.vyom.hud");
+        brand.currentConfigGroup = ["General"];
+        brand.writeConfig("hudMode", "brand");
 
-    topBar.addWidget("org.kde.plasma.panelspacer");
+        if (!__TOP_FLOAT__) topBar.addWidget("org.kde.plasma.panelspacer");
 
-    var metrics = topBar.addWidget("org.vyom.hud");
-    metrics.currentConfigGroup = ["General"];
-    metrics.writeConfig("hudMode", "metrics");
+        var metrics = topBar.addWidget("org.vyom.hud");
+        metrics.currentConfigGroup = ["General"];
+        metrics.writeConfig("hudMode", "metrics");
 
-    var omni = topBar.addWidget("org.vyom.omnisearch");
-    omni.globalShortcut = "Meta+Space";
+        if ("__OMNI_POS__" === "top-center") {
+            var omniTop = topBar.addWidget("org.vyom.omnisearch");
+            omniTop.globalShortcut = "Meta+Space";
+        }
 
-    topBar.addWidget("org.kde.plasma.panelspacer");
+        if (!__TOP_FLOAT__) topBar.addWidget("org.kde.plasma.panelspacer");
 
-    var clock = topBar.addWidget("org.vyom.hud");
-    clock.currentConfigGroup = ["General"];
-    clock.writeConfig("hudMode", "clock");
+        if ("__CLOCK_POS__" === "top-right") {
+            var clkTop = topBar.addWidget("org.vyom.hud");
+            clkTop.currentConfigGroup = ["General"];
+            clkTop.writeConfig("hudMode", "clock");
+        }
+        try { topBar.opacity = mode; } catch (e) {}
+        createdIds.push(topBar.id);
+    }
 
-    // =========================================================================
-    // 2. FULL-WIDTH BOTTOM TASKBAR
-    //    Center:        Diamond-V Start + Pinned & Open Apps Dock
-    //    Extreme Right: 5 Dedicated Glossy Status Popups + Glossy Peek at Desktop
-    // =========================================================================
+    // 2. BOTTOM TASKBAR
     var bottomBar = new Panel("org.kde.panel");
     bottomBar.location = "bottom";
-    bottomBar.height = 48;
-    bottomBar.lengthMode = "fill";
-    bottomBar.floating = false;
+    bottomBar.height = __BOT_H__;
+    bottomBar.lengthMode = __BOT_FLOAT__ ? "fit" : "fill";
+    bottomBar.alignment = "center";
+    bottomBar.floating = __BOT_FLOAT__;
     bottomBar.hiding = "none";
 
-    bottomBar.addWidget("org.kde.plasma.panelspacer");
+    if ("__OMNI_POS__" === "bottom-left" || (!__SHOW_TOP__ && "__OMNI_POS__" === "top-center")) {
+        var omniBot = bottomBar.addWidget("org.vyom.omnisearch");
+        omniBot.globalShortcut = "Meta+Space";
+    }
+
+    if ("__DOCK_ALIGN__" === "center" && !__BOT_FLOAT__) {
+        bottomBar.addWidget("org.kde.plasma.panelspacer");
+    }
 
     var start = bottomBar.addWidget("org.kde.plasma.kickoff");
     start.currentConfigGroup = ["General"];
@@ -98,24 +143,30 @@ if (missing.length > 0) {
     tasks.writeConfig("showOnlyCurrentScreen", false);
     tasks.writeConfig("showOnlyCurrentActivity", false);
 
-    bottomBar.addWidget("org.kde.plasma.panelspacer");
+    if (!__BOT_FLOAT__) bottomBar.addWidget("org.kde.plasma.panelspacer");
 
     bottomBar.addWidget("org.vyom.controlcenter");
 
-    var peek = bottomBar.addWidget("org.kde.plasma.showdesktop");
-    peek.currentConfigGroup = ["General"];
-    peek.writeConfig("icon", "vyom-peek");
+    if ("__CLOCK_POS__" === "bottom-right" || !__SHOW_TOP__) {
+        var clkBot = bottomBar.addWidget("org.vyom.hud");
+        clkBot.currentConfigGroup = ["General"];
+        clkBot.writeConfig("hudMode", "clock");
+    }
 
-    var mode = __VM__ ? "opaque" : "adaptive";
-    [topBar, bottomBar].forEach(function (p) {
-        try { p.opacity = mode; } catch (e) {}
-    });
+    if (__SHOW_PEEK__) {
+        var peek = bottomBar.addWidget("org.kde.plasma.showdesktop");
+        peek.currentConfigGroup = ["General"];
+        peek.writeConfig("icon", "vyom-peek");
+    }
 
-    // Folder View desktop icons + clean 4K wallpaper
+    try { bottomBar.opacity = mode; } catch (e) {}
+    createdIds.push(bottomBar.id);
+
+    // Folder View desktop icons + chosen wallpaper
     desktops().forEach(function (d) {
         d.wallpaperPlugin = "org.kde.image";
         d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-        d.writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
+        d.writeConfig("Image", "file://__WP_PATH__");
 
         d.currentConfigGroup = ["General"];
         d.writeConfig("url", "desktop:/");
@@ -126,27 +177,37 @@ if (missing.length > 0) {
         d.writeConfig("viewMode", 0);
     });
 
-    print("VYOM_OK " + topBar.id + " " + bottomBar.id);
+    print("VYOM_OK " + createdIds.join(" "));
 }
 JSEOF
 )
+
 JS=${JS/__LAUNCHERS__/$LAUNCHERS}
 JS=${JS/__VM__/$VM}
+JS=${JS//__SHOW_TOP__/$SHOW_TOP}
+JS=${JS//__TOP_H__/$TOP_H}
+JS=${JS//__TOP_FLOAT__/$TOP_FLOAT}
+JS=${JS//__BOT_H__/$BOT_H}
+JS=${JS//__BOT_FLOAT__/$BOT_FLOAT}
+JS=${JS//__DOCK_ALIGN__/$DOCK_ALIGN}
+JS=${JS//__OMNI_POS__/$OMNI_POS}
+JS=${JS//__CLOCK_POS__/$CLOCK_POS}
+JS=${JS//__SHOW_PEEK__/$SHOW_PEEK}
+JS=${JS//__WP_PATH__/$WP_PATH}
 
 OUT=$(shell_eval "$JS") || { echo "vyom-apply-layout: Plasma rejected the layout script" >&2; exit 1; }
-if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+)\ ([0-9]+) ]]; then
+if [[ ! "$OUT" =~ VYOM_OK\ ([0-9\ ]+) ]]; then
   echo "vyom-apply-layout: layout not applied: $OUT" >&2
   exit 1
 fi
-TOP_ID=${BASH_REMATCH[1]}
-BOT_ID=${BASH_REMATCH[2]}
+IDS="${BASH_REMATCH[1]}"
 
 OPACITY=0
 [ "$VM" = true ] && OPACITY=1
-for id in "$TOP_ID" "$BOT_ID"; do
+for id in $IDS; do
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
 done
 
-echo "Vyom OS 3.2 layout applied (TopBar=$TOP_ID, BottomBar=$BOT_ID). Reloading Plasma..."
-sleep 6
+echo "Vyom OS 4.0 layout applied (Panels: $IDS). Reloading Plasma..."
+sleep 5
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

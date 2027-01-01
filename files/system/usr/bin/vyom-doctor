@@ -86,7 +86,7 @@ if [ "$HEAL" = true ]; then
 fi
 
 log "${C_GOLD}============================================================${C_RESET}"
-log "${C_GOLD}  VYOM OS 3.2 // OBSIDIAN MASTER & SENTINEL DIAGNOSTICS${C_RESET}"
+log "${C_GOLD}  VYOM OS 4.0 // OBSIDIAN SUITE & SENTINEL DIAGNOSTICS${C_RESET}"
 log "${C_GOLD}============================================================${C_RESET}"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
@@ -101,7 +101,7 @@ else
 fi
 
 STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
-[ "$STAMP" = "3.2" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 3.2)"
+[ "$STAMP" = "4.0" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 4.0)"
 
 pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1 \
   && fail "CLEANUP" "Legacy overlay process detected" \
@@ -118,7 +118,7 @@ if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   done
   SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
   [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ] \
-    && ok "THEME_SVG" "VyomObsidian 3.2 zero-line 9-slice active (zero seams, zero .svgz)" \
+    && ok "THEME_SVG" "VyomObsidian 4.0 zero-line 9-slice active (zero seams, zero .svgz)" \
     || fail "THEME_SVG" "Theme SVG validation failed"
 else
   warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME'"
@@ -188,6 +188,24 @@ if [ "$PLY_THEME" = "vyom-obsidian" ] && [ -f /usr/share/plymouth/themes/vyom-ob
   fi
 else
   fail "BOOT_SPLASH" "Plymouth theme is '$PLY_THEME' (expected vyom-obsidian)"
+fi
+
+SUITE_OK=0
+for app in vyom-customizer vyom-notes vyom-vision vyom-play vyom-browser; do
+  [ -x "/usr/bin/$app" ] && SUITE_OK=$((SUITE_OK + 1))
+done
+if [ "$SUITE_OK" -eq 5 ] && python3 -c "import PyQt6.QtWidgets, PyQt6.QtWebEngineWidgets" 2>/dev/null; then
+  ok "VYOM_SUITE" "All 5 native apps ready (Customizer, Browser, Play, Vision, Notes)"
+else
+  warn "VYOM_SUITE" "$SUITE_OK/5 apps present or PyQt6/WebEngine pending"
+fi
+
+if systemd-detect-virt -q 2>/dev/null; then
+  ok "VIDEO_HW" "VM detected (safe software video mode; 4K VA-API auto-unlocks on bare metal)"
+elif command -v vainfo >/dev/null 2>&1 && vainfo 2>/dev/null | grep -qi "VAEntrypointVLD"; then
+  ok "VIDEO_HW" "Hardware 4K VA-API decoding active (Firefox + Vyom Browser + Vyom Play)"
+else
+  warn "VIDEO_HW" "VA-API hardware decode unavailable on current GPU driver"
 fi
 
 if systemctl is-enabled uupd.timer >/dev/null 2>&1; then

@@ -30,6 +30,11 @@ SYSTEM_COMMANDS = [
     ("android",   "Vyom DroidCore (Android)", "Open Android 13 Hub & APK installer",           "waydroid",           "exec:/usr/bin/vyom-droid-setup menu"),
     ("windows",   "Vyom WinCore (Run .EXE)",  "Launch Windows .exe / .msi via Vyom Shield",    "com.usebottles.bottles", "exec:/usr/bin/vyom-exe-launch"),
     ("ai",        "Vyom Local Private AI",    "Chat with 100% local private AI (zero cloud)",  "vyom-ai",            "term:/usr/bin/vyom-ai"),
+    ("customize", "Vyom Customizer Studio",   "Customize entire OS look, layout, colors & icons","vyom-customizer",    "exec:/usr/bin/vyom-customizer"),
+    ("browser",   "Vyom Browser",             "Private WebEngine browser with Shield & Tab Sleep","vyom-browser",      "exec:/usr/bin/vyom-browser"),
+    ("play",      "Vyom Play (4K Media)",     "Hardware-accelerated mpv player for 4K & Anime",  "vyom-play",          "exec:/usr/bin/vyom-play"),
+    ("vision",    "Vyom Vision (Photos)",     "Photo gallery viewer & studio editor",            "vyom-vision",        "exec:/usr/bin/vyom-vision"),
+    ("notes",     "Vyom Notes (Notepad)",     "Fast multi-tab notepad & Markdown studio",        "vyom-notes",         "exec:/usr/bin/vyom-notes"),
     ("settings",  "System Settings",          "Configure Vyom OS & Plasma 6",                  "preferences-system", "exec:systemsettings"),
 ]
 

@@ -33,7 +33,7 @@ PlasmoidItem {
     property string mediaTitle: "Nothing playing"
     property string mediaArtist: ""
     property bool mediaPlaying: false
-    property string osVersion: "3.2"
+    property string osVersion: "4.0"
 
     property int notifCount: notifLoader.item ? notifLoader.item.unreadCount : 0
 
@@ -708,7 +708,7 @@ PlasmoidItem {
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 0
                     PlasmaComponents.Label { text: "VYOM CONTROL CENTER"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8; color: "#E8BC6C" }
-                    PlasmaComponents.Label { text: "v" + root.osVersion + " · Obsidian Master"; font.pixelSize: 9; color: "#9EA6C2" }
+                    PlasmaComponents.Label { text: "v" + root.osVersion + " · Obsidian Suite"; font.pixelSize: 9; color: "#9EA6C2" }
                 }
                 PlasmaComponents.ToolButton {
                     icon.name: "system-lock-screen-symbolic"
@@ -781,7 +781,7 @@ PlasmoidItem {
                 PlasmaComponents.Button { Layout.fillWidth: true; text: "Update OS";    onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-update now") } }
                 PlasmaComponents.Button { Layout.fillWidth: true; text: "Rollback OS";  onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper rollback") } }
                 PlasmaComponents.Button { Layout.fillWidth: true; text: "Health Check"; onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-doctor") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Settings";     onClicked: { root.expanded = false; root.run("systemsettings") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Customizer";   onClicked: { root.expanded = false; root.run("/usr/bin/vyom-customizer") } }
             }
         }
     }
