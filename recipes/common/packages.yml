@@ -9,7 +9,6 @@ install:
     - bubblewrap
     - pipewire-utils
     - glx-utils
-    - power-profiles-daemon
     - kdialog
     - libnotify
     - python3-pillow
