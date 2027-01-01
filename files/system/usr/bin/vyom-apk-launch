@@ -1,50 +1,34 @@
 #!/usr/bin/env bash
-# Vyom DroidCore v2.5 — Double-Click .APK Installer with Vyom Shield Pre-Launch Inspection
+# Installs an Android .apk into Waydroid, only after the user agrees.
 set -uo pipefail
-HOME="${HOME:-$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || echo /tmp)}"
-
 TARGET="${1:-}"
-if [ -z "$TARGET" ] || [ ! -f "$TARGET" ]; then
-  if command -v kdialog >/dev/null 2>&1; then
-    TARGET=$(kdialog --title "Vyom DroidCore — Select Android APK" \
-      --getopenfilename "${HOME}/Downloads" "*.apk|Android Packages (*.apk)") || exit 0
-  else
-    echo "Usage: vyom-apk-launch <app.apk>" >&2
-    exit 1
-  fi
+if [ -z "$TARGET" ]; then
+  TARGET=$(kdialog --title "Choose an Android app" --getopenfilename "$HOME/Downloads" "*.apk|Android apps") || exit 0
 fi
+[ -f "$TARGET" ] || { kdialog --sorry "File not found: $TARGET"; exit 1; }
+FILE=$(realpath "$TARGET")
+NAME=$(basename "$FILE")
 
-[ -f "$TARGET" ] || exit 1
-TARGET_ABS="$(realpath "$TARGET")"
-BASENAME="$(basename "$TARGET_ABS")"
+kdialog --title "Install this Android app?" --warningcontinuecancel \
+  "$NAME
 
-/usr/bin/vyom-shield "$TARGET_ABS" gui
-SHIELD_RC=$?
-[ "$SHIELD_RC" -eq 1 ] && exit 1
+Install it only if you trust where it came from." || exit 0
 
 if [ ! -f /var/lib/waydroid/waydroid_base.prop ]; then
-  if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Vyom DroidCore" \
-      --msgbox "Android 13 container is not initialized yet.\n\nOpening Vyom DroidCore setup so you can initialize Privacy Mode or Google Play Mode first."
-  fi
+  kdialog --msgbox "Android is not set up yet. Choose a setup option, then open the app again."
   exec /usr/bin/vyom-droid-setup menu
 fi
-
-sudo systemctl start waydroid-container 2>/dev/null || true
-if ! waydroid status 2>/dev/null | grep -qi "Session.*RUNNING"; then
-  waydroid session start >/dev/null 2>&1 &
-  sleep 5
+if ! systemctl is-active --quiet waydroid-container; then
+  pkexec systemctl start waydroid-container || exit 1
 fi
-
-if waydroid app install "$TARGET_ABS"; then
-  if command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Vyom DroidCore" -i waydroid "Android App Installed" \
-      "$BASENAME is installed and added to your Vyom Start Menu."
-  fi
+running() { waydroid status 2>/dev/null | grep -q "Session:.*RUNNING"; }
+if ! running; then
+  waydroid session start >/dev/null 2>&1 &
+  for _ in $(seq 1 60); do running && break; sleep 1; done
+fi
+if waydroid app install "$FILE"; then
+  notify-send -a "Vyom" "Android app installed" "$NAME" 2>/dev/null || true
 else
-  if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Vyom DroidCore — APK Install Issue" \
-      --sorry "Could not install $BASENAME.\n\nIf this is an ARM-only Android app, open Vyom Android Apps -> 'Install ARM Translation' and try again."
-  fi
+  kdialog --sorry "Could not install $NAME. Apps built only for ARM phones need ARM translation (Android Apps menu)."
   exit 1
 fi

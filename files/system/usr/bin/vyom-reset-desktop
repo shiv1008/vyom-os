@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "Reapplying Vyom OS v2.6 (Obsidian Unity) desktop, WinCore/DroidCore handlers & self-heal..."
+echo "Rebuilding the Vyom taskbar and settings..."
 /usr/bin/vyom-migrate --force
-/usr/bin/vyom-doctor --heal
-echo "Done! Your v2.6 desktop is active."
+echo "Done."
