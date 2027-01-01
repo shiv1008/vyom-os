@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Vyom OS v2.0 Control Center Backend
-# Handles Wi-Fi, Bluetooth, Night Light, DND, Power Profiles, Audio, Brightness,
-# Notifications, Media, and One-Click Atomic OS Rollback.
+# Vyom OS v2.7 Control Center & Dedicated Status Popups Backend
 set -uo pipefail
 export LC_ALL=C
 
@@ -26,14 +24,18 @@ night_active() {
 
 case "$ACTION" in
   poll)
-    WIFI=-1; NET_NAME="Wired"
-    if has nmcli && limit nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
-      if [ "$(limit nmcli radio wifi 2>/dev/null)" = "enabled" ]; then
-        WIFI=1
-        NET_NAME=$(limit nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
-        [ -n "$NET_NAME" ] || NET_NAME="Not connected"
-      else
-        WIFI=0; NET_NAME="Off"
+    WIFI=-1; NET_NAME="Wired"; ETH_STATE="Connected"
+    if has nmcli; then
+      ETH_DEV=$(limit nmcli -t -f TYPE,STATE device 2>/dev/null | awk -F: '$1=="ethernet"{print $2; exit}')
+      [ -n "$ETH_DEV" ] && ETH_STATE="$ETH_DEV"
+      if limit nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then
+        if [ "$(limit nmcli radio wifi 2>/dev/null)" = "enabled" ]; then
+          WIFI=1
+          NET_NAME=$(limit nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+          [ -n "$NET_NAME" ] || NET_NAME="Not connected"
+        else
+          WIFI=0; NET_NAME="Wi-Fi Off"
+        fi
       fi
     fi
 
@@ -47,51 +49,47 @@ case "$ACTION" in
     NIGHT=0; night_active && NIGHT=1
     DND=0;   dnd_active && DND=1
 
-    # Power Profile (Fedora native tuned-ppd D-Bus + powerprofilesctl fallback)
     POWER="balanced"
     if has busctl; then
       P=$(limit busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null | awk -F'"' '{print $2}' || true)
       [ -n "$P" ] && POWER="$P"
     fi
-    if [ "$POWER" = "balanced" ] && has powerprofilesctl; then
-      P=$(limit powerprofilesctl get 2>/dev/null || true)
-      [ -n "$P" ] && POWER="$P"
-    fi
 
-    # PipeWire Audio Volume & Active Sink Name
-    VOL=-1; SINK_NAME="Default Audio"
+    VOL=-1; MUTED=0; SINK_NAME="Default Audio"
     if has wpctl; then
-      V=$(limit wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%.0f", $2*100}')
+      VLINE=$(limit wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)
+      V=$(echo "$VLINE" | awk '{printf "%.0f", $2*100}')
       [ -n "$V" ] && VOL=$V
+      echo "$VLINE" | grep -qi "MUTED" && MUTED=1
       SN=$(limit wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk -F'"' '/node\.description/{print $2; exit}')
       [ -n "$SN" ] && SINK_NAME="$SN"
     fi
 
-    # Display Backlight Brightness (-1 when running inside a VM without backlight sysfs)
     BRIGHT=-1
     if has brightnessctl; then
       B=$(limit brightnessctl -m --class=backlight 2>/dev/null | head -n1 | awk -F, '{gsub(/%/,"",$4); print $4}')
       [ -n "$B" ] && BRIGHT=$B
     fi
 
-    # Battery Percentage & Charging State
-    BAT=-1; BAT_STATE="Unknown"
-    for f in /sys/class/power_supply/BAT*/capacity; do
-      if [ -r "$f" ]; then
-        BAT=$(cat "$f")
-        sf="$(dirname "$f")/status"
-        [ -r "$sf" ] && BAT_STATE=$(cat "$sf")
+    BAT=-1; BAT_STATE="Unknown"; BAT_HEALTH="100%"
+    for dir in /sys/class/power_supply/BAT*; do
+      if [ -r "$dir/capacity" ]; then
+        BAT=$(cat "$dir/capacity")
+        [ -r "$dir/status" ] && BAT_STATE=$(cat "$dir/status")
+        if [ -r "$dir/energy_full" ] && [ -r "$dir/energy_full_design" ]; then
+          EF=$(cat "$dir/energy_full"); ED=$(cat "$dir/energy_full_design")
+          [ "${ED:-0}" -gt 0 ] && BAT_HEALTH="$(( EF * 100 / ED ))%"
+        elif [ -r "$dir/charge_full" ] && [ -r "$dir/charge_full_design" ]; then
+          EF=$(cat "$dir/charge_full"); ED=$(cat "$dir/charge_full_design")
+          [ "${ED:-0}" -gt 0 ] && BAT_HEALTH="$(( EF * 100 / ED ))%"
+        fi
         break
       fi
     done
 
-    # Notification Summary (unread / DND status + inhibited flag)
     NOTIF_STATUS="Active"
     [ "$DND" = "1" ] && NOTIF_STATUS="Silenced (DND)"
-    INHIBITED=$(limit busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited 2>/dev/null | awk '{print $2}' || echo "false")
-    [ "$INHIBITED" = "true" ] && NOTIF_STATUS="Silenced (DND)"
 
-    # Media Now Playing
     TITLE="Nothing playing"; ARTIST=""; PLAYING=0
     if has playerctl; then
       ST=$(limit playerctl status 2>/dev/null)
@@ -102,26 +100,34 @@ case "$ACTION" in
       fi
     fi
 
-    # Atomic OS Version
-    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "2.6")
+    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "2.7")
 
     printf '%s\n' \
       "WIFI=$WIFI" \
       "NET_NAME=$NET_NAME" \
+      "ETH_STATE=$ETH_STATE" \
       "BT=$BT" \
       "NIGHT=$NIGHT" \
       "DND=$DND" \
       "POWER=$POWER" \
       "VOL=$VOL" \
+      "MUTED=$MUTED" \
       "SINK_NAME=$SINK_NAME" \
       "BRIGHT=$BRIGHT" \
       "BAT=$BAT" \
       "BAT_STATE=$BAT_STATE" \
+      "BAT_HEALTH=$BAT_HEALTH" \
       "NOTIF_STATUS=$NOTIF_STATUS" \
       "TITLE=$TITLE" \
       "ARTIST=$ARTIST" \
       "PLAYING=$PLAYING" \
       "OS_VER=$OS_VER"
+    ;;
+
+  wifi-list)
+    if has nmcli; then
+      limit nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null | awk -F: '$2 != "" {print $1 "|" $2 "|" $3 "|" $4}' | head -n 8
+    fi
     ;;
 
   toggle)
@@ -155,8 +161,7 @@ case "$ACTION" in
         esac
         if ! busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s "$NEXT" 2>/dev/null; then
           [ "$NEXT" = "performance" ] && busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s "power-saver" 2>/dev/null || true
-        fi
-        has powerprofilesctl && powerprofilesctl set "$NEXT" 2>/dev/null || true ;;
+        fi ;;
       mute)
         has wpctl && wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 ;;
     esac ;;
@@ -165,19 +170,12 @@ case "$ACTION" in
   brightness) [[ "$ARG" =~ ^[0-9]+$ ]] && brightnessctl --class=backlight set "${ARG}%" >/dev/null ;;
   media)      [[ "$ARG" =~ ^(play-pause|next|previous)$ ]] && playerctl "$ARG" ;;
 
+  net-settings)
+    (kcmshell6 kcm_networkmanagement || systemsettings kcm_networkmanagement) >/dev/null 2>&1 & ;;
   notifications-open)
-    # Open KDE Notifications settings / send test status or toggle Plasma notifications
-    if has kcmshell6; then
-      kcmshell6 kcm_notifications >/dev/null 2>&1 &
-    else
-      systemsettings kcm_notifications >/dev/null 2>&1 &
-    fi ;;
-
+    (kcmshell6 kcm_notifications || systemsettings kcm_notifications) >/dev/null 2>&1 & ;;
   notifications-test)
-    if has notify-send; then
-      notify-send -a "Vyom Control Center" -i vyom-control "Vyom OS Notifications Active" "Notifications are ready and integrated with Do Not Disturb."
-    fi ;;
-
+    has notify-send && notify-send -a "Vyom Control Center" -i vyom-control "Vyom OS Notifications Active" "Notifications are ready and integrated with Do Not Disturb." ;;
   rollback)
     if has kdialog; then
       if kdialog --title "Vyom OS — Atomic Rollback" \
@@ -187,11 +185,6 @@ case "$ACTION" in
     else
       konsole --hold -e /usr/bin/vyom-update rollback
     fi ;;
-
-  lock)
-    loginctl lock-session >/dev/null 2>&1 || true ;;
-
-  logout)
-    qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt promptAll >/dev/null 2>&1 \
-      || busctl --user call org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt promptAll >/dev/null 2>&1 || true ;;
+  lock)   loginctl lock-session >/dev/null 2>&1 || true ;;
+  logout) qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt promptAll >/dev/null 2>&1 || busctl --user call org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt promptAll >/dev/null 2>&1 || true ;;
 esac

@@ -47,10 +47,7 @@ init_android() {
 }
 
 install_arm_translation() {
-  local vendor translator answer
-  echo "This downloads a third-party script (casualsnek/waydroid_script) and runs it as administrator."
-  read -r -p "Continue? [y/N]: " answer
-  [[ "$answer" =~ ^[Yy]$ ]] || return 0
+  local vendor translator
   vendor=$(awk -F': ' '/vendor_id/{print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "GenuineIntel")
   if [ "$vendor" = "AuthenticAMD" ]; then
     translator="libndk"
@@ -89,7 +86,7 @@ if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v kdialog >/dev/null 2>
   CHOICE=$(kdialog --title "Vyom DroidCore — Native Android Hub" \
     --menu "Choose an Android action:" \
     "full"    "Open Full Android Desktop Mode (Phone/Tablet UI)" \
-    "apk"     "Install an Android .apk file" \
+    "apk"     "Install an Android .APK File (with Vyom Shield scan)" \
     "vanilla" "Initialize Android 13 — Privacy Mode (Vanilla + Aurora/F-Droid ready)" \
     "gapps"   "Initialize Android 13 — Google Play Mode (GApps)" \
     "arm"     "Install ARM Translation (Auto Intel libhoudini / AMD libndk)" \

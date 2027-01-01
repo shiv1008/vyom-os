@@ -1,44 +1,16 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Vyom OS v2.7 (Obsidian Master: Dedicated Popups, Zero-Line Glass, Firefox Buttons, Diamond-V Boot VFX & Phase 3)
+
 name: vyom-os
-description: "Vyom OS 3.0 - a simple, stable Plasma desktop that also runs Windows and Android apps"
+description: "Vyom OS v2.7 (Obsidian Master) - Native Windows & Android app integration, Vyom Shield quarantine sandbox, greenboot self-healing rollback, low-spec e-waste mode, and local private AI starter"
 
 base-image: ghcr.io/ublue-os/kinoite-main
-image-version: 45   # pinned: a new Fedora release arrives only when you change this
+image-version: 45
 
 modules:
-  - type: files
-    files:
-      - source: system
-        destination: /
-
-  - type: dnf
-    install:
-      packages:
-        - papirus-icon-theme
-        - papirus-icon-theme-dark
-        - rsms-inter-fonts
-        - kdialog
-        - libnotify
-        - python3-pillow
-        - glx-utils
-        - waydroid
-
-  # Everyday apps: office, video, PDF, photos, Windows programs
-  - type: default-flatpaks
-    configurations:
-      - notify: true
-        scope: system
-        install:
-          - com.usebottles.bottles
-          - org.libreoffice.LibreOffice
-          - org.videolan.VLC
-          - org.kde.okular
-          - org.kde.gwenview
-
-  - type: script
-    scripts:
-      - install-vyom.sh
-
+  - from-file: common/files.yml
+  - from-file: common/packages.yml
+  - from-file: common/flatpaks.yml
+  - from-file: common/scripts.yml
   - type: initramfs
-
   - type: signing

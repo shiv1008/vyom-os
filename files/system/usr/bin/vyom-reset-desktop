@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "Rebuilding the Vyom taskbar and settings..."
+echo "Reapplying Vyom OS v2.7 (Obsidian Master) desktop, WinCore/DroidCore handlers & self-heal..."
 /usr/bin/vyom-migrate --force
-echo "Done."
+/usr/bin/vyom-doctor --heal
+echo "Done! Your v2.7 desktop is active."

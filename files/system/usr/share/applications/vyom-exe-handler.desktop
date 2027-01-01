@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Run Windows Program
-Comment=Run Windows .exe/.msi apps via Bottles
+Name=Vyom WinCore (Windows Runner)
+Comment=Inspect with Vyom Shield and run Windows .exe/.msi apps via Bottles
 Exec=/usr/bin/vyom-exe-launch %f
 Icon=com.usebottles.bottles
 Terminal=false

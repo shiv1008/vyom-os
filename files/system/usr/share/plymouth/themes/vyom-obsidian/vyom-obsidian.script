@@ -1,0 +1,45 @@
+# Vyom OS v2.7 Animated Boot / Restart / Shutdown VFX
+Window.SetBackgroundTopColor(0.027, 0.031, 0.059);
+Window.SetBackgroundBottomColor(0.027, 0.031, 0.059);
+
+logo_img = Image("logo.png");
+ring_img = Image("ring.png");
+
+logo_sprite = Sprite(logo_img);
+ring_sprite = Sprite(ring_img);
+
+cx = Window.GetWidth() / 2;
+cy = Window.GetHeight() / 2 - 20;
+
+logo_sprite.SetPosition(cx - logo_img.GetWidth() / 2, cy - logo_img.GetHeight() / 2, 10);
+ring_sprite.SetPosition(cx - ring_img.GetWidth() / 2, cy - ring_img.GetHeight() / 2, 5);
+
+mode = Plymouth.GetMode();
+label_text = "VYOM OS";
+if (mode == "reboot") label_text = "RESTARTING...";
+else if (mode == "shutdown") label_text = "SHUTTING DOWN";
+
+title_img = Image.Text(label_text, 0.91, 0.74, 0.43, 1.0, "Inter Bold 16");
+title_sprite = Sprite(title_img);
+title_sprite.SetPosition(cx - title_img.GetWidth() / 2, cy + 145, 10);
+
+angle = 0;
+pulse = 0;
+
+fun refresh_callback() {
+    angle += 0.06;
+    pulse += 0.08;
+    rotated = ring_img.Rotate(angle);
+    ring_sprite.SetImage(rotated);
+    ring_sprite.SetPosition(cx - rotated.GetWidth() / 2, cy - rotated.GetHeight() / 2, 5);
+
+    if (mode == "shutdown") {
+        op = 0.65 + 0.25 * Math.Cos(pulse);
+        logo_sprite.SetOpacity(op);
+        ring_sprite.SetOpacity(op * 0.7);
+    } else {
+        ring_sprite.SetOpacity(0.75 + 0.25 * Math.Sin(pulse));
+    }
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);

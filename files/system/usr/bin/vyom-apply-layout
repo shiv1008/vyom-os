@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# One Windows-style taskbar built only from Plasma's own widgets.
-# Old panels are removed only after the new one is complete.
+# Builds the Vyom OS v2.6 (Obsidian Unity) 4-pill floating desktop + Folder View icons.
 set -euo pipefail
 
 shell_eval() {
@@ -15,61 +14,102 @@ for _ in $(seq 1 60); do
 done
 [ "$ready" = 1 ] || { echo "vyom-apply-layout: plasmashell is not running" >&2; exit 1; }
 
-LAUNCHERS='"applications:org.kde.dolphin.desktop","preferred://browser"'
-for id in org.kde.discover systemsettings org.kde.konsole; do
-  if [ -f "/usr/share/applications/$id.desktop" ]; then LAUNCHERS+=",\"applications:$id.desktop\""; fi
+LAUNCHERS='"preferred://browser"'
+for id in org.kde.konsole com.usebottles.bottles org.kde.discover systemsettings org.kde.elisa; do
+  for dir in /usr/share/applications /var/lib/flatpak/exports/share/applications \
+             "$HOME/.local/share/flatpak/exports/share/applications"; do
+    if [ -f "$dir/$id.desktop" ]; then LAUNCHERS+=",\"applications:$id.desktop\""; break; fi
+  done
 done
+LAUNCHERS="\"applications:org.kde.dolphin.desktop\",$LAUNCHERS"
 
 VM=false
 if systemd-detect-virt -q 2>/dev/null; then VM=true; fi
 
 JS=$(cat <<'JSEOF'
-var need = ["org.kde.plasma.kickoff", "org.kde.plasma.icontasks", "org.kde.plasma.systemtray",
-            "org.kde.plasma.digitalclock", "org.kde.plasma.panelspacer", "org.kde.plasma.showdesktop"];
+var need = ["org.vyom.hud", "org.vyom.omnisearch", "org.vyom.controlcenter", "org.kde.plasma.kickoff", "org.kde.plasma.icontasks"];
 var missing = need.filter(function (t) { return knownWidgetTypes.indexOf(t) < 0; });
 
 if (missing.length > 0) {
     print("VYOM_MISSING " + missing.join(","));
 } else {
-    var old = panels();
-    var bar = new Panel("org.kde.panel");
-    bar.location = "bottom";
-    bar.height = 44;
-    bar.lengthMode = "fill";
-    bar.floating = false;
-    bar.hiding = "none";
+    panels().forEach(function (p) { p.remove(); });
 
-    var added = 0;
-    var add = function (type) { var w = bar.addWidget(type); if (w) added++; return w; };
+    // 1. Top-center floating HUD pill (Brand + Live Clock & Date + Calendar + CPU/RAM/NET)
+    var hud = new Panel("org.kde.panel");
+    hud.location = "top";
+    hud.height = 44;
+    hud.lengthMode = "fit";
+    hud.alignment = "center";
+    hud.floating = true;
+    hud.hiding = "none";
+    hud.addWidget("org.vyom.hud");
 
-    add("org.kde.plasma.panelspacer");
-    var start = add("org.kde.plasma.kickoff");
+    // 2. Bottom-left floating OmniSearch pill (Fills empty left corner; Super+Space Master Search/Web/Terminal/AI)
+    var searchPanel = new Panel("org.kde.panel");
+    searchPanel.location = "bottom";
+    searchPanel.height = 46;
+    searchPanel.lengthMode = "fit";
+    searchPanel.alignment = "left";
+    searchPanel.floating = true;
+    searchPanel.hiding = "none";
+    var omni = searchPanel.addWidget("org.vyom.omnisearch");
+    omni.globalShortcut = "Meta+Space";
+
+    // 3. Bottom-center floating App Dock (Start + Pinned + ALL Open Apps, Files & Folders)
+    var dock = new Panel("org.kde.panel");
+    dock.location = "bottom";
+    dock.height = 54;
+    dock.lengthMode = "fit";
+    dock.alignment = "center";
+    dock.floating = true;
+    dock.hiding = "none";
+
+    var start = dock.addWidget("org.kde.plasma.kickoff");
     start.currentConfigGroup = ["General"];
     start.writeConfig("icon", "vyom-start");
     start.globalShortcut = "Alt+F1";
-    var tasks = add("org.kde.plasma.icontasks");
+
+    var tasks = dock.addWidget("org.kde.plasma.icontasks");
     tasks.currentConfigGroup = ["General"];
     tasks.writeConfig("launchers", [__LAUNCHERS__]);
-    add("org.kde.plasma.panelspacer");
-    add("org.kde.plasma.systemtray");
-    var clock = add("org.kde.plasma.digitalclock");
-    clock.currentConfigGroup = ["Appearance"];
-    clock.writeConfig("showDate", true);
-    add("org.kde.plasma.showdesktop");
+    tasks.writeConfig("indicateAudioStreams", true);
+    tasks.writeConfig("showOnlyCurrentDesktop", false);
+    tasks.writeConfig("showOnlyCurrentScreen", false);
+    tasks.writeConfig("showOnlyCurrentActivity", false);
 
-    if (added === 7) {
-        old.forEach(function (p) { p.remove(); });
-        if (__VM__) { try { bar.opacity = "opaque"; } catch (e) {} }
-        desktops().forEach(function (d) {
-            d.wallpaperPlugin = "org.kde.image";
-            d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-            d.writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
-        });
-        print("VYOM_OK " + bar.id);
-    } else {
-        bar.remove();
-        print("VYOM_INCOMPLETE " + added);
-    }
+    // 4. Bottom-right unified Glossy Status, Notifications & Control Center pill
+    //    (Zero stock System Tray clutter, zero giant empty popup, zero redundant clock!)
+    var tray = new Panel("org.kde.panel");
+    tray.location = "bottom";
+    tray.height = 46;
+    tray.lengthMode = "fit";
+    tray.alignment = "right";
+    tray.floating = true;
+    tray.hiding = "none";
+    tray.addWidget("org.vyom.controlcenter");
+
+    var mode = __VM__ ? "opaque" : "adaptive";
+    [hud, searchPanel, dock, tray].forEach(function (p) {
+        try { p.opacity = mode; } catch (e) {}
+    });
+
+    // Configure Folder View desktop icons + watermark-free 4K wallpaper
+    desktops().forEach(function (d) {
+        d.wallpaperPlugin = "org.kde.image";
+        d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+        d.writeConfig("Image", "file:///usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png");
+
+        d.currentConfigGroup = ["General"];
+        d.writeConfig("url", "desktop:/");
+        d.writeConfig("arrangement", 1);
+        d.writeConfig("iconSize", 3);
+        d.writeConfig("labelWidth", 1);
+        d.writeConfig("textLines", 2);
+        d.writeConfig("viewMode", 0);
+    });
+
+    print("VYOM_OK " + hud.id + " " + searchPanel.id + " " + dock.id + " " + tray.id);
 }
 JSEOF
 )
@@ -77,14 +117,21 @@ JS=${JS/__LAUNCHERS__/$LAUNCHERS}
 JS=${JS/__VM__/$VM}
 
 OUT=$(shell_eval "$JS") || { echo "vyom-apply-layout: Plasma rejected the layout script" >&2; exit 1; }
-if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+) ]]; then
-  echo "vyom-apply-layout: taskbar not changed: $OUT" >&2
+if [[ ! "$OUT" =~ VYOM_OK\ ([0-9]+)\ ([0-9]+)\ ([0-9]+)\ ([0-9]+) ]]; then
+  echo "vyom-apply-layout: layout not applied: $OUT" >&2
   exit 1
 fi
-if [ "$VM" = true ]; then
-  kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel ${BASH_REMATCH[1]}" --key panelOpacity 1
-fi
+HUD_ID=${BASH_REMATCH[1]}
+OMNI_ID=${BASH_REMATCH[2]}
+DOCK_ID=${BASH_REMATCH[3]}
+TRAY_ID=${BASH_REMATCH[4]}
 
-echo "Taskbar ready. Reloading Plasma..."
-sleep 12   # let Plasma save the new panel before restarting it
+OPACITY=0
+[ "$VM" = true ] && OPACITY=1
+for id in "$HUD_ID" "$OMNI_ID" "$DOCK_ID" "$TRAY_ID"; do
+  kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
+done
+
+echo "Vyom OS v2.6 layout applied (HUD=$HUD_ID, OmniBar=$OMNI_ID, Dock=$DOCK_ID, Control=$TRAY_ID). Reloading Plasma..."
+sleep 6
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

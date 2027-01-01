@@ -8,34 +8,49 @@ import org.kde.plasma.plasma5support as Plasma5Support
 PlasmoidItem {
     id: root
     preferredRepresentation: compactRepresentation
-    toolTipMainText: "Vyom Control Center & Notifications"
-    toolTipSubText: root.dnd ? "Do Not Disturb active" : (root.notifCount > 0 ? root.notifCount + " active notifications" : "All systems unified")
+    toolTipMainText: "Vyom Status & Control Center"
+    toolTipSubText: "Click Network, Volume, Notifications, Control Center, or Battery"
 
-    property string activeTab: "controls" // "controls" | "notifications"
+    // Dedicated popup view: "volume" | "network" | "battery" | "notifications" | "controls"
+    property string activeView: "controls"
 
     property int wifi: -1
     property string netName: "Wired"
+    property string ethState: "Connected"
+    property var wifiList: []
     property int bt: -1
     property bool night: false
     property bool dnd: false
     property string powerProfile: "balanced"
     property int volume: -1
+    property bool muted: false
     property string sinkName: "Default Audio"
     property int brightness: -1
     property int battery: -1
     property string batState: ""
+    property string batHealth: "100%"
     property string notifStatus: "Active"
     property string mediaTitle: "Nothing playing"
     property string mediaArtist: ""
     property bool mediaPlaying: false
-    property string osVersion: "2.6"
+    property string osVersion: "2.7"
 
-    // Safe live notifications bridge
     property int notifCount: notifLoader.item ? notifLoader.item.unreadCount : 0
 
     Loader {
         id: notifLoader
         source: Qt.resolvedUrl("NotificationsBridge.qml")
+    }
+
+    function openView(viewName) {
+        if (root.expanded && root.activeView === viewName) {
+            root.expanded = false
+        } else {
+            root.activeView = viewName
+            root.expanded = true
+            root.poll()
+            if (viewName === "network") root.run("/usr/bin/vyom-cc-helper wifi-list")
+        }
     }
 
     function run(cmd) { exec.connectSource(cmd) }
@@ -62,21 +77,34 @@ PlasmoidItem {
                     var v = lines[i].slice(at + 1)
                     if (k === "WIFI") root.wifi = Number(v)
                     else if (k === "NET_NAME") root.netName = v
+                    else if (k === "ETH_STATE") root.ethState = v
                     else if (k === "BT") root.bt = Number(v)
                     else if (k === "NIGHT") root.night = v === "1"
                     else if (k === "DND") root.dnd = v === "1"
                     else if (k === "POWER") root.powerProfile = v
                     else if (k === "VOL") root.volume = Number(v)
+                    else if (k === "MUTED") root.muted = v === "1"
                     else if (k === "SINK_NAME") root.sinkName = v
                     else if (k === "BRIGHT") root.brightness = Number(v)
                     else if (k === "BAT") root.battery = Number(v)
                     else if (k === "BAT_STATE") root.batState = v
+                    else if (k === "BAT_HEALTH") root.batHealth = v
                     else if (k === "NOTIF_STATUS") root.notifStatus = v
                     else if (k === "TITLE") root.mediaTitle = v
                     else if (k === "ARTIST") root.mediaArtist = v
                     else if (k === "PLAYING") root.mediaPlaying = v === "1"
                     else if (k === "OS_VER") root.osVersion = v
                 }
+            } else if (source === "/usr/bin/vyom-cc-helper wifi-list") {
+                var rows = (data["stdout"] || "").trim().split("\n")
+                var arr = []
+                for (var j = 0; j < rows.length; j++) {
+                    var parts = rows[j].split("|")
+                    if (parts.length >= 3 && parts[1].length > 0) {
+                        arr.push({ active: parts[0] === "*", ssid: parts[1], signal: parts[2], sec: parts[3] || "" })
+                    }
+                }
+                root.wifiList = arr
             }
             disconnectSource(source)
         }
@@ -102,9 +130,7 @@ PlasmoidItem {
         interval: 80
         onTriggered: if (root.pendingBright >= 0) root.run("/usr/bin/vyom-cc-helper brightness " + root.pendingBright)
     }
-    onExpandedChanged: if (expanded) poll()
 
-    // Sculpted Quick Toggle Tile
     component Tile: Rectangle {
         id: tile
         property string title
@@ -117,8 +143,8 @@ PlasmoidItem {
 
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        Layout.preferredHeight: 56
-        radius: 13
+        Layout.preferredHeight: 54
+        radius: 12
         opacity: available ? 1 : 0.50
         color: active ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.20)
                       : (tileHover.containsMouse && available ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.045))
@@ -127,17 +153,17 @@ PlasmoidItem {
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 9
-            spacing: 9
+            anchors.margins: 8
+            spacing: 8
             Rectangle {
-                Layout.preferredWidth: 30
-                Layout.preferredHeight: 30
-                radius: 15
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 28
+                radius: 14
                 color: tile.active ? tile.accentColor : Qt.rgba(1, 1, 1, 0.08)
                 Kirigami.Icon {
                     anchors.centerIn: parent
                     source: tile.iconName
-                    width: 16; height: 16
+                    width: 15; height: 15
                     isMask: true
                     color: tile.active ? "#0D0F18" : "#EEF2FF"
                 }
@@ -146,19 +172,12 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 spacing: 0
                 PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    text: tile.title
-                    elide: Text.ElideRight
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    color: "#EEF2FF"
+                    Layout.fillWidth: true; text: tile.title; elide: Text.ElideRight
+                    font.pixelSize: 11; font.weight: Font.DemiBold; color: "#EEF2FF"
                 }
                 PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    text: tile.subtitle
-                    elide: Text.ElideRight
-                    font.pixelSize: 10
-                    color: tile.active ? tile.accentColor : "#9EA6C2"
+                    Layout.fillWidth: true; text: tile.subtitle; elide: Text.ElideRight
+                    font.pixelSize: 9; color: tile.active ? tile.accentColor : "#9EA6C2"
                 }
             }
         }
@@ -172,7 +191,6 @@ PlasmoidItem {
         }
     }
 
-    // Smooth Tick-Free Obsidian & Gold Capsule Slider
     component CapsuleSlider: Rectangle {
         id: cap
         property string label: ""
@@ -189,69 +207,44 @@ PlasmoidItem {
 
         Layout.fillWidth: true
         Layout.preferredHeight: 46
-        radius: 13
+        radius: 12
         color: Qt.rgba(1, 1, 1, 0.045)
         border.width: 1
         border.color: Qt.rgba(0.83, 0.69, 0.22, 0.22)
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.leftMargin: 11
-            anchors.rightMargin: 11
-            anchors.topMargin: 5
-            anchors.bottomMargin: 6
+            anchors.leftMargin: 11; anchors.rightMargin: 11
+            anchors.topMargin: 5; anchors.bottomMargin: 6
             spacing: 4
 
             RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
+                Layout.fillWidth: true; spacing: 6
                 PlasmaComponents.Label {
-                    text: cap.label
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                    color: "#B4BCD6"
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
+                    text: cap.label; font.pixelSize: 10; font.weight: Font.Bold
+                    color: "#B4BCD6"; Layout.fillWidth: true; elide: Text.ElideRight
                 }
                 PlasmaComponents.Label {
-                    text: cap.valueText
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                    color: "#E8BC6C"
+                    text: cap.valueText; font.pixelSize: 10; font.weight: Font.Bold; color: "#E8BC6C"
                 }
             }
 
             RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
+                Layout.fillWidth: true; spacing: 8
                 MouseArea {
-                    Layout.preferredWidth: 18
-                    Layout.preferredHeight: 18
+                    Layout.preferredWidth: 18; Layout.preferredHeight: 18
                     cursorShape: Qt.PointingHandCursor
                     onClicked: cap.iconClicked()
-                    Kirigami.Icon {
-                        anchors.fill: parent
-                        source: cap.iconName
-                        isMask: true
-                        color: "#E8BC6C"
-                    }
+                    Kirigami.Icon { anchors.fill: parent; source: cap.iconName; isMask: true; color: "#E8BC6C" }
                 }
-
                 Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 14
-
+                    Layout.fillWidth: true; Layout.preferredHeight: 14
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: 8
-                        radius: 4
+                        width: parent.width; height: 8; radius: 4
                         color: Qt.rgba(1, 1, 1, 0.12)
-
                         Rectangle {
-                            height: parent.height
-                            radius: 4
+                            height: parent.height; radius: 4
                             width: cap.interactive
                                    ? Math.max(8, parent.width * ((cap.val - cap.minVal) / Math.max(1, cap.maxVal - cap.minVal)))
                                    : parent.width * 0.65
@@ -263,27 +256,21 @@ PlasmoidItem {
                             }
                         }
                     }
-
                     Rectangle {
                         visible: cap.interactive
                         width: 14; height: 14; radius: 7
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(0, Math.min(parent.width - width,
                             (parent.width - width) * ((cap.val - cap.minVal) / Math.max(1, cap.maxVal - cap.minVal))))
-                        color: "#FFFFFF"
-                        border.width: 1.5
-                        border.color: "#D4AF37"
+                        color: "#FFFFFF"; border.width: 1.5; border.color: "#D4AF37"
                     }
-
                     MouseArea {
-                        anchors.fill: parent
-                        enabled: cap.interactive
+                        anchors.fill: parent; enabled: cap.interactive
                         cursorShape: cap.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
                         function updateFromX(mx) {
                             var ratio = Math.max(0, Math.min(1, mx / Math.max(1, width)))
                             var nv = Math.round(cap.minVal + ratio * (cap.maxVal - cap.minVal))
-                            cap.val = nv
-                            cap.changedVal(nv)
+                            cap.val = nv; cap.changedVal(nv)
                         }
                         onPressed: (mouse) => updateFromX(mouse.x)
                         onPositionChanged: (mouse) => { if (pressed) updateFromX(mouse.x) }
@@ -294,156 +281,129 @@ PlasmoidItem {
     }
 
     // =========================================================================
-    // COMPACT BOTTOM-RIGHT STATUS PILL
-    // 4 small (20px) unified glossy Obsidian & Gold icons + sleek Battery %
-    // Zero stock white KDE icons, zero giant empty system-tray drawer!
+    // COMPACT BOTTOM-RIGHT STATUS PILL — EACH ICON OPENS ITS OWN DEDICATED POPUP
     // =========================================================================
     compactRepresentation: Item {
-        Layout.minimumWidth: statusRow.implicitWidth + 20
+        Layout.minimumWidth: statusRow.implicitWidth + 18
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
 
         RowLayout {
             id: statusRow
             anchors.centerIn: parent
-            spacing: 8
+            spacing: 6
 
-            // 1. Glossy Network Status Icon (20px)
+            // 1. Network Icon -> Opens Network-Only Popup
             MouseArea {
-                Layout.preferredWidth: 26
-                Layout.preferredHeight: 28
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.expanded && root.activeTab === "controls") root.expanded = false
-                    else { root.activeTab = "controls"; root.expanded = true }
-                }
+                Layout.preferredWidth: 26; Layout.preferredHeight: 28
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.openView("network")
                 Rectangle {
                     anchors.fill: parent; radius: 8
-                    color: parent.containsMouse ? Qt.rgba(0.91, 0.74, 0.43, 0.16) : "transparent"
+                    color: parent.containsMouse || (root.expanded && root.activeView === "network")
+                           ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
                 Image {
-                    anchors.centerIn: parent
-                    width: 20; height: 20
+                    anchors.centerIn: parent; width: 20; height: 20
                     source: Qt.resolvedUrl(root.wifi === 1 ? "../icons/vyom-net-wifi.svg"
                                          : (root.wifi === 0 ? "../icons/vyom-net-off.svg" : "../icons/vyom-net-wired.svg"))
-                    sourceSize.width: 40; sourceSize.height: 40
-                    smooth: true
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
                 }
             }
 
-            // 2. Glossy Volume Icon (20px; scroll wheel adjusts volume!)
+            // 2. Volume Icon -> Opens Volume-Only Popup (Slider + Mute Button)
             MouseArea {
-                Layout.preferredWidth: 26
-                Layout.preferredHeight: 28
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.expanded && root.activeTab === "controls") root.expanded = false
-                    else { root.activeTab = "controls"; root.expanded = true }
-                }
+                Layout.preferredWidth: 26; Layout.preferredHeight: 28
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.openView("volume")
                 onWheel: (wheel) => {
                     if (root.volume >= 0) {
                         var delta = wheel.angleDelta.y > 0 ? 5 : -5
                         var nv = Math.max(0, Math.min(100, root.volume + delta))
-                        root.volume = nv
-                        root.pendingVol = nv
-                        volDebounce.restart()
+                        root.volume = nv; root.pendingVol = nv; volDebounce.restart()
                     }
                 }
                 Rectangle {
                     anchors.fill: parent; radius: 8
-                    color: parent.containsMouse ? Qt.rgba(0.91, 0.74, 0.43, 0.16) : "transparent"
-                }
-                Image {
-                    anchors.centerIn: parent
-                    width: 20; height: 20
-                    source: Qt.resolvedUrl(root.volume === 0 ? "../icons/vyom-vol-mute.svg" : "../icons/vyom-vol-high.svg")
-                    sourceSize.width: 40; sourceSize.height: 40
-                    smooth: true
-                }
-            }
-
-            // 3. Glossy Notifications Bell Icon (20px + glowing badge -> opens Notifications tab)
-            MouseArea {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.expanded && root.activeTab === "notifications") root.expanded = false
-                    else { root.activeTab = "notifications"; root.expanded = true }
-                }
-                Rectangle {
-                    anchors.fill: parent; radius: 8
-                    color: parent.containsMouse || (root.expanded && root.activeTab === "notifications")
+                    color: parent.containsMouse || (root.expanded && root.activeView === "volume")
                            ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
                 Image {
-                    anchors.centerIn: parent
-                    width: 20; height: 20
+                    anchors.centerIn: parent; width: 20; height: 20
+                    source: Qt.resolvedUrl((root.muted || root.volume === 0) ? "../icons/vyom-vol-mute.svg" : "../icons/vyom-vol-high.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                }
+            }
+
+            // 3. Notifications Icon -> Opens Notifications-Only Popup
+            MouseArea {
+                Layout.preferredWidth: 28; Layout.preferredHeight: 28
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.openView("notifications")
+                Rectangle {
+                    anchors.fill: parent; radius: 8
+                    color: parent.containsMouse || (root.expanded && root.activeView === "notifications")
+                           ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
+                }
+                Image {
+                    anchors.centerIn: parent; width: 20; height: 20
                     source: Qt.resolvedUrl(root.dnd ? "../icons/vyom-notify-dnd.svg" : "../icons/vyom-notify.svg")
-                    sourceSize.width: 40; sourceSize.height: 40
-                    smooth: true
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
                 }
                 Rectangle {
                     visible: root.notifCount > 0 && !root.dnd
                     width: 14; height: 14; radius: 7
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    color: "#9C7CFF"
-                    border.width: 1
-                    border.color: "#0D0F18"
+                    anchors.right: parent.right; anchors.top: parent.top
+                    color: "#9C7CFF"; border.width: 1; border.color: "#0D0F18"
                     PlasmaComponents.Label {
                         anchors.centerIn: parent
                         text: root.notifCount > 9 ? "9+" : String(root.notifCount)
-                        font.pixelSize: 8
-                        font.weight: Font.Bold
-                        color: "#FFFFFF"
+                        font.pixelSize: 8; font.weight: Font.Bold; color: "#FFFFFF"
                     }
                 }
             }
 
-            // 4. Glossy Control Center + Compact Battery Gauge
+            // 4. Control Center Icon -> Opens Portrait Control Center
             MouseArea {
-                Layout.preferredWidth: ccInner.implicitWidth + 10
-                Layout.preferredHeight: 28
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.expanded && root.activeTab === "controls") root.expanded = false
-                    else { root.activeTab = "controls"; root.expanded = true }
-                }
+                Layout.preferredWidth: 26; Layout.preferredHeight: 28
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.openView("controls")
                 Rectangle {
                     anchors.fill: parent; radius: 8
-                    color: parent.containsMouse || (root.expanded && root.activeTab === "controls")
+                    color: parent.containsMouse || (root.expanded && root.activeView === "controls")
+                           ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
+                }
+                Image {
+                    anchors.centerIn: parent; width: 20; height: 20
+                    source: Qt.resolvedUrl("../icons/vyom-control.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                }
+            }
+
+            // 5. Battery Icon & % -> Opens Battery Health-Only Popup
+            MouseArea {
+                visible: root.battery >= 0
+                Layout.preferredWidth: batInner.implicitWidth + 10
+                Layout.preferredHeight: 28
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.openView("battery")
+                Rectangle {
+                    anchors.fill: parent; radius: 8
+                    color: parent.containsMouse || (root.expanded && root.activeView === "battery")
                            ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
                 RowLayout {
-                    id: ccInner
+                    id: batInner
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 5
                     Image {
-                        Layout.preferredWidth: 20
-                        Layout.preferredHeight: 20
-                        source: Qt.resolvedUrl("../icons/vyom-control.svg")
-                        sourceSize.width: 40; sourceSize.height: 40
-                        smooth: true
-                    }
-                    Image {
-                        visible: root.battery >= 0
-                        Layout.preferredWidth: 20
-                        Layout.preferredHeight: 20
+                        Layout.preferredWidth: 20; Layout.preferredHeight: 20
                         source: Qt.resolvedUrl(root.batState === "Charging" ? "../icons/vyom-battery-charging.svg" : "../icons/vyom-battery.svg")
-                        sourceSize.width: 40; sourceSize.height: 40
-                        smooth: true
+                        sourceSize.width: 40; sourceSize.height: 40; smooth: true
                     }
                     PlasmaComponents.Label {
-                        visible: root.battery >= 0
                         text: root.battery + "%"
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        color: "#EEF2FF"
+                        font.pixelSize: 11; font.weight: Font.DemiBold; color: "#EEF2FF"
                     }
                 }
             }
@@ -451,190 +411,341 @@ PlasmoidItem {
     }
 
     // =========================================================================
-    // FULL UNIFIED CONTROL CENTER + LIVE NOTIFICATIONS HUB POPUP
+    // DEDICATED POPUPS CONTAINER (Dynamically sizes to the active icon!)
     // =========================================================================
     fullRepresentation: ColumnLayout {
-        Layout.minimumWidth: 380
-        Layout.preferredWidth: 380
+        Layout.minimumWidth: root.activeView === "volume" || root.activeView === "battery" ? 280
+                           : (root.activeView === "network" ? 305 : 336)
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.maximumWidth: 344
         Layout.minimumHeight: implicitHeight
         Layout.preferredHeight: implicitHeight
         spacing: 9
 
-        // 1. Header with Branding, Battery & Session Actions
-        RowLayout {
+        // ---------------------------------------------------------------------
+        // VIEW 1: VOLUME-ONLY POPUP (Slider + Bottom Mute/Unmute Button)
+        // ---------------------------------------------------------------------
+        ColumnLayout {
+            visible: root.activeView === "volume"
             Layout.fillWidth: true
-            spacing: 8
-
-            Image {
-                Layout.preferredWidth: 22; Layout.preferredHeight: 22
-                source: Qt.resolvedUrl("../icons/vyom-control.svg")
-                sourceSize.width: 44; sourceSize.height: 44
-                smooth: true
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                PlasmaComponents.Label {
-                    text: "VYOM CONTROL CENTER"
-                    font.pixelSize: 12
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.9
-                    color: "#E8BC6C"
-                }
-                PlasmaComponents.Label {
-                    text: "v" + root.osVersion + " · Obsidian Unity"
-                    font.pixelSize: 9
-                    color: "#9EA6C2"
-                }
-            }
-            Rectangle {
-                visible: root.battery >= 0
-                Layout.preferredHeight: 24
-                Layout.preferredWidth: batTxt.implicitWidth + 14
-                radius: 12
-                color: Qt.rgba(0.61, 0.49, 1.0, 0.16)
-                border.width: 1
-                border.color: Qt.rgba(0.72, 0.62, 1.0, 0.45)
-                PlasmaComponents.Label {
-                    id: batTxt
-                    anchors.centerIn: parent
-                    text: root.battery + "%"
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                    color: "#D6C8FF"
-                }
-            }
-            PlasmaComponents.ToolButton {
-                icon.name: "system-lock-screen-symbolic"
-                PlasmaComponents.ToolTip.visible: hovered
-                PlasmaComponents.ToolTip.text: "Lock Screen"
-                onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper lock") }
-            }
-            PlasmaComponents.ToolButton {
-                icon.name: "system-shutdown-symbolic"
-                PlasmaComponents.ToolTip.visible: hovered
-                PlasmaComponents.ToolTip.text: "Power Menu"
-                onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper logout") }
-            }
-        }
-
-        // 2. Unified Segmented Pill Switcher: Controls  |  Notifications (N)
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 34
-            radius: 11
-            color: Qt.rgba(1, 1, 1, 0.045)
-            border.width: 1
-            border.color: Qt.rgba(0.83, 0.69, 0.22, 0.22)
+            spacing: 10
 
             RowLayout {
-                anchors.fill: parent
-                anchors.margins: 3
-                spacing: 4
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 8
-                    color: root.activeTab === "controls" ? "#D4AF37" : "transparent"
-                    PlasmaComponents.Label {
-                        anchors.centerIn: parent
-                        text: "Controls"
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        color: root.activeTab === "controls" ? "#0D0F18" : "#CFD6EE"
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.activeTab = "controls"
-                    }
+                Layout.fillWidth: true; spacing: 8
+                Image {
+                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                    source: Qt.resolvedUrl((root.muted || root.volume === 0) ? "../icons/vyom-vol-mute.svg" : "../icons/vyom-vol-high.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
                 }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 8
-                    color: root.activeTab === "notifications" ? "#D4AF37" : "transparent"
-                    PlasmaComponents.Label {
-                        anchors.centerIn: parent
-                        text: root.notifCount > 0 ? ("Notifications (" + root.notifCount + ")") : "Notifications"
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        color: root.activeTab === "notifications" ? "#0D0F18" : "#CFD6EE"
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.activeTab = "notifications"
-                    }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true; text: "VOLUME"; font.pixelSize: 12; font.weight: Font.Bold
+                    font.letterSpacing: 0.9; color: "#E8BC6C"
                 }
-            }
-        }
-
-        // =====================================================================
-        // TAB A: HARDWARE, MEDIA & ECOSYSTEM CONTROLS
-        // =====================================================================
-        ColumnLayout {
-            visible: root.activeTab === "controls"
-            Layout.fillWidth: true
-            spacing: 8
-
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                rowSpacing: 8
-                columnSpacing: 8
-
-                Tile {
-                    title: root.netName
-                    subtitle: root.wifi < 0 ? "Wired Link" : (root.wifi === 1 ? "Wi-Fi Connected" : "Wi-Fi Off")
-                    iconName: root.wifi < 0 ? "network-wired-symbolic" : "network-wireless-symbolic"
-                    active: root.wifi === 1 || root.wifi < 0
-                    available: root.wifi >= 0
-                    accentColor: "#E8BC6C"
-                    onToggled: root.helper("toggle wifi")
-                }
-                Tile {
-                    title: "Bluetooth"
-                    subtitle: root.bt < 0 ? "No adapter" : (root.bt === 1 ? "Connected" : "Off")
-                    iconName: "preferences-system-bluetooth"
-                    active: root.bt === 1
-                    available: root.bt >= 0
-                    accentColor: "#9C7CFF"
-                    onToggled: root.helper("toggle bt")
-                }
-                Tile {
-                    title: "Night Light"
-                    subtitle: root.night ? "Warm Active" : "Off"
-                    iconName: "redshift-status-on"
-                    active: root.night
-                    accentColor: "#E8BC6C"
-                    onToggled: root.helper("toggle night")
-                }
-                Tile {
-                    title: "Power Mode"
-                    subtitle: root.powerLabel(root.powerProfile)
-                    iconName: "speedometer"
-                    active: root.powerProfile === "performance"
-                    accentColor: "#9C7CFF"
-                    onToggled: root.helper("toggle power")
+                PlasmaComponents.Label {
+                    text: root.muted ? "Muted" : (root.volume + "%")
+                    font.pixelSize: 12; font.weight: Font.Bold; color: root.muted ? "#E86A7D" : "#FFFFFF"
                 }
             }
 
             CapsuleSlider {
-                visible: root.volume >= 0
-                label: "AUDIO · " + root.sinkName
-                iconName: root.volume === 0 ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                label: root.sinkName
+                iconName: (root.muted || root.volume === 0) ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
                 val: Math.max(0, root.volume)
                 minVal: 0; maxVal: 100
                 interactive: true
-                valueText: root.volume + "%"
+                valueText: root.muted ? "Muted" : (root.volume + "%")
                 fillStart: "#C89B3C"; fillEnd: "#F4D37E"
                 onChangedVal: (nv) => { root.volume = nv; root.pendingVol = nv; volDebounce.restart() }
                 onIconClicked: root.helper("toggle mute")
             }
 
+            PlasmaComponents.Button {
+                Layout.fillWidth: true
+                text: (root.muted || root.volume === 0) ? "Unmute Audio" : "Mute Audio"
+                icon.name: (root.muted || root.volume === 0) ? "audio-volume-high-symbolic" : "audio-volume-muted-symbolic"
+                onClicked: root.helper("toggle mute")
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // VIEW 2: NETWORK-ONLY POPUP (Ethernet Status + Available Wi-Fi)
+        // ---------------------------------------------------------------------
+        ColumnLayout {
+            visible: root.activeView === "network"
+            Layout.fillWidth: true
+            spacing: 9
+
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                Image {
+                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                    source: Qt.resolvedUrl(root.wifi === 1 ? "../icons/vyom-net-wifi.svg" : "../icons/vyom-net-wired.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true; text: "NETWORK"; font.pixelSize: 12; font.weight: Font.Bold
+                    font.letterSpacing: 0.9; color: "#E8BC6C"
+                }
+                PlasmaComponents.Button {
+                    visible: root.wifi >= 0
+                    text: root.wifi === 1 ? "Wi-Fi On" : "Wi-Fi Off"
+                    onClicked: root.helper("toggle wifi")
+                }
+            }
+
+            // Wired Ethernet Status Card
+            Rectangle {
+                Layout.fillWidth: true; Layout.preferredHeight: 46; radius: 11
+                color: Qt.rgba(1, 1, 1, 0.045); border.width: 1; border.color: Qt.rgba(0.83, 0.69, 0.22, 0.26)
+                RowLayout {
+                    anchors.fill: parent; anchors.margins: 10; spacing: 8
+                    Kirigami.Icon { source: "network-wired-symbolic"; Layout.preferredWidth: 18; Layout.preferredHeight: 18; isMask: true; color: "#E8BC6C" }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 0
+                        PlasmaComponents.Label { text: "Ethernet Connection"; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#FFFFFF" }
+                        PlasmaComponents.Label { text: root.ethState; font.pixelSize: 10; color: "#5EDA9A" }
+                    }
+                }
+            }
+
+            // Wi-Fi Section
+            PlasmaComponents.Label {
+                text: root.wifi < 0 ? "WI-FI: No Wi-Fi adapter detected" : "AVAILABLE WI-FI NETWORKS"
+                font.pixelSize: 10; font.weight: Font.Bold; color: "#9EA6C2"
+            }
+
+            ColumnLayout {
+                visible: root.wifi === 1 && root.wifiList.length > 0
+                Layout.fillWidth: true; spacing: 5
+                Repeater {
+                    model: root.wifiList
+                    Rectangle {
+                        Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 9
+                        color: modelData.active ? Qt.rgba(0.83, 0.69, 0.22, 0.18) : Qt.rgba(1, 1, 1, 0.04)
+                        border.width: 1; border.color: modelData.active ? "#E8BC6C" : Qt.rgba(1, 1, 1, 0.08)
+                        RowLayout {
+                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                            PlasmaComponents.Label { Layout.fillWidth: true; text: modelData.ssid; elide: Text.ElideRight; font.pixelSize: 11; color: "#FFFFFF" }
+                            PlasmaComponents.Label { text: modelData.signal + "%"; font.pixelSize: 10; color: "#E8BC6C" }
+                        }
+                    }
+                }
+            }
+
+            PlasmaComponents.Button {
+                Layout.fillWidth: true
+                text: "Network & Wi-Fi Settings"
+                onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper net-settings") }
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // VIEW 3: BATTERY HEALTH-ONLY POPUP
+        // ---------------------------------------------------------------------
+        ColumnLayout {
+            visible: root.activeView === "battery"
+            Layout.fillWidth: true
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                Image {
+                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                    source: Qt.resolvedUrl(root.batState === "Charging" ? "../icons/vyom-battery-charging.svg" : "../icons/vyom-battery.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true; text: "BATTERY HEALTH"; font.pixelSize: 12; font.weight: Font.Bold
+                    font.letterSpacing: 0.9; color: "#E8BC6C"
+                }
+                PlasmaComponents.Label {
+                    text: root.battery + "%"
+                    font.pixelSize: 14; font.weight: Font.Bold; color: "#FFFFFF"
+                }
+            }
+
+            // Battery Charge Bar
+            Rectangle {
+                Layout.fillWidth: true; Layout.preferredHeight: 10; radius: 5
+                color: Qt.rgba(1, 1, 1, 0.12)
+                Rectangle {
+                    height: parent.height; radius: 5
+                    width: parent.width * Math.max(0.05, Math.min(1, root.battery / 100.0))
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "#C89B3C" }
+                        GradientStop { position: 1.0; color: "#F4D37E" }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 12
+                color: Qt.rgba(1, 1, 1, 0.045); border.width: 1; border.color: Qt.rgba(0.83, 0.69, 0.22, 0.22)
+                ColumnLayout {
+                    anchors.fill: parent; anchors.margins: 10; spacing: 4
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PlasmaComponents.Label { Layout.fillWidth: true; text: "Status"; font.pixelSize: 11; color: "#9EA6C2" }
+                        PlasmaComponents.Label { text: root.batState; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#5EDA9A" }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PlasmaComponents.Label { Layout.fillWidth: true; text: "Battery Health"; font.pixelSize: 11; color: "#9EA6C2" }
+                        PlasmaComponents.Label { text: root.batHealth; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#E8BC6C" }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PlasmaComponents.Label { Layout.fillWidth: true; text: "Power Profile"; font.pixelSize: 11; color: "#9EA6C2" }
+                        PlasmaComponents.Label { text: root.powerLabel(root.powerProfile); font.pixelSize: 11; font.weight: Font.DemiBold; color: "#D2C2FF" }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // VIEW 4: NOTIFICATIONS-ONLY POPUP
+        // ---------------------------------------------------------------------
+        ColumnLayout {
+            visible: root.activeView === "notifications"
+            Layout.fillWidth: true
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                Image {
+                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                    source: Qt.resolvedUrl(root.dnd ? "../icons/vyom-notify-dnd.svg" : "../icons/vyom-notify.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true; text: "NOTIFICATIONS"; font.pixelSize: 12; font.weight: Font.Bold
+                    font.letterSpacing: 0.9; color: "#E8BC6C"
+                }
+                PlasmaComponents.Label {
+                    text: root.notifStatus; font.pixelSize: 10; color: root.dnd ? "#B89EFF" : "#5EDA9A"
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true; spacing: 6
+                PlasmaComponents.Button {
+                    Layout.fillWidth: true
+                    text: root.dnd ? "Resume Alerts" : "Do Not Disturb"
+                    onClicked: root.helper("toggle dnd")
+                }
+                PlasmaComponents.Button {
+                    text: "Test"
+                    onClicked: root.run("/usr/bin/vyom-cc-helper notifications-test")
+                }
+                PlasmaComponents.Button {
+                    text: "Clear"
+                    enabled: root.notifCount > 0
+                    onClicked: if (notifLoader.item) notifLoader.item.clearAll()
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true; Layout.preferredHeight: 250; radius: 12
+                color: Qt.rgba(1, 1, 1, 0.035); border.width: 1
+                border.color: root.dnd ? "#B89EFF" : Qt.rgba(0.83, 0.69, 0.22, 0.22)
+
+                ColumnLayout {
+                    anchors.centerIn: parent; visible: root.notifCount === 0; spacing: 6
+                    Image {
+                        Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 36; Layout.preferredHeight: 36
+                        source: Qt.resolvedUrl(root.dnd ? "../icons/vyom-notify-dnd.svg" : "../icons/vyom-notify.svg")
+                        sourceSize.width: 72; sourceSize.height: 72; smooth: true
+                    }
+                    PlasmaComponents.Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.dnd ? "Do Not Disturb Enabled" : "No New Notifications"
+                        font.pixelSize: 12; font.weight: Font.DemiBold; color: "#EEF2FF"
+                    }
+                }
+
+                ListView {
+                    id: notifList
+                    anchors.fill: parent; anchors.margins: 8
+                    visible: root.notifCount > 0; clip: true; spacing: 6
+                    model: notifLoader.item ? notifLoader.item.notificationsModel : null
+                    delegate: Rectangle {
+                        width: notifList.width; height: cardCol.implicitHeight + 14; radius: 10
+                        color: Qt.rgba(1, 1, 1, 0.055); border.width: 1; border.color: Qt.rgba(0.83, 0.69, 0.22, 0.24)
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 7; spacing: 6
+                            ColumnLayout {
+                                id: cardCol; Layout.fillWidth: true; spacing: 2
+                                PlasmaComponents.Label { Layout.fillWidth: true; text: (model.applicationName || "Vyom OS").toUpperCase(); font.pixelSize: 9; font.weight: Font.Bold; color: "#E8BC6C"; elide: Text.ElideRight }
+                                PlasmaComponents.Label { Layout.fillWidth: true; text: model.summary || "Notification"; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#FFFFFF"; wrapMode: Text.Wrap }
+                                PlasmaComponents.Label { Layout.fillWidth: true; visible: text.length > 0; text: model.body || ""; font.pixelSize: 10; color: "#C4CCE4"; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
+                            }
+                            PlasmaComponents.ToolButton {
+                                Layout.alignment: Qt.AlignTop; icon.name: "window-close-symbolic"
+                                onClicked: if (notifLoader.item) notifLoader.item.dismissRow(index)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // VIEW 5: SLEEK PORTRAIT CONTROL CENTER (336px wide, taller 2-col grid)
+        // ---------------------------------------------------------------------
+        ColumnLayout {
+            visible: root.activeView === "controls"
+            Layout.fillWidth: true
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                Image {
+                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                    source: Qt.resolvedUrl("../icons/vyom-control.svg")
+                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 0
+                    PlasmaComponents.Label { text: "VYOM CONTROL CENTER"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8; color: "#E8BC6C" }
+                    PlasmaComponents.Label { text: "v" + root.osVersion + " · Obsidian Master"; font.pixelSize: 9; color: "#9EA6C2" }
+                }
+                PlasmaComponents.ToolButton {
+                    icon.name: "system-lock-screen-symbolic"
+                    onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper lock") }
+                }
+                PlasmaComponents.ToolButton {
+                    icon.name: "system-shutdown-symbolic"
+                    onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper logout") }
+                }
+            }
+
+            GridLayout {
+                Layout.fillWidth: true; columns: 2; rowSpacing: 7; columnSpacing: 7
+                Tile {
+                    title: root.netName; subtitle: root.wifi < 0 ? "Wired Link" : (root.wifi === 1 ? "Wi-Fi On" : "Wi-Fi Off")
+                    iconName: root.wifi < 0 ? "network-wired-symbolic" : "network-wireless-symbolic"
+                    active: root.wifi === 1 || root.wifi < 0; available: root.wifi >= 0; accentColor: "#E8BC6C"
+                    onToggled: root.helper("toggle wifi")
+                }
+                Tile {
+                    title: "Bluetooth"; subtitle: root.bt < 0 ? "No adapter" : (root.bt === 1 ? "Connected" : "Off")
+                    iconName: "preferences-system-bluetooth"; active: root.bt === 1; available: root.bt >= 0; accentColor: "#9C7CFF"
+                    onToggled: root.helper("toggle bt")
+                }
+                Tile {
+                    title: "Night Light"; subtitle: root.night ? "Warm Active" : "Off"
+                    iconName: "redshift-status-on"; active: root.night; accentColor: "#E8BC6C"
+                    onToggled: root.helper("toggle night")
+                }
+                Tile {
+                    title: "Power Mode"; subtitle: root.powerLabel(root.powerProfile)
+                    iconName: "speedometer"; active: root.powerProfile === "performance"; accentColor: "#9C7CFF"
+                    onToggled: root.helper("toggle power")
+                }
+            }
+
+            // Display Brightness Control inside Control Center
             CapsuleSlider {
                 label: root.brightness >= 0 ? "DISPLAY BRIGHTNESS" : "DISPLAY BRIGHTNESS (VM HOST)"
                 iconName: "brightness-high-symbolic"
@@ -646,199 +757,31 @@ PlasmoidItem {
                 onChangedVal: (nv) => { root.brightness = nv; root.pendingBright = nv; brightDebounce.restart() }
             }
 
-            // Frosted Media Player Card
+            // Compact Media Strip
             Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 48
-                radius: 13
-                color: Qt.rgba(1, 1, 1, 0.045)
-                border.width: 1
-                border.color: Qt.rgba(0.83, 0.69, 0.22, 0.20)
-
+                Layout.fillWidth: true; Layout.preferredHeight: 44; radius: 11
+                color: Qt.rgba(1, 1, 1, 0.045); border.width: 1; border.color: Qt.rgba(0.83, 0.69, 0.22, 0.20)
                 RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 11
-                    anchors.rightMargin: 6
-                    spacing: 6
-                    Kirigami.Icon {
-                        source: "media-album-track"
-                        Layout.preferredWidth: 18; Layout.preferredHeight: 18
-                        isMask: true
-                        color: "#B89EFF"
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        PlasmaComponents.Label { Layout.fillWidth: true; text: root.mediaTitle; elide: Text.ElideRight; font.pixelSize: 12; font.weight: Font.Medium }
-                        PlasmaComponents.Label { Layout.fillWidth: true; visible: text !== ""; text: root.mediaArtist; elide: Text.ElideRight; opacity: 0.7; font.pixelSize: 10 }
-                    }
+                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 4; spacing: 6
+                    Kirigami.Icon { source: "media-album-track"; Layout.preferredWidth: 16; Layout.preferredHeight: 16; isMask: true; color: "#B89EFF" }
+                    PlasmaComponents.Label { Layout.fillWidth: true; text: root.mediaTitle; elide: Text.ElideRight; font.pixelSize: 11; font.weight: Font.Medium }
                     PlasmaComponents.ToolButton { icon.name: "media-skip-backward"; onClicked: root.helper("media previous") }
                     PlasmaComponents.ToolButton { icon.name: root.mediaPlaying ? "media-playback-pause" : "media-playback-start"; onClicked: root.helper("media play-pause") }
                     PlasmaComponents.ToolButton { icon.name: "media-skip-forward"; onClicked: root.helper("media next") }
                 }
             }
 
-            // Phase 3 Ecosystem Strip
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Android";   onClicked: { root.expanded = false; root.run("/usr/bin/vyom-droid-setup menu") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Run .EXE";  onClicked: { root.expanded = false; root.run("/usr/bin/vyom-exe-launch") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Self-Heal"; onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-doctor --heal") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Vyom AI";   onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-ai") } }
-            }
-
-            // System & Atomic Safety Strip
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Update";   onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-update now") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Health";   onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-doctor") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Rollback"; onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper rollback") } }
-                PlasmaComponents.Button { Layout.fillWidth: true; text: "Settings"; onClicked: { root.expanded = false; root.run("systemsettings") } }
-            }
-        }
-
-        // =====================================================================
-        // TAB B: LIVE INTEGRATED NOTIFICATIONS FEED
-        // =====================================================================
-        ColumnLayout {
-            visible: root.activeTab === "notifications"
-            Layout.fillWidth: true
-            spacing: 8
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                PlasmaComponents.Button {
-                    Layout.fillWidth: true
-                    text: root.dnd ? "Resume Alerts" : "Do Not Disturb"
-                    icon.name: root.dnd ? "notifications-symbolic" : "notifications-disabled-symbolic"
-                    onClicked: root.helper("toggle dnd")
-                }
-                PlasmaComponents.Button {
-                    text: "Test"
-                    onClicked: root.run("/usr/bin/vyom-cc-helper notifications-test")
-                }
-                PlasmaComponents.Button {
-                    text: "Clear All"
-                    enabled: root.notifCount > 0
-                    onClicked: if (notifLoader.item) notifLoader.item.clearAll()
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 270
-                radius: 13
-                color: Qt.rgba(1, 1, 1, 0.035)
-                border.width: 1
-                border.color: root.dnd ? "#B89EFF" : Qt.rgba(0.83, 0.69, 0.22, 0.22)
-
-                // Empty State
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    visible: root.notifCount === 0
-                    spacing: 8
-                    Image {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 40; Layout.preferredHeight: 40
-                        source: Qt.resolvedUrl(root.dnd ? "../icons/vyom-notify-dnd.svg" : "../icons/vyom-notify.svg")
-                        sourceSize.width: 80; sourceSize.height: 80
-                        smooth: true
-                    }
-                    PlasmaComponents.Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root.dnd ? "Do Not Disturb Enabled" : "No New Notifications"
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        color: "#EEF2FF"
-                    }
-                    PlasmaComponents.Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root.dnd ? "Incoming alerts are silenced cleanly." : "You're all caught up on Vyom OS."
-                        font.pixelSize: 10
-                        color: "#9EA6C2"
-                    }
-                }
-
-                // Live Notification Cards List
-                ListView {
-                    id: notifList
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    visible: root.notifCount > 0
-                    clip: true
-                    spacing: 7
-                    model: notifLoader.item ? notifLoader.item.notificationsModel : null
-
-                    delegate: Rectangle {
-                        width: notifList.width
-                        height: cardCol.implicitHeight + 16
-                        radius: 11
-                        color: Qt.rgba(1, 1, 1, 0.055)
-                        border.width: 1
-                        border.color: Qt.rgba(0.83, 0.69, 0.22, 0.24)
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 8
-
-                            ColumnLayout {
-                                id: cardCol
-                                Layout.fillWidth: true
-                                spacing: 2
-                                PlasmaComponents.Label {
-                                    Layout.fillWidth: true
-                                    text: (model.applicationName || "Vyom OS").toUpperCase()
-                                    font.pixelSize: 9
-                                    font.weight: Font.Bold
-                                    color: "#E8BC6C"
-                                    elide: Text.ElideRight
-                                }
-                                PlasmaComponents.Label {
-                                    Layout.fillWidth: true
-                                    text: model.summary || "Notification"
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
-                                    color: "#FFFFFF"
-                                    wrapMode: Text.Wrap
-                                }
-                                PlasmaComponents.Label {
-                                    Layout.fillWidth: true
-                                    visible: text.length > 0
-                                    text: model.body || ""
-                                    font.pixelSize: 10
-                                    color: "#C4CCE4"
-                                    wrapMode: Text.Wrap
-                                    maximumLineCount: 3
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            PlasmaComponents.ToolButton {
-                                Layout.alignment: Qt.AlignTop
-                                icon.name: "window-close-symbolic"
-                                onClicked: if (notifLoader.item) notifLoader.item.dismissRow(index)
-                            }
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    text: "Status: " + root.notifStatus
-                    font.pixelSize: 10
-                    color: root.dnd ? "#B89EFF" : "#5EDA9A"
-                }
-                PlasmaComponents.Button {
-                    text: "Notification Settings"
-                    onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper notifications-open") }
-                }
+            // Clean Portrait 2-Column Action Grid (Narrower & Taller!)
+            GridLayout {
+                Layout.fillWidth: true; columns: 2; rowSpacing: 6; columnSpacing: 6
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Android Apps"; onClicked: { root.expanded = false; root.run("/usr/bin/vyom-droid-setup menu") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Run .EXE";     onClicked: { root.expanded = false; root.run("/usr/bin/vyom-exe-launch") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Self-Heal";    onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-doctor --heal") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Vyom AI";      onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-ai") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Update OS";    onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-update now") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Rollback OS";  onClicked: { root.expanded = false; root.run("/usr/bin/vyom-cc-helper rollback") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Health Check"; onClicked: { root.expanded = false; root.run("konsole --hold -e /usr/bin/vyom-doctor") } }
+                PlasmaComponents.Button { Layout.fillWidth: true; text: "Settings";     onClicked: { root.expanded = false; root.run("systemsettings") } }
             }
         }
     }

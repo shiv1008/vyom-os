@@ -1,38 +1,30 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup. Stamped only when the taskbar was built.
+# One-time per-version desktop setup (v2.7 — Obsidian Master). Stamped only when applied.
 set -euo pipefail
 
-TARGET_VERSION="3.0"
+TARGET_VERSION="2.7"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
+
 mkdir -p "${HOME}/.config"
+
 if [ "$FORCE" != "--force" ] && [ -f "$STAMP_FILE" ] && [ "$(cat "$STAMP_FILE")" = "$TARGET_VERSION" ]; then
   exit 0
 fi
-FIRST_INSTALL=false
-[ -f "$STAMP_FILE" ] || FIRST_INSTALL=true
 
-kw()   { kwriteconfig6 --notify --file "$1" --group "$2" --key "$3" "$4"; }
-kdel() { kwriteconfig6 --notify --file "$1" --group "$2" --key "$3" --delete || true; }
-
-# 1. Clean up after older Vyom versions (only Vyom's own files)
 pkill -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" 2>/dev/null || true
-systemctl --user disable --now vyom-sentinel.timer >/dev/null 2>&1 || true
 rm -rf "${HOME}/.local/bin/vyom-atmos"* "${HOME}/.local/bin/vyom-cosmic"* \
-       "${HOME}/.config/autostart/"*atmos*.desktop "${HOME}/.config/autostart/"*cosmic*.desktop \
-       "${HOME}/.config/autostart/"*vyom*.desktop \
+       "${HOME}/.config/autostart/"*atmos*.desktop "${HOME}/.config/autostart/"*atmosphere*.desktop \
+       "${HOME}/.config/autostart/"*cosmic*.desktop "${HOME}/.config/autostart/"*vyom*.desktop \
+       "${HOME}/.config/vyom-atmos"* "${HOME}/.config/vyom-cosmic"* \
+       "${HOME}/.local/share/vyom-atmos"* "${HOME}/.local/share/vyom-cosmic"* \
        "${HOME}/.local/share/plasma/plasmoids/org.vyom."* \
        "${HOME}/.local/share/plasma/desktoptheme/VyomObsidian"
-for css in "${HOME}/.config/gtk-3.0/gtk.css" "${HOME}/.config/gtk-4.0/gtk.css"; do
-  if grep -q "Vyom OS" "$css" 2>/dev/null; then rm -f "$css"; fi
-done
-case "$(kreadconfig6 --file plasmanotifyrc --group DoNotDisturb --key Until 2>/dev/null || true)" in
-  2099*) kdel plasmanotifyrc DoNotDisturb Until ;;
-esac
-kdel kglobalshortcutsrc "services/org.kde.krunner.desktop" _launch
 
-# 2. Vyom look: colours, panel theme, icons, cursor, font
+kw() { kwriteconfig6 --notify --file "$1" --group "$2" --key "$3" "$4"; }
+
 plasma-apply-desktoptheme VyomObsidian 2>/dev/null || true
+kw plasmarc Theme name "VyomObsidian"
 plasma-apply-colorscheme VyomObsidianGold 2>/dev/null || true
 plasma-apply-cursortheme Vyom-Obsidian-Cursors 2>/dev/null || true
 if [ -x /usr/libexec/plasma-changeicons ]; then
@@ -40,62 +32,121 @@ if [ -x /usr/libexec/plasma-changeicons ]; then
 else
   kw kdeglobals Icons Theme "Vyom-Obsidian"
 fi
-kw kdeglobals General font "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 
-# 3. Standard window buttons, so every app (Firefox too) matches
-kw kwinrc org.kde.kdecoration2 library "org.kde.breeze"
-kw kwinrc org.kde.kdecoration2 theme "Breeze"
-kw kwinrc org.kde.kdecoration2 ButtonsOnLeft "M"
+kw kdeglobals General font        "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+kw kdeglobals General menuFont    "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+kw kdeglobals General toolBarFont "Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+kw kdeglobals WM activeFont       "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1"
+kw kcminputrc Mouse cursorTheme   "Vyom-Obsidian-Cursors"
+kw kcminputrc Mouse cursorSize    "24"
+
+kw breezerc Common OutlineCloseButton "true"
+kw breezerc Common ShadowSize "ShadowMedium"
+kw breezerc Common ShadowStrength "140"
+kw breezerc Common ShadowColor "212,175,55"
+kw breezerc Windeco ButtonSize "ButtonLarge"
+kw breezerc Windeco DrawBorderOnMaximizedWindows "false"
+
+if [ -f "/usr/share/aurorae/themes/VyomObsidian/VyomObsidianrc" ]; then
+  kw kwinrc org.kde.kdecoration2 library "org.kde.kwin.aurorae"
+  kw kwinrc org.kde.kdecoration2 theme   "__aurorae__svg__VyomObsidian"
+else
+  kw kwinrc org.kde.kdecoration2 library "org.kde.breeze"
+  kw kwinrc org.kde.kdecoration2 theme   "Breeze"
+fi
+kw kwinrc org.kde.kdecoration2 ButtonsOnLeft  "M"
 kw kwinrc org.kde.kdecoration2 ButtonsOnRight "IAX"
-for key in OutlineCloseButton ShadowSize ShadowStrength ShadowColor; do kdel breezerc Common "$key"; done
-kdel breezerc Windeco ButtonSize
 
-# 4. Effects: lighter in virtual machines and on old hardware
-RAM_MB=$(awk '/MemTotal/{printf "%.0f", $2/1024}' /proc/meminfo 2>/dev/null || echo 8192)
-LOW_SPEC=false
-[ "$RAM_MB" -lt 6000 ] && LOW_SPEC=true
-if [ "$LOW_SPEC" = true ] || systemd-detect-virt -q 2>/dev/null; then
-  kw kwinrc Plugins blurEnabled false
-  kw kwinrc Plugins contrastEnabled false
-else
-  kdel kwinrc Plugins blurEnabled
-  kdel kwinrc Plugins contrastEnabled
-fi
-kdel kwinrc Effect-blur BlurStrength
-kdel kwinrc Effect-blur NoiseStrength
-if [ "$LOW_SPEC" = true ]; then
-  kw kdeglobals KDE AnimationDurationFactor 0.25
-  kw kwinrc Plugins magiclampEnabled false
-else
-  kdel kdeglobals KDE AnimationDurationFactor
-  kw kwinrc Plugins magiclampEnabled true
-  kw kwinrc Plugins squashEnabled false
-fi
-kw konsolerc "Desktop Entry" DefaultProfile "VyomObsidian.profile"
+kw krunnerrc General FreeFloating "true"
+kw krunnerrc General RetainPriorSearch "false"
+kw kglobalshortcutsrc "services/org.kde.krunner.desktop" "_launch" "Alt+Space	Alt+F2	Search,Alt+Space	Alt+F2	Search,KRunner"
 
-# 5. Double-click handlers for Windows and Android files
-if command -v xdg-mime >/dev/null 2>&1; then
-  xdg-mime default vyom-exe-handler.desktop application/x-ms-dos-executable \
-    application/x-msi application/vnd.microsoft.portable-executable application/x-dosexec 2>/dev/null || true
-  xdg-mime default vyom-apk-handler.desktop application/vnd.android.package-archive 2>/dev/null || true
-fi
-
-# Desktop icons only on a fresh install, so deleted icons stay deleted
-if [ "$FIRST_INSTALL" = true ] && [ -d /usr/share/vyom/desktop-icons ]; then
-  DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
-  mkdir -p "$DESKTOP_DIR"
-  for f in /usr/share/vyom/desktop-icons/*.desktop; do
-    [ -f "$f" ] && install -m 0755 "$f" "$DESKTOP_DIR/"
+DESKTOP_DIR="${HOME}/Desktop"
+command -v xdg-user-dir >/dev/null 2>&1 && DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
+mkdir -p "$DESKTOP_DIR"
+if [ -d /usr/share/vyom/desktop-icons ]; then
+  for dfile in /usr/share/vyom/desktop-icons/*.desktop; do
+    [ -f "$dfile" ] || continue
+    base="$(basename "$dfile")"
+    cp -f "$dfile" "${DESKTOP_DIR}/${base}"
+    chmod 0755 "${DESKTOP_DIR}/${base}"
   done
 fi
 
-rm -rf "${HOME}/.cache/icon-cache.kcache" "${HOME}/.cache/plasma_theme_"* \
-       "${HOME}/.cache/plasma-svgelements"* "${HOME}/.cache/plasmashell/qmlcache" 2>/dev/null || true
-busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+if command -v xdg-mime >/dev/null 2>&1; then
+  xdg-mime default vyom-exe-handler.desktop \
+    application/x-ms-dos-executable \
+    application/x-msi \
+    application/vnd.microsoft.portable-executable \
+    application/x-dosexec 2>/dev/null || true
+  xdg-mime default vyom-apk-handler.desktop \
+    application/vnd.android.package-archive 2>/dev/null || true
+fi
 
-# 6. Taskbar
+if command -v flatpak >/dev/null 2>&1 && flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
+  flatpak override --user com.usebottles.bottles \
+    --filesystem=xdg-data/applications \
+    --filesystem=xdg-download \
+    --filesystem=xdg-desktop >/dev/null 2>&1 || true
+fi
+
+if [ -d /usr/share/vyom/gtk-defaults ]; then
+  mkdir -p "${HOME}/.config/gtk-3.0" "${HOME}/.config/gtk-4.0"
+  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/settings.ini "${HOME}/.config/gtk-3.0/settings.ini"
+  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/gtk.css      "${HOME}/.config/gtk-3.0/gtk.css"
+  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/settings.ini "${HOME}/.config/gtk-4.0/settings.ini"
+  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/gtk.css      "${HOME}/.config/gtk-4.0/gtk.css"
+fi
+
+TOTAL_RAM_MB=$(awk '/MemTotal/{printf "%.0f", $2/1024}' /proc/meminfo 2>/dev/null || echo 8192)
+LOW_SPEC=false
+if [ -f /etc/vyom/lite-edition ] || [ "$TOTAL_RAM_MB" -lt 6000 ]; then
+  LOW_SPEC=true
+fi
+
+if systemd-detect-virt -q 2>/dev/null || [ "$LOW_SPEC" = true ]; then
+  GLASS=false
+else
+  GLASS=true
+fi
+
+kw kwinrc Plugins blurEnabled     "$GLASS"
+kw kwinrc Plugins contrastEnabled "$GLASS"
+kw kwinrc Effect-blur BlurStrength  "8"
+kw kwinrc Effect-blur NoiseStrength "2"
+
+if [ "$LOW_SPEC" = true ]; then
+  kw kdeglobals KDE AnimationDurationFactor "0.25"
+  kw kwinrc Plugins magiclampEnabled "false"
+  kw kwinrc Plugins scaleEnabled     "false"
+else
+  kw kdeglobals KDE AnimationDurationFactor "1"
+  kw kwinrc Plugins magiclampEnabled "true"
+  kw kwinrc Plugins scaleEnabled     "true"
+fi
+kw kwinrc Plugins squashEnabled    "false"
+kw kwinrc Plugins kwin4_effect_squashEnabled "false"
+kw konsolerc "Desktop Entry" DefaultProfile "VyomObsidian.profile"
+kw dolphinrc General ShowFullPath "false"
+kw dolphinrc General RememberOpenedTabs "true"
+kw dolphinrc IconsMode IconSize "64"
+kw dolphinrc IconsMode PreviewSize "64"
+
+rm -rf "${HOME}/.cache/icon-cache.kcache" \
+       "${HOME}/.cache/plasma_theme_"* \
+       "${HOME}/.cache/plasma-svgelements"* \
+       "${HOME}/.cache/plasmashell/qmlcache" 2>/dev/null || true
+
+busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+if [ "$GLASS" = false ]; then
+  for fx in blur contrast; do
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "$fx" >/dev/null 2>&1 || true
+  done
+fi
+
 if ! /usr/bin/vyom-apply-layout; then
-  echo "vyom-migrate: taskbar failed; it will run again at next login" >&2
+  echo "vyom-migrate: layout failed; it will run again at next login" >&2
   exit 1
 fi
+
 echo "$TARGET_VERSION" > "$STAMP_FILE"

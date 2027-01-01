@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=VyomRefreshDesktop;
+X-KDE-Priority=TopLevel
+
+[Desktop Action VyomRefreshDesktop]
+Name=Refresh Desktop
+Icon=view-refresh
+Exec=/usr/bin/vyom-refresh-desktop
