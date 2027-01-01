@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "Reapplying Vyom OS 4.2 (Obsidian Suite) desktop, WinCore/DroidCore handlers & self-heal..."
+echo "Reapplying Vyom OS 4.3 (Obsidian Clean) desktop, WinCore/DroidCore handlers & self-heal..."
 /usr/bin/vyom-migrate --force
 /usr/bin/vyom-doctor --heal
-echo "Done! Your 4.2 desktop is active."
+echo "Done! Your 4.3 desktop is active."

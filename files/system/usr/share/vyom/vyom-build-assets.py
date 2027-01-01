@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Vyom OS 4.0 -- Build-Time Asset Materializer
+Vyom OS 4.3 -- Build-Time Asset Materializer (Clean De-Bloat)
 Generates all glossy Obsidian & Gold SVG icons, .desktop launchers, MIME handlers,
 desktop shortcuts, and Firefox 4K VA-API hardware video defaults cleanly during image build.
 """
@@ -24,7 +24,7 @@ def squircle_svg(inner_svg, title="Vyom Icon"):
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n'
-        f'  <!-- Vyom OS 4.0 Obsidian Suite - {title} -->\n'
+        f'  <!-- Vyom OS 4.3 Obsidian Clean - {title} -->\n'
         '  <defs>\n'
         '    <linearGradient id="obsBg" x1="0%" y1="0%" x2="100%" y2="100%">\n'
         '      <stop offset="0%" stop-color="#232840"/>\n'
@@ -158,32 +158,7 @@ ICONS = {
   <line x1="16" y1="44" x2="48" y2="44" stroke="url(#goldGlow)" stroke-width="3" stroke-linecap="round"/>
   <circle cx="23" cy="44" r="5" fill="url(#violetGlow)" stroke="#FFF0C2" stroke-width="2"/>"""
     ),
-    "vyom-notes.svg": (
-        "Vyom Notes Notepad Icon",
-        """<rect x="17" y="14" width="30" height="36" rx="5" fill="#181C30" stroke="url(#goldGlow)" stroke-width="2.5"/>
-  <line x1="23" y1="23" x2="41" y2="23" stroke="url(#goldGlow)" stroke-width="2.8" stroke-linecap="round"/>
-  <line x1="23" y1="31" x2="41" y2="31" stroke="url(#violetGlow)" stroke-width="2.6" stroke-linecap="round"/>
-  <line x1="23" y1="39" x2="35" y2="39" stroke="#CFD6EE" stroke-width="2.6" stroke-linecap="round"/>
-  <polygon points="39,43 49,33 52,36 42,46 38,47" fill="url(#goldGlow)"/>"""
-    ),
-    "vyom-vision.svg": (
-        "Vyom Vision Photo Viewer & Editor Icon",
-        """<rect x="13" y="16" width="38" height="32" rx="6" fill="#171B2E" stroke="url(#goldGlow)" stroke-width="2.6"/>
-  <path d="M 16,44 L 27,30 L 35,38 L 41,28 L 49,44 Z" fill="url(#violetGlow)"/>
-  <circle cx="24" cy="24" r="3.6" fill="url(#goldGlow)"/>"""
-    ),
-    "vyom-play.svg": (
-        "Vyom Play Media Player Icon",
-        """<circle cx="32" cy="32" r="17" fill="#171B2E" stroke="url(#violetGlow)" stroke-width="2.6"/>
-  <polygon points="27,22 45,32 27,42" fill="url(#goldGlow)"/>"""
-    ),
-    "vyom-browser.svg": (
-        "Vyom Browser Icon",
-        """<circle cx="32" cy="32" r="17" fill="#171B2E" stroke="url(#goldGlow)" stroke-width="2.6"/>
-  <ellipse cx="32" cy="32" rx="8.5" ry="17" fill="none" stroke="url(#violetGlow)" stroke-width="2.2"/>
-  <line x1="15" y1="32" x2="49" y2="32" stroke="url(#goldGlow)" stroke-width="2"/>
-  <polygon points="32,18 36,32 32,46 28,32" fill="url(#goldGlow)" fill-opacity="0.85"/>"""
-    ),
+
 }
 
 for fname, (title, inner) in ICONS.items():
@@ -202,50 +177,7 @@ Terminal=false
 Categories=Settings;DesktopSettings;Qt;
 Keywords=theme;customize;layout;taskbar;colors;vyom;
 """,
-    "/usr/share/applications/vyom-notes.desktop": """[Desktop Entry]
-Type=Application
-Name=Vyom Notes
-GenericName=Notepad & Markdown Editor
-Comment=Fast multi-tab notepad with syntax highlighting, live Markdown preview, PDF export & local Vyom AI
-Exec=/usr/bin/vyom-notes %F
-Icon=vyom-notes
-Terminal=false
-Categories=Utility;TextEditor;Qt;
-MimeType=text/plain;text/markdown;text/x-python;application/json;application/x-yaml;text/x-shellscript;
-""",
-    "/usr/share/applications/vyom-vision.desktop": """[Desktop Entry]
-Type=Application
-Name=Vyom Vision
-GenericName=Photo Viewer & Studio Editor
-Comment=Instant photo gallery viewer with crop, filters, color grading, privacy pixelate redaction & export
-Exec=/usr/bin/vyom-vision %F
-Icon=vyom-vision
-Terminal=false
-Categories=Graphics;Viewer;RasterGraphics;Qt;
-MimeType=image/png;image/jpeg;image/webp;image/bmp;image/gif;image/tiff;
-""",
-    "/usr/share/applications/vyom-play.desktop": """[Desktop Entry]
-Type=Application
-Name=Vyom Play
-GenericName=4K & Anime Media Player
-Comment=Hardware-accelerated mpv media player with SSA/ASS anime subtitles, track switching, playlists & A-B loop
-Exec=/usr/bin/vyom-play %F
-Icon=vyom-play
-Terminal=false
-Categories=AudioVideo;Video;Player;Qt;
-MimeType=video/mp4;video/x-matroska;video/webm;video/avi;video/quicktime;audio/mpeg;audio/flac;audio/ogg;audio/wav;
-""",
-    "/usr/share/applications/vyom-browser.desktop": """[Desktop Entry]
-Type=Application
-Name=Vyom Browser
-GenericName=Private Web Browser
-Comment=Obsidian WebEngine browser with Ad/Tracker Shield, RAM-saving Tab Sleep, Split View, Vyom AI & Shield downloads
-Exec=/usr/bin/vyom-browser %U
-Icon=vyom-browser
-Terminal=false
-Categories=Network;WebBrowser;Qt;
-MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
-""",
+
     "/usr/share/applications/vyom-android-apps.desktop": """[Desktop Entry]
 Type=Application
 Name=Android Apps

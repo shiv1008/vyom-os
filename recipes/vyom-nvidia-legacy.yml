@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 name: vyom-nvidia-legacy
-description: "Vyom OS 4.2 Pro Legacy - Obsidian Suite Atomic Desktop with NVIDIA 580.x drivers & 4K NVDEC VA-API"
+description: "Vyom OS 4.3 Pro Legacy - De-bloated Obsidian Clean Atomic Desktop with NVIDIA 580.x drivers & 4K NVDEC VA-API"
 
 base-image: ghcr.io/blue-build/base-images/fedora-kinoite-nvidia
 image-version: 45

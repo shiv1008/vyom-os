@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 name: vyom-nvidia-open
-description: "Vyom OS 4.2 Pro - Obsidian Suite Atomic Desktop with NVIDIA Open Kernel Modules & 4K NVDEC VA-API"
+description: "Vyom OS 4.3 Pro - De-bloated Obsidian Clean Atomic Desktop with NVIDIA Open Kernel Modules & 4K NVDEC VA-API"
 
 base-image: ghcr.io/blue-build/base-images/fedora-kinoite-nvidia-open
 image-version: 45

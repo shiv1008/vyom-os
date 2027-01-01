@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup (4.2 — Obsidian Suite). Stamped only when applied.
+# One-time per-version desktop setup (4.3 — Obsidian Clean). Stamped only when applied.
 set -euo pipefail
 
-TARGET_VERSION="4.2"
+TARGET_VERSION="4.3"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
 
@@ -81,9 +81,10 @@ if command -v xdg-mime >/dev/null 2>&1; then
     application/x-dosexec 2>/dev/null || true
   xdg-mime default vyom-apk-handler.desktop \
     application/vnd.android.package-archive 2>/dev/null || true
-  xdg-mime default vyom-notes.desktop text/plain text/markdown 2>/dev/null || true
-  xdg-mime default vyom-vision.desktop image/png image/jpeg image/webp image/bmp 2>/dev/null || true
-  xdg-mime default vyom-play.desktop video/mp4 video/x-matroska video/webm 2>/dev/null || true
+  # Scrub any stale MIME associations left over from pre-4.3 optional Vyom apps
+  if [ -f "${HOME}/.config/mimeapps.list" ]; then
+    sed -i -E '/vyom-(browser|play|vision|notes)\.desktop/d' "${HOME}/.config/mimeapps.list" 2>/dev/null || true
+  fi
 fi
 
 if command -v flatpak >/dev/null 2>&1 && flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then

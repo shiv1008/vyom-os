@@ -448,7 +448,7 @@ class VyomCustomizer(QMainWindow):
             grid.addWidget(b, idx // 3, idx % 3)
         lay.addWidget(gb_pal)
 
-        gb_cust = QGroupBox("Custom Colors (Applies Across Plasma, Panels, GTK/Firefox & All 5 Vyom Apps)")
+        gb_cust = QGroupBox("Custom Colors (Applies Across Plasma, Panels, GTK/Flatpak Apps & Vyom Customizer)")
         form = QFormLayout(gb_cust)
         self.swatches = {}
         for key, label in [
@@ -675,7 +675,7 @@ class VyomCustomizer(QMainWindow):
         r1.addWidget(b_exp); r1.addWidget(b_imp)
         vl.addLayout(r1)
 
-        b_rst = QPushButton("Restore Vyom OS 4.2 Factory Default")
+        b_rst = QPushButton("Restore Vyom OS 4.3 Factory Default")
         b_rst.setObjectName("DangerBtn")
         b_rst.clicked.connect(self.restore_defaults)
         vl.addWidget(b_rst)
@@ -918,7 +918,7 @@ class VyomCustomizer(QMainWindow):
                 QMessageBox.warning(self, "Import Failed", str(e))
 
     def restore_defaults(self):
-        if QMessageBox.question(self, "Restore Defaults", "Reset all customizations back to Vyom OS 4.2 default?") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Restore Defaults", "Reset all customizations back to Vyom OS 4.3 default?") != QMessageBox.StandardButton.Yes:
             return
         self.prof = dict(DEFAULT_PROFILE)
         save_profile(self.prof)

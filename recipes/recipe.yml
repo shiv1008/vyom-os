@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS 4.2 (Obsidian Suite: Customizer, Browser, Play, Vision, Notes + 4K HW Decode + Boot VFX + Phase 3)
+# Vyom OS 4.3 (Obsidian Clean: De-Bloated Freedom + Vyom Customizer, Material You Icons, Soundscape, 3D Boot VFX & Phase 3)
 
 name: vyom-os
-description: "Vyom OS 4.2 (Obsidian Suite) - Native Vyom Customizer, Vyom Browser, Vyom Play, Vyom Vision, Vyom Notes, 4K VA-API Acceleration, Diamond-V Boot VFX, WinCore, DroidCore, Shield, Sentinel & Local AI"
+description: "Vyom OS 4.3 (Obsidian Clean) - De-bloated atomic desktop with Vyom Customizer, Material You wallpaper icons, Vyom-Obsidian soundscape, 3D boot VFX, 4K VA-API readiness, WinCore, DroidCore, Shield, Sentinel & Local AI"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45

@@ -1,7 +1,6 @@
 """
-Vyom OS 4.0 -- Shared Native Qt6 Theme Engine, Profile Manager & Local AI Bridge.
-All 5 Vyom Core Suite apps read ~/.config/vyom/profile.json so changes made in
-Vyom Customizer immediately unify the entire desktop and app suite.
+Vyom OS 4.3 -- Shared Native Qt6 Theme Engine, Profile Manager & Sound Bridge.
+Powers Vyom Customizer and desktop profile sync (~/.config/vyom/profile.json).
 """
 import json
 import os
@@ -39,7 +38,7 @@ PALETTES = {
 }
 
 DEFAULT_PROFILE = {
-    "version": "4.2",
+    "version": "4.3",
     "layout_preset": "Vyom Dual Bar",
     "show_top_bar": True,
     "hud_position": "top",
@@ -319,7 +318,7 @@ def get_qss(prof=None):
 
 
 def play_sound(event="click"):
-    """Non-blocking sound trigger for Vyom Core Suite apps."""
+    """Non-blocking sound trigger for Vyom Customizer & desktop tools."""
     import subprocess
     if os.path.exists("/usr/bin/vyom-sound-event"):
         try:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Vyom OS 4.1 (Obsidian Suite) Desktop from ~/.config/vyom/profile.json:
+# Builds Vyom OS 4.3 (Obsidian Clean) Desktop from ~/.config/vyom/profile.json:
 #   - Supports Top / Bottom / Left / Right placement for BOTH HUD and Taskbar
 #   - Supports Auto-Hide / Dodge Windows / Always Visible for BOTH HUD and Taskbar
 #   - Default: HUD at Top (Auto-Hide ON), Taskbar at Bottom (Always Visible, Full-Width + Peek)
@@ -18,7 +18,7 @@ done
 [ "$ready" = 1 ] || { echo "vyom-apply-layout: plasmashell is not running" >&2; exit 1; }
 
 LAUNCHERS='"applications:org.kde.dolphin.desktop"'
-for id in vyom-browser vyom-play vyom-vision vyom-notes vyom-customizer org.kde.konsole com.usebottles.bottles org.kde.discover; do
+for id in vyom-customizer org.kde.konsole com.usebottles.bottles org.kde.discover; do
   for dir in /usr/share/applications /var/lib/flatpak/exports/share/applications \
              "$HOME/.local/share/flatpak/exports/share/applications"; do
     if [ -f "$dir/$id.desktop" ]; then LAUNCHERS+=",\"applications:$id.desktop\""; break; fi
@@ -229,6 +229,6 @@ for id in $IDS; do
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
 done
 
-echo "Vyom OS 4.1 layout applied (HUD=$HUD_POS/$HUD_HIDE, Bar=$BAR_POS/$BAR_HIDE). Reloading Plasma..."
+echo "Vyom OS 4.3 layout applied (HUD=$HUD_POS/$HUD_HIDE, Bar=$BAR_POS/$BAR_HIDE). Reloading Plasma..."
 sleep 5
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

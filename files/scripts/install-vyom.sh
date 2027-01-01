@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS 4.2 (Obsidian Suite: Wallpaper-Adaptive Icons, Signature Soundscape, 3D Boot VFX & Core Suite) Build Setup ==="
+echo "=== Vyom OS 4.3 (Obsidian Clean: De-Bloated Freedom + Vyom Customizer, Material You Icons, Soundscape & 3D Boot VFX) Build Setup ==="
 
 # 0. Materialize glossy Vyom Suite icons, .desktop launchers, MIME handlers & Firefox 4K VA-API defaults
 python3 /usr/share/vyom/vyom-build-assets.py /
@@ -16,6 +16,30 @@ rm -rf /usr/share/vyom-cosmic \
        /etc/xdg/autostart/*atmos*.desktop \
        /etc/xdg/autostart/*atmosphere*.desktop \
        /etc/xdg/autostart/*cosmic*.desktop
+
+# 1b. Clean De-Bloat (Group 2: strip non-essential base Linux apps while keeping Ark, Spectacle, KCalc, Dolphin, Konsole & Discover)
+BLOAT_CANDIDATES=(
+  firefox firefox-langpacks
+  kwrite kate
+  elisa-player haruna dragon
+  gwenview okular
+  plasma-welcome khelpcenter kdebugsettings kfind kcharselect
+  skanpage krfb krdc neochat
+  kontact kmail akregator kaddressbook korganizer
+)
+TO_REMOVE=()
+for pkg in "${BLOAT_CANDIDATES[@]}"; do
+  if rpm -q "$pkg" >/dev/null 2>&1; then
+    TO_REMOVE+=("$pkg")
+  fi
+done
+if [ "${#TO_REMOVE[@]}" -gt 0 ]; then
+  echo "De-bloating base image packages: ${TO_REMOVE[*]}"
+  dnf5 -y remove --setopt=clean_requirements_on_remove=False "${TO_REMOVE[@]}" || true
+fi
+rm -f /usr/bin/vyom-browser /usr/bin/vyom-play /usr/bin/vyom-vision /usr/bin/vyom-notes \
+      /usr/share/applications/vyom-browser.desktop /usr/share/applications/vyom-play.desktop \
+      /usr/share/applications/vyom-vision.desktop /usr/share/applications/vyom-notes.desktop
 
 # 2. Fan out single-source 9-slice SVGs (zero seams, zero detached yellow lines)
 THEME_DIR="/usr/share/plasma/desktoptheme/VyomObsidian"
@@ -197,7 +221,7 @@ OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 4.2 (Obsidian Suite)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 4.3 (Obsidian Clean)"/' \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -212,13 +236,13 @@ if [ -f "$OS_RELEASE" ]; then
     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="4.2"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="4.2"' >> "$OS_RELEASE"
+    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="4.3"/' "$OS_RELEASE" \
+    || echo 'IMAGE_VERSION="4.3"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="4.2"
-VYOM_CODENAME="Obsidian Suite"
+VYOM_VERSION="4.3"
+VYOM_CODENAME="Obsidian Clean"
 EOF
 
 mkdir -p /etc/xdg
@@ -226,9 +250,9 @@ cat <<'EOF' > /etc/xdg/kcm-about-distrorc
 [General]
 LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
-Variant=Obsidian Suite Edition
+Variant=Obsidian Clean Edition
 UseOSReleaseVersion=false
-Version=4.2
+Version=4.3
 EOF
 
 # 11. Enable greenboot, plasma-setup, automatic updates & Sentinel user watchdog
@@ -262,4 +286,4 @@ systemctl --global enable vyom-migrate.service
 systemctl --global enable vyom-sentinel.timer
 systemctl --global enable vyom-sound.service
 
-echo "=== Vyom OS 4.2 Build Setup Complete ==="
+echo "=== Vyom OS 4.3 Build Setup Complete ==="

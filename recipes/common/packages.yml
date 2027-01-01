@@ -13,9 +13,6 @@ install:
     - libnotify
     - python3-pillow
     - python3-pyqt6
-    - python3-pyqt6-webengine
-    - mpv
-    - mpv-libs
     - libva-utils
     - openssl
     - waydroid
