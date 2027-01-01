@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Vyom OS 4.2 -- Unified Non-Blocking System & UI Sound Trigger
+set -uo pipefail
+
+EVENT="${1:-click}"
+SYNC="${2:-}"
+SOUND_DIR="/usr/share/sounds/Vyom-Obsidian/stereo"
+PROFILE="${HOME}/.config/vyom/profile.json"
+
+ENABLED="1"
+CLICK_ON="1"
+VOL="75"
+if [ -f "$PROFILE" ]; then
+  eval "$(python3 - "$PROFILE" <<'PYEOF'
+import json, sys
+try:
+    p = json.load(open(sys.argv[1], "r", encoding="utf-8"))
+    print(f"ENABLED={1 if p.get('sounds_enabled', True) else 0}")
+    print(f"CLICK_ON={1 if p.get('click_sounds', True) else 0}")
+    print(f"VOL={max(10, min(100, int(p.get('sound_volume', 75))))}")
+except Exception:
+    pass
+PYEOF
+  )" 2>/dev/null || true
+fi
+
+[ "$ENABLED" = "1" ] || exit 0
+if [ "$EVENT" = "click" ] && [ "$CLICK_ON" != "1" ]; then
+  exit 0
+fi
+
+case "$EVENT" in
+  startup|login)   FILE="desktop-login.wav" ;;
+  restart|reboot)  FILE="system-restart.wav" ;;
+  shutdown|logout) FILE="desktop-logout.wav" ;;
+  click)           FILE="button-pressed.wav" ;;
+  notify)          FILE="message-new-instant.wav" ;;
+  warning)         FILE="dialog-warning.wav" ;;
+  error)           FILE="dialog-error.wav" ;;
+  trash)           FILE="trash-empty.wav" ;;
+  usb-in)          FILE="device-added.wav" ;;
+  usb-out)         FILE="device-removed.wav" ;;
+  screenshot)      FILE="screen-capture.wav" ;;
+  volume)          FILE="audio-volume-change.wav" ;;
+  window-open)     FILE="window-new.wav" ;;
+  window-close)    FILE="window-close.wav" ;;
+  *)               FILE="button-pressed.wav" ;;
+esac
+
+TARGET="${SOUND_DIR}/${FILE}"
+[ -f "$TARGET" ] || exit 0
+
+VOL_F=$(awk -v v="$VOL" 'BEGIN{printf "%.2f", v/100.0}')
+VOL_PA=$(( VOL * 655 ))
+
+play_now() {
+  if command -v pw-play >/dev/null 2>&1; then
+    pw-play --volume="$VOL_F" "$TARGET" >/dev/null 2>&1
+  elif command -v paplay >/dev/null 2>&1; then
+    paplay --volume="$VOL_PA" "$TARGET" >/dev/null 2>&1
+  elif command -v aplay >/dev/null 2>&1; then
+    aplay -q "$TARGET" >/dev/null 2>&1
+  fi
+}
+
+if [ "$SYNC" = "--sync" ] || [ "$EVENT" = "shutdown" ] || [ "$EVENT" = "restart" ]; then
+  timeout 3 bash -c "$(declare -f play_now); TARGET='$TARGET'; VOL_F='$VOL_F'; VOL_PA='$VOL_PA'; play_now" 2>/dev/null || true
+else
+  play_now &
+fi

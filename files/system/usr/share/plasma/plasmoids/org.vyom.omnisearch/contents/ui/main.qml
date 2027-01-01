@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -11,7 +12,17 @@ PlasmoidItem {
     toolTipMainText: omni.expanded ? "" : "Vyom OmniBar"
     toolTipSubText: omni.expanded ? "" : "Search apps, files, web, terminal commands or AI (Super+Space)"
 
+    readonly property bool isVertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     property string activeMode: "all"   // all | web | term | ai
+
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action { text: "HUD: Toggle Auto-Hide"; icon.name: "view-hidden"; onTriggered: exec.connectSource("/usr/bin/vyom-panel-ctrl hud-hide toggle") },
+        PlasmaCore.Action { text: "Move HUD to Top";       icon.name: "go-up-symbolic"; onTriggered: exec.connectSource("/usr/bin/vyom-panel-ctrl hud-pos top") },
+        PlasmaCore.Action { text: "Move HUD to Bottom";    icon.name: "go-down-symbolic"; onTriggered: exec.connectSource("/usr/bin/vyom-panel-ctrl hud-pos bottom") },
+        PlasmaCore.Action { text: "Move HUD to Left";      icon.name: "go-previous-symbolic"; onTriggered: exec.connectSource("/usr/bin/vyom-panel-ctrl hud-pos left") },
+        PlasmaCore.Action { text: "Move HUD to Right";     icon.name: "go-next-symbolic"; onTriggered: exec.connectSource("/usr/bin/vyom-panel-ctrl hud-pos right") },
+        PlasmaCore.Action { text: "Open Vyom Customizer..."; icon.name: "vyom-customizer"; onTriggered: exec.connectSource("/usr/bin/vyom-customizer") }
+    ]
     property string queryText: ""
     property var results: []
     property int selectedIndex: 0
@@ -70,14 +81,15 @@ PlasmoidItem {
 
     // Bottom-Left Floating Pill: Sleek Obsidian & Gold OmniSearch Trigger
     compactRepresentation: MouseArea {
-        Layout.minimumWidth: 214
-        Layout.preferredWidth: 214
-        Layout.maximumWidth: 224
+        Layout.minimumWidth: omni.isVertical ? 40 : 214
+        Layout.preferredWidth: omni.isVertical ? 44 : 214
+        Layout.maximumWidth: omni.isVertical ? 54 : 224
+        Layout.minimumHeight: omni.isVertical ? 40 : 32
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         property bool wasExpanded: false
         onPressed: wasExpanded = omni.expanded
-        onClicked: omni.expanded = !wasExpanded
+        onClicked: { exec.connectSource("/usr/bin/vyom-sound-event click"); omni.expanded = !wasExpanded }
 
         Rectangle {
             anchors.fill: parent
@@ -94,15 +106,14 @@ PlasmoidItem {
             anchors.rightMargin: 8
             spacing: 8
 
-            Image {
+            Kirigami.Icon {
                 Layout.preferredWidth: 20
                 Layout.preferredHeight: 20
-                source: Qt.resolvedUrl("../icons/vyom-search.svg")
-                sourceSize.width: 40; sourceSize.height: 40
-                smooth: true
+                source: "vyom-search"
             }
 
             PlasmaComponents.Label {
+                visible: !omni.isVertical
                 Layout.fillWidth: true
                 text: "Search Vyom..."
                 font.pixelSize: 12
@@ -112,6 +123,7 @@ PlasmoidItem {
             }
 
             Rectangle {
+                visible: !omni.isVertical
                 Layout.preferredHeight: 20
                 Layout.preferredWidth: 52
                 radius: 6
@@ -148,11 +160,9 @@ PlasmoidItem {
             Layout.fillWidth: true
             spacing: 6
 
-            Image {
+            Kirigami.Icon {
                 Layout.preferredWidth: 20; Layout.preferredHeight: 20
-                source: Qt.resolvedUrl("../icons/vyom-search.svg")
-                sourceSize.width: 40; sourceSize.height: 40
-                smooth: true
+                source: "vyom-search"
             }
             PlasmaComponents.Label {
                 text: "VYOM OMNIBAR"

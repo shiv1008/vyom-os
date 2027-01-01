@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -12,7 +13,17 @@ PlasmoidItem {
     toolTipSubText: "Click Network, Volume, Notifications, Control Center, or Battery"
 
     // Dedicated popup view: "volume" | "network" | "battery" | "notifications" | "controls"
+    readonly property bool isVertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     property string activeView: "controls"
+
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action { text: "Taskbar: Toggle Auto-Hide"; icon.name: "view-hidden"; onTriggered: root.run("/usr/bin/vyom-panel-ctrl bar-hide toggle") },
+        PlasmaCore.Action { text: "Move Taskbar to Bottom";    icon.name: "go-down-symbolic"; onTriggered: root.run("/usr/bin/vyom-panel-ctrl bar-pos bottom") },
+        PlasmaCore.Action { text: "Move Taskbar to Top";       icon.name: "go-up-symbolic"; onTriggered: root.run("/usr/bin/vyom-panel-ctrl bar-pos top") },
+        PlasmaCore.Action { text: "Move Taskbar to Left";      icon.name: "go-previous-symbolic"; onTriggered: root.run("/usr/bin/vyom-panel-ctrl bar-pos left") },
+        PlasmaCore.Action { text: "Move Taskbar to Right";     icon.name: "go-next-symbolic"; onTriggered: root.run("/usr/bin/vyom-panel-ctrl bar-pos right") },
+        PlasmaCore.Action { text: "Open Vyom Customizer...";   icon.name: "vyom-customizer"; onTriggered: root.run("/usr/bin/vyom-customizer") }
+    ]
 
     property int wifi: -1
     property string netName: "Wired"
@@ -33,7 +44,7 @@ PlasmoidItem {
     property string mediaTitle: "Nothing playing"
     property string mediaArtist: ""
     property bool mediaPlaying: false
-    property string osVersion: "4.0"
+    property string osVersion: "4.2"
 
     property int notifCount: notifLoader.item ? notifLoader.item.unreadCount : 0
 
@@ -43,6 +54,7 @@ PlasmoidItem {
     }
 
     function openView(viewName) {
+        root.run("/usr/bin/vyom-sound-event click")
         if (root.expanded && root.activeView === viewName) {
             root.expanded = false
         } else {
@@ -284,14 +296,18 @@ PlasmoidItem {
     // COMPACT BOTTOM-RIGHT STATUS PILL — EACH ICON OPENS ITS OWN DEDICATED POPUP
     // =========================================================================
     compactRepresentation: Item {
-        Layout.minimumWidth: statusRow.implicitWidth + 18
+        Layout.minimumWidth: root.isVertical ? 44 : (statusRow.implicitWidth + 18)
         Layout.preferredWidth: Layout.minimumWidth
-        Layout.maximumWidth: Layout.minimumWidth
+        Layout.maximumWidth: root.isVertical ? 60 : Layout.minimumWidth
+        Layout.minimumHeight: root.isVertical ? (statusRow.implicitHeight + 16) : 34
+        Layout.preferredHeight: Layout.minimumHeight
 
-        RowLayout {
+        GridLayout {
             id: statusRow
             anchors.centerIn: parent
-            spacing: 6
+            columns: root.isVertical ? 1 : 6
+            columnSpacing: 6
+            rowSpacing: 6
 
             // 1. Network Icon -> Opens Network-Only Popup
             MouseArea {
@@ -303,11 +319,9 @@ PlasmoidItem {
                     color: parent.containsMouse || (root.expanded && root.activeView === "network")
                            ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
-                Image {
+                Kirigami.Icon {
                     anchors.centerIn: parent; width: 20; height: 20
-                    source: Qt.resolvedUrl(root.wifi === 1 ? "../icons/vyom-net-wifi.svg"
-                                         : (root.wifi === 0 ? "../icons/vyom-net-off.svg" : "../icons/vyom-net-wired.svg"))
-                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                    source: root.wifi === 1 ? "vyom-net-wifi" : (root.wifi === 0 ? "vyom-net-off" : "vyom-net-wired")
                 }
             }
 
@@ -328,10 +342,9 @@ PlasmoidItem {
                     color: parent.containsMouse || (root.expanded && root.activeView === "volume")
                            ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
-                Image {
+                Kirigami.Icon {
                     anchors.centerIn: parent; width: 20; height: 20
-                    source: Qt.resolvedUrl((root.muted || root.volume === 0) ? "../icons/vyom-vol-mute.svg" : "../icons/vyom-vol-high.svg")
-                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                    source: (root.muted || root.volume === 0) ? "vyom-vol-mute" : "vyom-vol-high"
                 }
             }
 
@@ -345,10 +358,9 @@ PlasmoidItem {
                     color: parent.containsMouse || (root.expanded && root.activeView === "notifications")
                            ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
-                Image {
+                Kirigami.Icon {
                     anchors.centerIn: parent; width: 20; height: 20
-                    source: Qt.resolvedUrl(root.dnd ? "../icons/vyom-notify-dnd.svg" : "../icons/vyom-notify.svg")
-                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                    source: root.dnd ? "vyom-notify-dnd" : "vyom-notify"
                 }
                 Rectangle {
                     visible: root.notifCount > 0 && !root.dnd
@@ -373,10 +385,9 @@ PlasmoidItem {
                     color: parent.containsMouse || (root.expanded && root.activeView === "controls")
                            ? Qt.rgba(0.91, 0.74, 0.43, 0.18) : "transparent"
                 }
-                Image {
+                Kirigami.Icon {
                     anchors.centerIn: parent; width: 20; height: 20
-                    source: Qt.resolvedUrl("../icons/vyom-control.svg")
-                    sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                    source: "vyom-control"
                 }
             }
 
@@ -396,10 +407,9 @@ PlasmoidItem {
                     id: batInner
                     anchors.centerIn: parent
                     spacing: 5
-                    Image {
+                    Kirigami.Icon {
                         Layout.preferredWidth: 20; Layout.preferredHeight: 20
-                        source: Qt.resolvedUrl(root.batState === "Charging" ? "../icons/vyom-battery-charging.svg" : "../icons/vyom-battery.svg")
-                        sourceSize.width: 40; sourceSize.height: 40; smooth: true
+                        source: root.batState === "Charging" ? "vyom-battery-charging" : "vyom-battery"
                     }
                     PlasmaComponents.Label {
                         text: root.battery + "%"

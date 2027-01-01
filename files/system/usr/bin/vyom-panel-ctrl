@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""
+Vyom OS 4.1 -- Instant Panel Position & Auto-Hide Controller
+Called by right-click menus on the HUD, OmniBar, Control Center, or CLI.
+"""
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/lib/vyom")
+from vyom_ui import load_profile, save_profile
+
+
+def main():
+    if len(sys.argv) < 3:
+        print("Usage: vyom-panel-ctrl <hud-pos|hud-hide|bar-pos|bar-hide> <value>")
+        sys.exit(1)
+
+    cmd, val = sys.argv[1].lower(), sys.argv[2].lower()
+    prof = load_profile()
+
+    if cmd == "hud-pos" and val in ("top", "bottom", "left", "right"):
+        old_hud = prof.get("hud_position", "top")
+        if prof.get("taskbar_position", "bottom") == val:
+            prof["taskbar_position"] = old_hud
+        prof["hud_position"] = val
+        prof["show_top_bar"] = True
+        notify_msg = f"Head-Up Display moved to {val.upper()}"
+
+    elif cmd == "hud-hide":
+        cur = prof.get("hud_hiding", "autohide")
+        if val == "toggle":
+            nxt = "none" if cur == "autohide" else "autohide"
+        elif val in ("autohide", "dodgewindows", "none"):
+            nxt = val
+        else:
+            sys.exit(1)
+        prof["hud_hiding"] = nxt
+        notify_msg = f"HUD Visibility set to: {nxt}"
+
+    elif cmd == "bar-pos" and val in ("top", "bottom", "left", "right"):
+        old_bar = prof.get("taskbar_position", "bottom")
+        if prof.get("show_top_bar", True) and prof.get("hud_position", "top") == val:
+            prof["hud_position"] = old_bar
+        prof["taskbar_position"] = val
+        notify_msg = f"Taskbar moved to {val.upper()}"
+
+    elif cmd == "bar-hide":
+        cur = prof.get("taskbar_hiding", "none")
+        if val == "toggle":
+            nxt = "none" if cur == "autohide" else "autohide"
+        elif val in ("autohide", "dodgewindows", "none"):
+            nxt = val
+        else:
+            sys.exit(1)
+        prof["taskbar_hiding"] = nxt
+        notify_msg = f"Taskbar Visibility set to: {nxt}"
+
+    else:
+        sys.exit(1)
+
+    save_profile(prof)
+    subprocess.Popen(
+        ["notify-send", "-a", "Vyom OS", "-i", "vyom-customizer", "Layout Updated", notify_msg],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    subprocess.Popen(["/usr/bin/vyom-apply-layout"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()

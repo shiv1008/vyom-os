@@ -100,7 +100,7 @@ case "$ACTION" in
       fi
     fi
 
-    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "4.0")
+    OS_VER=$(grep '^VYOM_VERSION=' /etc/vyom-release 2>/dev/null | cut -d= -f2 | tr -d '"' || echo "4.2")
 
     printf '%s\n' \
       "WIFI=$WIFI" \
@@ -166,7 +166,7 @@ case "$ACTION" in
         has wpctl && wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 ;;
     esac ;;
 
-  volume)     [[ "$ARG" =~ ^[0-9]+$ ]] && wpctl set-volume @DEFAULT_AUDIO_SINK@ "${ARG}%" ;;
+  volume)     [[ "$ARG" =~ ^[0-9]+$ ]] && { wpctl set-volume @DEFAULT_AUDIO_SINK@ "${ARG}%"; /usr/bin/vyom-sound-event volume; } ;;
   brightness) [[ "$ARG" =~ ^[0-9]+$ ]] && brightnessctl --class=backlight set "${ARG}%" >/dev/null ;;
   media)      [[ "$ARG" =~ ^(play-pause|next|previous)$ ]] && playerctl "$ARG" ;;
 
@@ -186,5 +186,5 @@ case "$ACTION" in
       konsole --hold -e /usr/bin/vyom-update rollback
     fi ;;
   lock)   loginctl lock-session >/dev/null 2>&1 || true ;;
-  logout) qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt promptAll >/dev/null 2>&1 || busctl --user call org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt promptAll >/dev/null 2>&1 || true ;;
+  logout) /usr/bin/vyom-sound-event click; qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt promptAll >/dev/null 2>&1 || busctl --user call org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt promptAll >/dev/null 2>&1 || true ;;
 esac

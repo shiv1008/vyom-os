@@ -280,13 +280,18 @@ NoDisplay=false
     "/usr/share/kio/servicemenus/vyom-refresh.desktop": """[Desktop Entry]
 Type=Service
 MimeType=inode/directory;
-Actions=VyomRefreshDesktop;
+Actions=VyomRefreshDesktop;VyomCustomizeBars;
 X-KDE-Priority=TopLevel
 
 [Desktop Action VyomRefreshDesktop]
 Name=Refresh Desktop
 Icon=view-refresh
 Exec=/usr/bin/vyom-refresh-desktop
+
+[Desktop Action VyomCustomizeBars]
+Name=Customize Taskbar & HUD...
+Icon=vyom-customizer
+Exec=/usr/bin/vyom-customizer
 """,
 }
 

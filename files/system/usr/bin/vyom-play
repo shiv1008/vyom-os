@@ -369,6 +369,7 @@ class VyomPlay(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    from vyom_ui import install_vyom_click_sounds; install_vyom_click_sounds(app)
     app.setApplicationName("Vyom Play")
     win = VyomPlay(sys.argv[1:])
     win.show()

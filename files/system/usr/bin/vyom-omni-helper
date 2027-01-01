@@ -280,10 +280,10 @@ def do_run(action):
         c = action[4:]
         if c == "restart":
             subprocess.Popen(["bash", "-c",
-                'if command -v kdialog >/dev/null 2>&1; then kdialog --title "Vyom OS" --warningyesno "Restart Vyom OS now?" && systemctl reboot; else systemctl reboot; fi'])
+                'if command -v kdialog >/dev/null 2>&1; then kdialog --title "Vyom OS" --warningyesno "Restart Vyom OS now?" && { /usr/bin/vyom-sound-event restart --sync; systemctl reboot; }; else /usr/bin/vyom-sound-event restart --sync; systemctl reboot; fi'])
         elif c == "shutdown":
             subprocess.Popen(["bash", "-c",
-                'if command -v kdialog >/dev/null 2>&1; then kdialog --title "Vyom OS" --warningyesno "Shut down Vyom OS now?" && systemctl poweroff; else systemctl poweroff; fi'])
+                'if command -v kdialog >/dev/null 2>&1; then kdialog --title "Vyom OS" --warningyesno "Shut down Vyom OS now?" && { /usr/bin/vyom-sound-event shutdown --sync; systemctl poweroff; }; else /usr/bin/vyom-sound-event shutdown --sync; systemctl poweroff; fi'])
         elif c == "sleep":
             subprocess.Popen(["systemctl", "suspend"])
         elif c == "lock":

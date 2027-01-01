@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds Vyom OS 4.0 (Obsidian Suite) Desktop dynamically from ~/.config/vyom/profile.json.
-# Default: Top Bar (VYOM OS Left | CPU, RAM & Master Search Center | Date & Time Right)
-#          Bottom Bar (Start + App Dock Center | 5 Glossy Status Popups + Glossy Peek Right)
+# Builds Vyom OS 4.1 (Obsidian Suite) Desktop from ~/.config/vyom/profile.json:
+#   - Supports Top / Bottom / Left / Right placement for BOTH HUD and Taskbar
+#   - Supports Auto-Hide / Dodge Windows / Always Visible for BOTH HUD and Taskbar
+#   - Default: HUD at Top (Auto-Hide ON), Taskbar at Bottom (Always Visible, Full-Width + Peek)
 set -euo pipefail
 
 shell_eval() {
@@ -16,7 +17,6 @@ for _ in $(seq 1 60); do
 done
 [ "$ready" = 1 ] || { echo "vyom-apply-layout: plasmashell is not running" >&2; exit 1; }
 
-# Pin Vyom Core Suite + Dolphin + Konsole + Bottles + Discover cleanly
 LAUNCHERS='"applications:org.kde.dolphin.desktop"'
 for id in vyom-browser vyom-play vyom-vision vyom-notes vyom-customizer org.kde.konsole com.usebottles.bottles org.kde.discover; do
   for dir in /usr/share/applications /var/lib/flatpak/exports/share/applications \
@@ -25,13 +25,16 @@ for id in vyom-browser vyom-play vyom-vision vyom-notes vyom-customizer org.kde.
   done
 done
 
-# Read customizer preferences safely with Python (falls back to Vyom 4.0 defaults)
 eval "$(python3 - <<'PYEOF'
 import json, os, shlex
 p = {
     "show_top_bar": True,
+    "hud_position": "top",
+    "hud_hiding": "autohide",
     "top_bar_height": 42,
     "top_bar_floating": False,
+    "taskbar_position": "bottom",
+    "taskbar_hiding": "none",
     "bottom_bar_height": 48,
     "bottom_bar_floating": False,
     "dock_alignment": "center",
@@ -47,9 +50,20 @@ try:
             p.update(json.load(f))
 except Exception:
     pass
+if p["hud_position"] not in ("top", "bottom", "left", "right"): p["hud_position"] = "top"
+if p["taskbar_position"] not in ("top", "bottom", "left", "right"): p["taskbar_position"] = "bottom"
+if p["show_top_bar"] and p["hud_position"] == p["taskbar_position"]:
+    p["hud_position"] = "bottom" if p["taskbar_position"] == "top" else "top"
+if p["hud_hiding"] not in ("autohide", "dodgewindows", "none"): p["hud_hiding"] = "autohide"
+if p["taskbar_hiding"] not in ("autohide", "dodgewindows", "none"): p["taskbar_hiding"] = "none"
+
 print(f"SHOW_TOP={'true' if p['show_top_bar'] else 'false'}")
+print(f"HUD_POS={shlex.quote(str(p['hud_position']))}")
+print(f"HUD_HIDE={shlex.quote(str(p['hud_hiding']))}")
 print(f"TOP_H={int(p['top_bar_height'])}")
 print(f"TOP_FLOAT={'true' if p['top_bar_floating'] else 'false'}")
+print(f"BAR_POS={shlex.quote(str(p['taskbar_position']))}")
+print(f"BAR_HIDE={shlex.quote(str(p['taskbar_hiding']))}")
 print(f"BOT_H={int(p['bottom_bar_height'])}")
 print(f"BOT_FLOAT={'true' if p['bottom_bar_floating'] else 'false'}")
 print(f"DOCK_ALIGN={shlex.quote(str(p['dock_alignment']))}")
@@ -76,15 +90,17 @@ if (missing.length > 0) {
     var createdIds = [];
     var mode = __VM__ ? "opaque" : "adaptive";
 
-    // 1. TOP BAR (when enabled)
+    // 1. HEAD-UP DISPLAY (HUD) BAR — Any edge (top/bottom/left/right) + Auto-Hide
     if (__SHOW_TOP__) {
+        var hudPos = "__HUD_POS__";
+        var hudVert = (hudPos === "left" || hudPos === "right");
         var topBar = new Panel("org.kde.panel");
-        topBar.location = "top";
-        topBar.height = __TOP_H__;
+        topBar.location = hudPos;
+        topBar.height = hudVert ? Math.max(54, __TOP_H__) : __TOP_H__;
         topBar.lengthMode = __TOP_FLOAT__ ? "fit" : "fill";
         topBar.alignment = "center";
         topBar.floating = __TOP_FLOAT__;
-        topBar.hiding = "none";
+        topBar.hiding = "__HUD_HIDE__";
 
         var brand = topBar.addWidget("org.vyom.hud");
         brand.currentConfigGroup = ["General"];
@@ -112,14 +128,16 @@ if (missing.length > 0) {
         createdIds.push(topBar.id);
     }
 
-    // 2. BOTTOM TASKBAR
+    // 2. MAIN TASKBAR — Any edge (bottom/top/left/right) + Auto-Hide / Always Visible
+    var barPos = "__BAR_POS__";
+    var barVert = (barPos === "left" || barPos === "right");
     var bottomBar = new Panel("org.kde.panel");
-    bottomBar.location = "bottom";
-    bottomBar.height = __BOT_H__;
+    bottomBar.location = barPos;
+    bottomBar.height = barVert ? Math.max(54, __BOT_H__) : __BOT_H__;
     bottomBar.lengthMode = __BOT_FLOAT__ ? "fit" : "fill";
     bottomBar.alignment = "center";
     bottomBar.floating = __BOT_FLOAT__;
-    bottomBar.hiding = "none";
+    bottomBar.hiding = "__BAR_HIDE__";
 
     if ("__OMNI_POS__" === "bottom-left" || (!__SHOW_TOP__ && "__OMNI_POS__" === "top-center")) {
         var omniBot = bottomBar.addWidget("org.vyom.omnisearch");
@@ -162,7 +180,6 @@ if (missing.length > 0) {
     try { bottomBar.opacity = mode; } catch (e) {}
     createdIds.push(bottomBar.id);
 
-    // Folder View desktop icons + chosen wallpaper
     desktops().forEach(function (d) {
         d.wallpaperPlugin = "org.kde.image";
         d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
@@ -185,8 +202,12 @@ JSEOF
 JS=${JS/__LAUNCHERS__/$LAUNCHERS}
 JS=${JS/__VM__/$VM}
 JS=${JS//__SHOW_TOP__/$SHOW_TOP}
+JS=${JS//__HUD_POS__/$HUD_POS}
+JS=${JS//__HUD_HIDE__/$HUD_HIDE}
 JS=${JS//__TOP_H__/$TOP_H}
 JS=${JS//__TOP_FLOAT__/$TOP_FLOAT}
+JS=${JS//__BAR_POS__/$BAR_POS}
+JS=${JS//__BAR_HIDE__/$BAR_HIDE}
 JS=${JS//__BOT_H__/$BOT_H}
 JS=${JS//__BOT_FLOAT__/$BOT_FLOAT}
 JS=${JS//__DOCK_ALIGN__/$DOCK_ALIGN}
@@ -208,6 +229,6 @@ for id in $IDS; do
   kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $id" --key panelOpacity "$OPACITY"
 done
 
-echo "Vyom OS 4.0 layout applied (Panels: $IDS). Reloading Plasma..."
+echo "Vyom OS 4.1 layout applied (HUD=$HUD_POS/$HUD_HIDE, Bar=$BAR_POS/$BAR_HIDE). Reloading Plasma..."
 sleep 5
 systemctl --user --no-block restart plasma-plasmashell.service 2>/dev/null || true

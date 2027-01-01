@@ -86,7 +86,7 @@ if [ "$HEAL" = true ]; then
 fi
 
 log "${C_GOLD}============================================================${C_RESET}"
-log "${C_GOLD}  VYOM OS 4.0 // OBSIDIAN SUITE & SENTINEL DIAGNOSTICS${C_RESET}"
+log "${C_GOLD}  VYOM OS 4.2 // OBSIDIAN SUITE & SENTINEL DIAGNOSTICS${C_RESET}"
 log "${C_GOLD}============================================================${C_RESET}"
 
 PRETTY=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"' || echo "Unknown")
@@ -101,7 +101,7 @@ else
 fi
 
 STAMP=$(cat "${HOME}/.config/vyom-release-version" 2>/dev/null || echo "pending")
-[ "$STAMP" = "4.0" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 4.0)"
+[ "$STAMP" = "4.2" ] && ok "MIGRATION" "Desktop config version: $STAMP" || warn "MIGRATION" "Desktop config version is '$STAMP' (expected 4.2)"
 
 pgrep -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" >/dev/null 2>&1 \
   && fail "CLEANUP" "Legacy overlay process detected" \
@@ -118,7 +118,7 @@ if [ "$ACTIVE_THEME" = "VyomObsidian" ]; then
   done
   SHADOW_SVGZ=$(find "$THEME_DIR" -name "*.svgz" 2>/dev/null | head -n 1 || true)
   [ "$SVG_OK" = true ] && [ -z "$SHADOW_SVGZ" ] \
-    && ok "THEME_SVG" "VyomObsidian 4.0 zero-line 9-slice active (zero seams, zero .svgz)" \
+    && ok "THEME_SVG" "VyomObsidian 4.2 zero-line 9-slice active (zero seams, zero .svgz)" \
     || fail "THEME_SVG" "Theme SVG validation failed"
 else
   warn "THEME_SVG" "Active Plasma theme is '$ACTIVE_THEME'"
@@ -180,9 +180,9 @@ else
 fi
 
 PLY_THEME=$(grep '^Theme=' /etc/plymouth/plymouthd.conf 2>/dev/null | cut -d= -f2 || echo "none")
-if [ "$PLY_THEME" = "vyom-obsidian" ] && [ -f /usr/share/plymouth/themes/vyom-obsidian/boot_logo.png ]; then
+if [ "$PLY_THEME" = "vyom-obsidian" ] && [ -f /usr/share/plymouth/themes/vyom-obsidian/emblem.png ]; then
   if grep -qw "rhgb" /proc/cmdline 2>/dev/null || grep -qw "splash" /proc/cmdline 2>/dev/null; then
-    ok "BOOT_SPLASH" "Diamond-V Plymouth VFX active (ShowDelay=0, rhgb present) + KSplashQML"
+    ok "BOOT_SPLASH" "3D Vector Diamond-V Plymouth VFX active (zero-edge-bleed, ShowDelay=0) + 3D KSplashQML"
   else
     warn "BOOT_SPLASH" "Theme vyom-obsidian ready, but 'rhgb quiet' missing from kernel args (run: sudo rpm-ostree kargs --append-if-missing=rhgb --append-if-missing=quiet)"
   fi
@@ -206,6 +206,19 @@ elif command -v vainfo >/dev/null 2>&1 && vainfo 2>/dev/null | grep -qi "VAEntry
   ok "VIDEO_HW" "Hardware 4K VA-API decoding active (Firefox + Vyom Browser + Vyom Play)"
 else
   warn "VIDEO_HW" "VA-API hardware decode unavailable on current GPU driver"
+fi
+
+if [ -f /usr/share/sounds/Vyom-Obsidian/index.theme ] && [ -f /usr/share/sounds/Vyom-Obsidian/stereo/desktop-login.wav ]; then
+  SND_CNT=$(ls /usr/share/sounds/Vyom-Obsidian/stereo/*.wav 2>/dev/null | wc -l)
+  ok "SOUNDSCAPE" "Vyom-Obsidian sound theme active ($SND_CNT stereo events: Startup, Restart, Shutdown, Clicks)"
+else
+  warn "SOUNDSCAPE" "Vyom-Obsidian sound theme files missing"
+fi
+
+if [ -x /usr/bin/vyom-wallpaper-color ]; then
+  ok "ADAPTIVE_ICONS" "Material You wallpaper-adaptive icon engine ready (enable in Vyom Customizer)"
+else
+  warn "ADAPTIVE_ICONS" "vyom-wallpaper-color missing"
 fi
 
 if systemctl is-enabled uupd.timer >/dev/null 2>&1; then

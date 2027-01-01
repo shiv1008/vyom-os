@@ -39,9 +39,13 @@ PALETTES = {
 }
 
 DEFAULT_PROFILE = {
-    "version": "4.0",
+    "version": "4.2",
     "layout_preset": "Vyom Dual Bar",
     "show_top_bar": True,
+    "hud_position": "top",
+    "hud_hiding": "autohide",
+    "taskbar_position": "bottom",
+    "taskbar_hiding": "none",
     "top_bar_height": 42,
     "top_bar_floating": False,
     "bottom_bar_height": 48,
@@ -71,6 +75,11 @@ DEFAULT_PROFILE = {
     "magic_lamp": True,
     "blur_enabled": True,
     "low_spec_mode": False,
+    "adaptive_wallpaper_icons": False,
+    "last_adaptive_wallpaper": "",
+    "sounds_enabled": True,
+    "click_sounds": True,
+    "sound_volume": 75,
 }
 
 
@@ -307,6 +316,39 @@ def get_qss(prof=None):
         color: {muted};
     }}
     """
+
+
+def play_sound(event="click"):
+    """Non-blocking sound trigger for Vyom Core Suite apps."""
+    import subprocess
+    if os.path.exists("/usr/bin/vyom-sound-event"):
+        try:
+            subprocess.Popen(
+                ["/usr/bin/vyom-sound-event", event],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+        except Exception:
+            pass
+
+
+def install_vyom_click_sounds(app):
+    """Attaches crisp, non-intrusive Vyom Obsidian tactile click sounds to any PyQt6 app."""
+    try:
+        from PyQt6.QtCore import QEvent, QObject
+        from PyQt6.QtWidgets import QAbstractButton, QTabBar
+
+        class _ClickSoundFilter(QObject):
+            def eventFilter(self, obj, event):
+                if event.type() == QEvent.Type.MouseButtonPress:
+                    if isinstance(obj, (QAbstractButton, QTabBar)):
+                        play_sound("click")
+                return False
+
+        flt = _ClickSoundFilter(app)
+        app.installEventFilter(flt)
+        app._vyom_click_filter = flt
+    except Exception:
+        pass
 
 
 def ask_local_ai(prompt, system="You are Vyom AI, a concise helpful local assistant.", timeout=45):

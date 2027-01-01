@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -11,6 +12,16 @@ PlasmoidItem {
 
     // Modular Top Bar Zone: "brand" (Top-Left) | "metrics" (Top-Center CPU+RAM) | "clock" (Top-Right Date+Time)
     readonly property string hudMode: Plasmoid.configuration.hudMode || "metrics"
+    readonly property bool isVertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action { text: "HUD: Toggle Auto-Hide"; icon.name: "view-hidden"; onTriggered: hud.runCmd("/usr/bin/vyom-panel-ctrl hud-hide toggle") },
+        PlasmaCore.Action { text: "Move HUD to Top";       icon.name: "go-up-symbolic"; onTriggered: hud.runCmd("/usr/bin/vyom-panel-ctrl hud-pos top") },
+        PlasmaCore.Action { text: "Move HUD to Bottom";    icon.name: "go-down-symbolic"; onTriggered: hud.runCmd("/usr/bin/vyom-panel-ctrl hud-pos bottom") },
+        PlasmaCore.Action { text: "Move HUD to Left";      icon.name: "go-previous-symbolic"; onTriggered: hud.runCmd("/usr/bin/vyom-panel-ctrl hud-pos left") },
+        PlasmaCore.Action { text: "Move HUD to Right";     icon.name: "go-next-symbolic"; onTriggered: hud.runCmd("/usr/bin/vyom-panel-ctrl hud-pos right") },
+        PlasmaCore.Action { text: "Open Vyom Customizer..."; icon.name: "vyom-customizer"; onTriggered: hud.runCmd("/usr/bin/vyom-customizer") }
+    ]
 
     toolTipMainText: hud.expanded ? ""
                    : (hud.hudMode === "brand" ? "Vyom OS"
@@ -41,6 +52,7 @@ PlasmoidItem {
     property var calendarCells: []
 
     function openSegment(seg) {
+        hud.runCmd("/usr/bin/vyom-sound-event click")
         if (hud.expanded && hud.activeView === seg) {
             hud.expanded = false
         } else {
@@ -209,10 +221,12 @@ PlasmoidItem {
     // COMPACT REPRESENTATION (Renders the assigned Top Bar Zone cleanly)
     // =========================================================================
     compactRepresentation: Item {
-        Layout.minimumWidth: hud.hudMode === "brand" ? (brandRow.implicitWidth + 20)
-                           : (hud.hudMode === "clock" ? (clkRow.implicitWidth + 20) : (metricsRow.implicitWidth + 14))
+        Layout.minimumWidth: hud.isVertical ? 48 : (hud.hudMode === "brand" ? (brandRow.implicitWidth + 20)
+                           : (hud.hudMode === "clock" ? (clkRow.implicitWidth + 20) : (metricsRow.implicitWidth + 14)))
         Layout.preferredWidth: Layout.minimumWidth
-        Layout.maximumWidth: Layout.minimumWidth
+        Layout.maximumWidth: hud.isVertical ? 64 : Layout.minimumWidth
+        Layout.minimumHeight: hud.isVertical ? (hud.hudMode === "metrics" ? 72 : 44) : 34
+        Layout.preferredHeight: Layout.minimumHeight
 
         // ZONE A — EXTREME TOP-LEFT: VYOM OS Brand Pill
         MouseArea {
@@ -238,20 +252,23 @@ PlasmoidItem {
                     source: "vyom-start"
                 }
                 PlasmaComponents.Label {
+                    visible: !hud.isVertical
                     text: "VYOM OS"
                     font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2; color: "#E8BC6C"
                 }
             }
         }
 
-        // ZONE B — TOP-CENTER: CPU & RAM Telemetry (Next to Master Search Bar)
-        RowLayout {
+        // ZONE B — TOP-CENTER / SIDE: CPU & RAM Telemetry (auto-adapts for vertical side panels!)
+        GridLayout {
             id: metricsRow
             visible: hud.hudMode === "metrics"
             anchors.centerIn: parent
-            spacing: 6
-            CellButton { segId: "cpu"; label: "CPU"; value: hud.cpu + "%"; fill: hud.cpu / 100; barColor: "#E8BC6C"; cellWidth: 66 }
-            CellButton { segId: "ram"; label: "RAM"; value: hud.ramUsed.toFixed(1) + "/" + hud.ramTotal.toFixed(1) + "G"; fill: hud.ramTotal > 0 ? hud.ramUsed / hud.ramTotal : 0; barColor: "#9C7CFF"; cellWidth: 110 }
+            columns: hud.isVertical ? 1 : 2
+            columnSpacing: 6
+            rowSpacing: 4
+            CellButton { segId: "cpu"; label: "CPU"; value: hud.cpu + "%"; fill: hud.cpu / 100; barColor: "#E8BC6C"; cellWidth: hud.isVertical ? 38 : 66 }
+            CellButton { segId: "ram"; label: "RAM"; value: hud.isVertical ? (hud.ramUsed.toFixed(0) + "G") : (hud.ramUsed.toFixed(1) + "/" + hud.ramTotal.toFixed(1) + "G"); fill: hud.ramTotal > 0 ? hud.ramUsed / hud.ramTotal : 0; barColor: "#9C7CFF"; cellWidth: hud.isVertical ? 38 : 110 }
         }
 
         // ZONE C — EXTREME TOP-RIGHT: Date & Time Pill
@@ -273,14 +290,13 @@ PlasmoidItem {
                 id: clkRow
                 anchors.centerIn: parent
                 spacing: 6
-                Image {
+                Kirigami.Icon {
                     Layout.preferredWidth: 18; Layout.preferredHeight: 18
-                    source: Qt.resolvedUrl("../icons/vyom-calendar.svg")
-                    sourceSize.width: 36; sourceSize.height: 36; smooth: true
+                    source: "vyom-calendar"
                 }
                 PlasmaComponents.Label { text: hud.timeText; font.pixelSize: 12; font.weight: Font.Bold; color: "#FFFFFF" }
-                PlasmaComponents.Label { text: "·"; font.pixelSize: 12; font.weight: Font.Bold; color: "#E8BC6C" }
-                PlasmaComponents.Label { text: hud.dateText; font.pixelSize: 11; font.weight: Font.Medium; color: "#CFD6EE" }
+                PlasmaComponents.Label { visible: !hud.isVertical; text: "·"; font.pixelSize: 12; font.weight: Font.Bold; color: "#E8BC6C" }
+                PlasmaComponents.Label { visible: !hud.isVertical; text: hud.dateText; font.pixelSize: 11; font.weight: Font.Medium; color: "#CFD6EE" }
             }
         }
     }

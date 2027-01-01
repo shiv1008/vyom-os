@@ -1,77 +1,93 @@
-# Vyom OS 3.2 — Animated Diamond-V Boot, Restart & Shutdown VFX
+# Vyom OS 4.1 -- Native 3D-Faceted Diamond-V Boot, Restart & Shutdown Splash
+# Pure pitch-black canvas, zero rectangular clipping, Windows 11 / macOS inspired fluidity.
 Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
 Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
 
 mode = Plymouth.GetMode();
-
 cx = Window.GetWidth() / 2;
-cy = Window.GetHeight() / 2 - 24;
+cy = Window.GetHeight() / 2 - 28;
 
-if (mode == "reboot") {
-    base_img = Image("restart_logo.png");
-    label_text = "RESTARTING...";
-    tr = 0.96; tg = 0.84; tb = 0.56;
-} else if (mode == "shutdown" || mode == "suspend") {
-    base_img = Image("shutdown_logo.png");
-    label_text = "SHUTTING DOWN";
-    tr = 0.72; tg = 0.64; tb = 0.50;
-} else {
-    base_img = Image("boot_logo.png");
-    label_text = "VYOM OS";
-    tr = 0.96; tg = 0.84; tb = 0.56;
-}
-
-logo_sprite = Sprite(base_img);
-logo_sprite.SetPosition(cx - base_img.GetWidth() / 2, cy - base_img.GetHeight() / 2, 10);
-
-# Orbit ring VFX for restart & spinner arc for boot
+emblem_img = Image("emblem.png");
+gleam_img  = Image("emblem_gleam.png");
+dim_img    = Image("emblem_dim.png");
 spinner_img = Image("spinner.png");
 orbit_img   = Image("orbit.png");
+eclipse_img = Image("eclipse.png");
 
-fx_sprite = Sprite();
+emblem_sprite = Sprite();
+fx_layer1     = Sprite();
+fx_layer2     = Sprite();
+
 if (mode == "reboot") {
-    fx_sprite.SetImage(orbit_img);
-    fx_sprite.SetPosition(cx - orbit_img.GetWidth() / 2, cy - orbit_img.GetHeight() / 2, 15);
-} else if (mode != "shutdown" && mode != "suspend") {
-    fx_sprite.SetImage(spinner_img);
-    fx_sprite.SetPosition(cx - spinner_img.GetWidth() / 2, cy + 215, 15);
+    emblem_sprite.SetImage(emblem_img);
+    fx_layer1.SetImage(orbit_img);
+    label_text = "RESTARTING...";
+    tr = 0.91; tg = 0.74; tb = 0.43;
+} else if (mode == "shutdown" || mode == "suspend") {
+    emblem_sprite.SetImage(dim_img);
+    fx_layer1.SetImage(eclipse_img);
+    label_text = "SHUTTING DOWN";
+    tr = 0.72; tg = 0.62; tb = 0.44;
+} else {
+    emblem_sprite.SetImage(emblem_img);
+    fx_layer1.SetImage(gleam_img);
+    fx_layer2.SetImage(spinner_img);
+    label_text = "VYOM OS";
+    tr = 0.95; tg = 0.82; tb = 0.54;
 }
 
-# Crisp label (works even if Inter isn't in initramfs, falls back cleanly to sans-serif)
-title_img = Image.Text(label_text, tr, tg, tb, 1.0, "Sans Bold 18");
+emblem_sprite.SetPosition(cx - emblem_img.GetWidth() / 2, cy - emblem_img.GetHeight() / 2, 10);
+
+if (mode == "reboot") {
+    fx_layer1.SetPosition(cx - orbit_img.GetWidth() / 2, cy - orbit_img.GetHeight() / 2, 15);
+} else if (mode == "shutdown" || mode == "suspend") {
+    fx_layer1.SetPosition(cx - eclipse_img.GetWidth() / 2, cy - eclipse_img.GetHeight() / 2, 5);
+} else {
+    fx_layer1.SetPosition(cx - gleam_img.GetWidth() / 2, cy - gleam_img.GetHeight() / 2, 12);
+    fx_layer1.SetOpacity(0.0);
+    fx_layer2.SetPosition(cx - spinner_img.GetWidth() / 2, cy + 186, 15);
+}
+
+title_img = Image.Text(label_text, tr, tg, tb, 1.0, "Sans Bold 15");
 title_sprite = Sprite(title_img);
-title_sprite.SetPosition(cx - title_img.GetWidth() / 2, cy + 165, 20);
+title_sprite.SetPosition(cx - title_img.GetWidth() / 2, cy + 142, 20);
 
 tick = 0;
 angle = 0;
 
 fun refresh_callback() {
     tick += 1;
-    angle += 0.08;
+    angle += 0.11;
 
     if (mode == "reboot") {
-        # Counter-rotating 3D orbital energy sweep around Diamond-V
+        # Smooth dual-arc gold & violet 3D orbital halo rotating around crisp emblem
         rot = orbit_img.Rotate(angle);
-        fx_sprite.SetImage(rot);
-        fx_sprite.SetPosition(cx - rot.GetWidth() / 2, cy - rot.GetHeight() / 2, 15);
-        fx_sprite.SetOpacity(0.70 + 0.28 * Math.Sin(tick * 0.09));
-        logo_sprite.SetOpacity(0.92 + 0.08 * Math.Cos(tick * 0.07));
+        fx_layer1.SetImage(rot);
+        fx_layer1.SetPosition(cx - rot.GetWidth() / 2, cy - rot.GetHeight() / 2, 15);
+        fx_layer1.SetOpacity(0.85 + 0.15 * Math.Sin(tick * 0.08));
+        emblem_sprite.SetOpacity(1.0);
     } else if (mode == "shutdown" || mode == "suspend") {
-        # Serene warm-gold eclipse dimming smoothly into obsidian black
-        fade = 0.85 - 0.35 * (0.5 - 0.5 * Math.Cos(tick * 0.05));
-        logo_sprite.SetOpacity(fade);
-        title_sprite.SetOpacity(fade * 0.9);
+        # Graceful eclipse dim into pure obsidian black
+        fade = 0.88 - 0.38 * (0.5 - 0.5 * Math.Cos(tick * 0.055));
+        emblem_sprite.SetOpacity(fade);
+        fx_layer1.SetOpacity(fade * 0.92);
+        title_sprite.SetOpacity(fade);
     } else {
-        # Boot ignition: smooth fade-in + golden pulse + rotating golden spinner arc
-        intro = tick / 18.0;
+        # Clean macOS/Windows-11 boot ignition: fade-in + subtle 3D facet gleam + silky golden comet spinner
+        intro = tick / 16.0;
         if (intro > 1.0) intro = 1.0;
-        pulse = 0.90 + 0.10 * Math.Sin(tick * 0.08);
-        logo_sprite.SetOpacity(intro * pulse);
+        emblem_sprite.SetOpacity(intro);
         title_sprite.SetOpacity(intro);
-        rot_sp = spinner_img.Rotate(angle * 1.15);
-        fx_sprite.SetImage(rot_sp);
-        fx_sprite.SetPosition(cx - rot_sp.GetWidth() / 2, cy + 215, 15);
-        fx_sprite.SetOpacity(intro);
+
+        # Periodic specular gleam pulse across 3D gem facets
+        g_wave = Math.Sin(tick * 0.07);
+        if (g_wave < 0) g_wave = 0;
+        fx_layer1.SetOpacity(intro * g_wave * 0.75);
+
+        rot_sp = spinner_img.Rotate(angle * 1.25);
+        fx_layer2.SetImage(rot_sp);
+        fx_layer2.SetPosition(cx - rot_sp.GetWidth() / 2, cy + 186, 15);
+        fx_layer2.SetOpacity(intro);
     }
 }
 

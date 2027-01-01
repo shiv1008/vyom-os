@@ -313,7 +313,8 @@ class VyomCustomizer(QMainWindow):
             "3. Windows, Icons & Fonts",
             "4. Wallpaper & Boot VFX",
             "5. Motion & E-Waste Mode",
-            "6. Theme Packs & Reset",
+            "6. Soundscape & Audio",
+            "7. Theme Packs & Reset",
         ]:
             self.nav.addItem(item)
         self.nav.currentRowChanged.connect(lambda i: self.pages.setCurrentIndex(max(0, i)))
@@ -336,6 +337,7 @@ class VyomCustomizer(QMainWindow):
         self.pages.addWidget(self._page_windows_icons())
         self.pages.addWidget(self._page_wallpaper_boot())
         self.pages.addWidget(self._page_motion())
+        self.pages.addWidget(self._page_soundscape())
         self.pages.addWidget(self._page_packs())
         self.nav.setCurrentRow(0)
 
@@ -375,9 +377,22 @@ class VyomCustomizer(QMainWindow):
         gb_bars = QGroupBox("Fine-Grained Bar & Widget Placement")
         form = QFormLayout(gb_bars)
 
-        self.chk_top_bar = QCheckBox("Enable Top Bar")
-        self.chk_top_float = QCheckBox("Floating Top Bar Pill")
+        self.chk_top_bar = QCheckBox("Enable Head-Up Display (HUD) Bar")
+        self.cmb_hud_pos = QComboBox()
+        for lbl, val in [("Top Edge", "top"), ("Bottom Edge", "bottom"), ("Left Edge", "left"), ("Right Edge", "right")]:
+            self.cmb_hud_pos.addItem(lbl, val)
+        self.cmb_hud_hide = QComboBox()
+        for lbl, val in [("Auto-Hide (Recommended)", "autohide"), ("Dodge Windows", "dodgewindows"), ("Always Visible", "none")]:
+            self.cmb_hud_hide.addItem(lbl, val)
+        self.chk_top_float = QCheckBox("Floating HUD Pill")
         self.spn_top_h = QSpinBox(); self.spn_top_h.setRange(30, 56); self.spn_top_h.setSuffix(" px")
+
+        self.cmb_bar_pos = QComboBox()
+        for lbl, val in [("Bottom Edge", "bottom"), ("Top Edge", "top"), ("Left Edge", "left"), ("Right Edge", "right")]:
+            self.cmb_bar_pos.addItem(lbl, val)
+        self.cmb_bar_hide = QComboBox()
+        for lbl, val in [("Always Visible", "none"), ("Auto-Hide", "autohide"), ("Dodge Windows", "dodgewindows")]:
+            self.cmb_bar_hide.addItem(lbl, val)
 
         self.chk_bot_float = QCheckBox("Floating Bottom Bar")
         self.spn_bot_h = QSpinBox(); self.spn_bot_h.setRange(36, 68); self.spn_bot_h.setSuffix(" px")
@@ -388,10 +403,14 @@ class VyomCustomizer(QMainWindow):
         self.chk_peek = QCheckBox("Show Glossy Peek at Desktop Button (Far Bottom-Right)")
 
         form.addRow(self.chk_top_bar)
+        form.addRow("HUD Position (Any Side):", self.cmb_hud_pos)
+        form.addRow("HUD Auto-Hide Mode:", self.cmb_hud_hide)
         form.addRow(self.chk_top_float)
-        form.addRow("Top Bar Height:", self.spn_top_h)
+        form.addRow("HUD Thickness:", self.spn_top_h)
+        form.addRow("Taskbar Position (Any Side):", self.cmb_bar_pos)
+        form.addRow("Taskbar Auto-Hide Mode:", self.cmb_bar_hide)
         form.addRow(self.chk_bot_float)
-        form.addRow("Bottom Taskbar Height:", self.spn_bot_h)
+        form.addRow("Taskbar Thickness:", self.spn_bot_h)
         form.addRow("App Dock Alignment:", self.cmb_dock_align)
         form.addRow("Master Search (OmniBar):", self.cmb_omni_pos)
         form.addRow("Date & Clock Position:", self.cmb_clock_pos)
@@ -406,6 +425,20 @@ class VyomCustomizer(QMainWindow):
         t = QLabel("Colors, Glass & System Palette")
         t.setObjectName("TitleLbl")
         lay.addWidget(t)
+
+        gb_mat = QGroupBox("Dynamic Wallpaper Colors & Adaptive System Icons (Android Material You Style)")
+        ml = QVBoxLayout(gb_mat)
+        self.chk_adaptive_icons = QCheckBox(
+            "Automatically change ENTIRE system icon colors & OS accents to match wallpaper"
+        )
+        ml.addWidget(self.chk_adaptive_icons)
+        mrow = QHBoxLayout()
+        b_sync_wp = QPushButton("Sync Entire OS & All Icons to Wallpaper Now")
+        b_sync_wp.setObjectName("PrimaryBtn")
+        b_sync_wp.clicked.connect(self.sync_wallpaper_icons_now)
+        mrow.addWidget(b_sync_wp)
+        ml.addLayout(mrow)
+        lay.addWidget(gb_mat)
 
         gb_pal = QGroupBox("Signature Color Palettes")
         grid = QGridLayout(gb_pal)
@@ -504,6 +537,10 @@ class VyomCustomizer(QMainWindow):
         b_def.clicked.connect(lambda: self.txt_wp.setText("/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png"))
         row.addWidget(b_def)
         wl.addLayout(row)
+        b_wp_adapt = QPushButton("Extract Colors & Adapt All System Icons to This Wallpaper")
+        b_wp_adapt.setObjectName("PrimaryBtn")
+        b_wp_adapt.clicked.connect(self.sync_wallpaper_icons_now)
+        wl.addWidget(b_wp_adapt)
         lay.addWidget(gb_wp)
 
         gb_boot = QGroupBox("Boot, Restart & Shutdown Logo (Plymouth + KSplashQML)")
@@ -553,6 +590,72 @@ class VyomCustomizer(QMainWindow):
         lay.addStretch(1)
         return self._wrap_scroll(w)
 
+    def _page_soundscape(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        t = QLabel("Vyom Obsidian Soundscape & Audio Effects")
+        t.setObjectName("TitleLbl")
+        lay.addWidget(t)
+
+        gb_opt = QGroupBox("System & Interaction Audio Settings")
+        form = QFormLayout(gb_opt)
+        self.chk_sounds_on = QCheckBox("Enable Vyom OS System Sounds (Startup, Restart, Shutdown, Alerts, USB, Trash)")
+        self.chk_click_on = QCheckBox("Enable Tactile Obsidian Glass Click Sounds (Buttons, HUD, Taskbar & Apps)")
+        self.sld_snd_vol = QSlider(Qt.Orientation.Horizontal)
+        self.sld_snd_vol.setRange(10, 100)
+        self.lbl_snd_vol = QLabel("75%")
+        self.sld_snd_vol.valueChanged.connect(lambda v: self.lbl_snd_vol.setText(f"{v}%"))
+        vrow = QHBoxLayout(); vrow.addWidget(self.sld_snd_vol); vrow.addWidget(self.lbl_snd_vol)
+        form.addRow(self.chk_sounds_on)
+        form.addRow(self.chk_click_on)
+        form.addRow("Soundscape Volume:", vrow)
+        lay.addWidget(gb_opt)
+
+        gb_prev = QGroupBox("Live Sound Preview Studio (Click Any Event to Audition)")
+        grid = QGridLayout(gb_prev)
+        events = [
+            ("Startup Awakening", "startup"),
+            ("Restart Orbital",   "restart"),
+            ("Shutdown Eclipse",  "shutdown"),
+            ("Glass UI Click",    "click"),
+            ("Window Open",       "window-open"),
+            ("Window Close",      "window-close"),
+            ("Notification",      "notify"),
+            ("Warning / Auth",    "warning"),
+            ("Error Alert",       "error"),
+            ("USB Connected",     "usb-in"),
+            ("USB Removed",       "usb-out"),
+            ("Empty Trash",       "trash"),
+            ("Screenshot",        "screenshot"),
+            ("Volume Pop",        "volume"),
+        ]
+        for idx, (lbl, ev) in enumerate(events):
+            b = QPushButton(f"▶  {lbl}")
+            b.clicked.connect(lambda _, e=ev: subprocess.Popen(["/usr/bin/vyom-sound-event", e]))
+            grid.addWidget(b, idx // 2, idx % 2)
+        lay.addWidget(gb_prev)
+        lay.addStretch(1)
+        return self._wrap_scroll(w)
+
+    def sync_wallpaper_icons_now(self):
+        wp = self.txt_wp.text().strip() or self.prof.get("wallpaper", "")
+        if not os.path.isfile(wp):
+            QMessageBox.warning(self, "Wallpaper Not Found", f"File not found:\n{wp}")
+            return
+        self.chk_adaptive_icons.setChecked(True)
+        res = subprocess.run(["/usr/bin/vyom-wallpaper-color", wp], capture_output=True, text=True)
+        if res.returncode == 0:
+            self.prof = load_profile()
+            self._sync_ui_from_profile()
+            self.setStyleSheet(get_qss(self.prof))
+            QMessageBox.information(
+                self, "Adaptive System Icons Applied",
+                f"Extracted Material You colors from your wallpaper and recolored the entire system icon pack (Vyom-Adaptive)!\n\n"
+                f"Primary Accent: {self.prof['accent']}\nSecondary Glow: {self.prof['accent2']}"
+            )
+        else:
+            QMessageBox.warning(self, "Sync Failed", res.stderr or "Could not extract colors from wallpaper.")
+
     def _page_packs(self):
         w = QWidget()
         lay = QVBoxLayout(w)
@@ -572,7 +675,7 @@ class VyomCustomizer(QMainWindow):
         r1.addWidget(b_exp); r1.addWidget(b_imp)
         vl.addLayout(r1)
 
-        b_rst = QPushButton("Restore Vyom OS 4.0 Factory Default")
+        b_rst = QPushButton("Restore Vyom OS 4.2 Factory Default")
         b_rst.setObjectName("DangerBtn")
         b_rst.clicked.connect(self.restore_defaults)
         vl.addWidget(b_rst)
@@ -626,10 +729,16 @@ class VyomCustomizer(QMainWindow):
         )
         if fn:
             self.txt_wp.setText(fn)
+            if self.chk_adaptive_icons.isChecked():
+                self.sync_wallpaper_icons_now()
 
     def _sync_ui_from_profile(self):
         p = self.prof
         self.chk_top_bar.setChecked(bool(p["show_top_bar"]))
+        for cmb, key in ((self.cmb_hud_pos, "hud_position"), (self.cmb_hud_hide, "hud_hiding"),
+                         (self.cmb_bar_pos, "taskbar_position"), (self.cmb_bar_hide, "taskbar_hiding")):
+            ix = cmb.findData(p.get(key))
+            if ix >= 0: cmb.setCurrentIndex(ix)
         self.chk_top_float.setChecked(bool(p["top_bar_floating"]))
         self.spn_top_h.setValue(int(p["top_bar_height"]))
         self.chk_bot_float.setChecked(bool(p["bottom_bar_floating"]))
@@ -654,6 +763,10 @@ class VyomCustomizer(QMainWindow):
         self.chk_magic.setChecked(bool(p["magic_lamp"]))
         self.chk_blur.setChecked(bool(p["blur_enabled"]))
         self.chk_lowspec.setChecked(bool(p["low_spec_mode"]))
+        self.chk_adaptive_icons.setChecked(bool(p.get("adaptive_wallpaper_icons", False)))
+        self.chk_sounds_on.setChecked(bool(p.get("sounds_enabled", True)))
+        self.chk_click_on.setChecked(bool(p.get("click_sounds", True)))
+        self.sld_snd_vol.setValue(int(p.get("sound_volume", 75)))
         # Closest animation speed
         best_i, best_d = 2, 999
         for i in range(self.cmb_anim.count()):
@@ -665,6 +778,12 @@ class VyomCustomizer(QMainWindow):
     def _collect_profile(self):
         p = self.prof
         p["show_top_bar"] = self.chk_top_bar.isChecked()
+        p["hud_position"] = self.cmb_hud_pos.currentData()
+        p["hud_hiding"] = self.cmb_hud_hide.currentData()
+        p["taskbar_position"] = self.cmb_bar_pos.currentData()
+        p["taskbar_hiding"] = self.cmb_bar_hide.currentData()
+        if p["show_top_bar"] and p["hud_position"] == p["taskbar_position"]:
+            p["hud_position"] = "bottom" if p["taskbar_position"] == "top" else "top"
         p["top_bar_floating"] = self.chk_top_float.isChecked()
         p["top_bar_height"] = self.spn_top_h.value()
         p["bottom_bar_floating"] = self.chk_bot_float.isChecked()
@@ -686,11 +805,25 @@ class VyomCustomizer(QMainWindow):
         p["magic_lamp"] = self.chk_magic.isChecked()
         p["blur_enabled"] = self.chk_blur.isChecked()
         p["low_spec_mode"] = self.chk_lowspec.isChecked()
+        p["adaptive_wallpaper_icons"] = self.chk_adaptive_icons.isChecked()
+        p["sounds_enabled"] = self.chk_sounds_on.isChecked()
+        p["click_sounds"] = self.chk_click_on.isChecked()
+        p["sound_volume"] = self.sld_snd_vol.value()
         return p
 
     def apply_all(self):
         p = self._collect_profile()
         save_profile(p)
+        if p.get("adaptive_wallpaper_icons", False) and os.path.isfile(p.get("wallpaper", "")):
+            subprocess.run(["/usr/bin/vyom-wallpaper-color", "--no-desktop", p["wallpaper"]], stderr=subprocess.DEVNULL)
+            p = load_profile()
+            p["sounds_enabled"] = self.chk_sounds_on.isChecked()
+            p["click_sounds"] = self.chk_click_on.isChecked()
+            p["sound_volume"] = self.sld_snd_vol.value()
+            save_profile(p)
+            self.prof = p
+        run_kw("kdeglobals", "Sounds", "Theme", "Vyom-Obsidian")
+        run_kw("kdeglobals", "Sounds", "Enable", "true" if p.get("sounds_enabled", True) else "false")
         write_user_theme_overrides(p)
 
         # Apply KDE color scheme, icons, cursor, font, window buttons & animations
@@ -785,7 +918,7 @@ class VyomCustomizer(QMainWindow):
                 QMessageBox.warning(self, "Import Failed", str(e))
 
     def restore_defaults(self):
-        if QMessageBox.question(self, "Restore Defaults", "Reset all customizations back to Vyom OS 4.0 default?") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Restore Defaults", "Reset all customizations back to Vyom OS 4.2 default?") != QMessageBox.StandardButton.Yes:
             return
         self.prof = dict(DEFAULT_PROFILE)
         save_profile(self.prof)
@@ -800,6 +933,7 @@ class VyomCustomizer(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
+    from vyom_ui import install_vyom_click_sounds; install_vyom_click_sounds(app)
     app.setApplicationName("Vyom Customizer")
     win = VyomCustomizer()
     win.show()

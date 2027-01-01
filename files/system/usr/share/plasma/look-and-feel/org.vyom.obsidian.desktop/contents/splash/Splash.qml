@@ -8,75 +8,91 @@ Rectangle {
     Item {
         id: centerStage
         anchors.centerIn: parent
-        width: 420
-        height: 460
+        width: 340
+        height: 360
         opacity: 0
-        scale: 0.86
+        scale: 0.92
 
-        Component.onCompleted: {
-            introAnim.start()
-        }
+        Component.onCompleted: introAnim.start()
 
         ParallelAnimation {
             id: introAnim
-            NumberAnimation { target: centerStage; property: "opacity"; from: 0; to: 1; duration: 650; easing.type: Easing.OutCubic }
-            NumberAnimation { target: centerStage; property: "scale"; from: 0.86; to: 1.0; duration: 750; easing.type: Easing.OutBack }
+            NumberAnimation { target: centerStage; property: "opacity"; from: 0; to: 1; duration: 550; easing.type: Easing.OutCubic }
+            NumberAnimation { target: centerStage; property: "scale"; from: 0.92; to: 1.0; duration: 650; easing.type: Easing.OutCubic }
+            NumberAnimation { target: rot3d; property: "angle"; from: -26; to: 0; duration: 850; easing.type: Easing.OutCubic }
         }
 
-        // Rotating 3D-tilted golden & violet orbital light rings
-        Image {
-            id: orbitFx
+        // Crisp 4x-supersampled 3D-faceted Diamond-V Emblem (ZERO rectangular background!)
+        Item {
+            id: gemWrap
             anchors.horizontalCenter: parent.horizontalCenter
             y: 12
-            width: 340
-            height: 340
-            source: "file:///usr/share/plymouth/themes/vyom-obsidian/orbit.png"
-            smooth: true
-            opacity: 0.82
-            RotationAnimation on rotation {
-                from: 0; to: 360; duration: 3600; loops: Animation.Infinite; running: true
+            width: 240
+            height: 240
+
+            transform: Rotation {
+                id: rot3d
+                origin.x: gemWrap.width / 2
+                origin.y: gemWrap.height / 2
+                axis { x: 0; y: 1; z: 0 }
+                angle: -26
             }
-        }
 
-        // High-res glowing Diamond-V Starting emblem
-        Image {
-            id: logoImg
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 22
-            width: 320
-            height: 320
-            source: "file:///usr/share/plymouth/themes/vyom-obsidian/boot_logo.png"
-            smooth: true
+            Image {
+                anchors.fill: parent
+                source: "file:///usr/share/plymouth/themes/vyom-obsidian/emblem.png"
+                smooth: true
+                mipmap: true
+            }
 
-            SequentialAnimation on scale {
-                loops: Animation.Infinite
-                running: true
-                NumberAnimation { from: 0.98; to: 1.03; duration: 1400; easing.type: Easing.InOutSine }
-                NumberAnimation { from: 1.03; to: 0.98; duration: 1400; easing.type: Easing.InOutSine }
+            // Subtle 3D specular facet gleam pulse
+            Image {
+                anchors.fill: parent
+                source: "file:///usr/share/plymouth/themes/vyom-obsidian/emblem_gleam.png"
+                smooth: true
+                mipmap: true
+                SequentialAnimation on opacity {
+                    loops: Animation.Infinite
+                    running: true
+                    NumberAnimation { from: 0.0; to: 0.85; duration: 1100; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.85; to: 0.0; duration: 1100; easing.type: Easing.InOutSine }
+                }
             }
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 356
+            y: 266
             text: "VYOM OS"
             color: "#F4D37E"
             font.family: "Inter"
-            font.pixelSize: 28
-            font.weight: Font.Bold
-            font.letterSpacing: 6
+            font.pixelSize: 22
+            font.weight: Font.DemiBold
+            font.letterSpacing: 7
         }
 
-        // Smooth glowing golden loading arc
-        Image {
+        // Sleek macOS-style thin glowing gold progress bar driven by real Plasma boot stage (0..6)
+        Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 404
-            width: 44
-            height: 44
-            source: "file:///usr/share/plymouth/themes/vyom-obsidian/spinner.png"
-            smooth: true
-            RotationAnimation on rotation {
-                from: 0; to: 360; duration: 1200; loops: Animation.Infinite; running: true
+            y: 312
+            width: 200
+            height: 4
+            radius: 2
+            color: Qt.rgba(1, 1, 1, 0.14)
+
+            Rectangle {
+                height: parent.height
+                radius: 2
+                width: Math.max(24, parent.width * Math.min(1.0, Math.max(0.15, (root.stage + 1) / 6.0)))
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#9C7CFF" }
+                    GradientStop { position: 0.55; color: "#E8BC6C" }
+                    GradientStop { position: 1.0; color: "#FFF0C2" }
+                }
+                Behavior on width {
+                    NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
+                }
             }
         }
     }

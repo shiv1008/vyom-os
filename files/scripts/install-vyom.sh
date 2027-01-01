@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS 4.0 (Obsidian Suite: Customizer, Browser, Play, Vision, Notes & 4K HW Decode) Build Setup ==="
+echo "=== Vyom OS 4.2 (Obsidian Suite: Wallpaper-Adaptive Icons, Signature Soundscape, 3D Boot VFX & Core Suite) Build Setup ==="
 
 # 0. Materialize glossy Vyom Suite icons, .desktop launchers, MIME handlers & Firefox 4K VA-API defaults
 python3 /usr/share/vyom/vyom-build-assets.py /
+python3 /usr/share/vyom/vyom-build-sounds.py /
 
 # 1. Remove any legacy overlay leftovers
 rm -rf /usr/share/vyom-cosmic \
@@ -196,7 +197,7 @@ OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 4.0 (Obsidian Suite)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 4.2 (Obsidian Suite)"/' \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -211,12 +212,12 @@ if [ -f "$OS_RELEASE" ]; then
     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="4.0"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="4.0"' >> "$OS_RELEASE"
+    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="4.2"/' "$OS_RELEASE" \
+    || echo 'IMAGE_VERSION="4.2"' >> "$OS_RELEASE"
 fi
 
 cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="4.0"
+VYOM_VERSION="4.2"
 VYOM_CODENAME="Obsidian Suite"
 EOF
 
@@ -227,7 +228,7 @@ LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
 Variant=Obsidian Suite Edition
 UseOSReleaseVersion=false
-Version=4.0
+Version=4.2
 EOF
 
 # 11. Enable greenboot, plasma-setup, automatic updates & Sentinel user watchdog
@@ -259,5 +260,6 @@ fi
 
 systemctl --global enable vyom-migrate.service
 systemctl --global enable vyom-sentinel.timer
+systemctl --global enable vyom-sound.service
 
-echo "=== Vyom OS 4.0 Build Setup Complete ==="
+echo "=== Vyom OS 4.2 Build Setup Complete ==="

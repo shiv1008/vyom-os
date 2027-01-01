@@ -5,3 +5,4 @@ After=plasma-plasmashell.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/vyom-doctor --heal --quiet
+ExecStartPost=-/usr/bin/vyom-wallpaper-color --sync-if-changed

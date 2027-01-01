@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup (4.0 — Obsidian Suite). Stamped only when applied.
+# One-time per-version desktop setup (4.2 — Obsidian Suite). Stamped only when applied.
 set -euo pipefail
 
-TARGET_VERSION="4.0"
+TARGET_VERSION="4.2"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
 
@@ -136,6 +136,14 @@ kw dolphinrc IconsMode IconSize "64"
 kw dolphinrc IconsMode PreviewSize "64"
 kw ksplashrc KSplash Engine "KSplashQML"
 kw ksplashrc KSplash Theme "org.vyom.obsidian.desktop"
+kw kdeglobals Sounds Theme "Vyom-Obsidian"
+kw kdeglobals Sounds Enable "true"
+for ev in startkde exitkde notification warning catastrophe trash printerror; do
+  kw plasma_workspace.notifyrc "Event/$ev" Action "Sound|Popup"
+done
+kw plasma_workspace.notifyrc "Event/startkde" Action "Sound"
+kw plasma_workspace.notifyrc "Event/exitkde" Action "Sound"
+systemctl --user enable --now vyom-sound.service >/dev/null 2>&1 || true
 
 rm -rf "${HOME}/.cache/icon-cache.kcache" \
        "${HOME}/.cache/plasma_theme_"* \

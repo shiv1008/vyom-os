@@ -472,6 +472,7 @@ def main():
     incog = "--incognito" in args
     urls = [a for a in args if not a.startswith("--")]
     app = QApplication(sys.argv)
+    from vyom_ui import install_vyom_click_sounds; install_vyom_click_sounds(app)
     app.setApplicationName("Vyom Browser")
     win = VyomBrowser(urls, incognito=incog)
     win.show()

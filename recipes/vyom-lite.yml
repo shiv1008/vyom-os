@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS 4.0 Lite (Low-Spec E-Waste Revival Edition for 4GB-8GB RAM & Older Hardware)
+# Vyom OS 4.2 Lite (Low-Spec E-Waste Revival Edition for 4GB-8GB RAM & Older Hardware)
 
 name: vyom-lite
-description: "Vyom OS 4.0 Lite - Ultra-light Obsidian Suite Atomic Desktop tuned with ZRAM compression, zero heavy VFX, and full Vyom Core Suite + WinCore/DroidCore/Shield"
+description: "Vyom OS 4.2 Lite - Ultra-light Obsidian Suite Atomic Desktop tuned with ZRAM compression, zero heavy VFX, and full Vyom Core Suite + WinCore/DroidCore/Shield"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45
