@@ -1,78 +1,159 @@
 #!/usr/bin/env bash
-# One-time per-version desktop setup (4.3 — Obsidian Clean). Stamped only when applied.
+# Vyom OS 4.4 — Per-Version Desktop Setup & Safe Migration
+# - Backs up profile.json, plasma appletsrc, and kwinrc before making changes
+# - Restricts cleanup to explicitly named legacy Vyom files (never wildcards user autostart)
+# - Preserves user fonts, themes, wallpaper, and desktop icons on upgrades (applies defaults only on fresh install or --force)
+# - Reports any failed Flatpak security restriction instead of silently ignoring it
+# - Stamps TARGET_VERSION only after vyom-apply-layout succeeds
 set -euo pipefail
 
-TARGET_VERSION="4.3"
+TARGET_VERSION="$(cat /usr/share/vyom/VERSION 2>/dev/null || echo '4.4')"
 STAMP_FILE="${HOME}/.config/vyom-release-version"
 FORCE="${1:-}"
 
-mkdir -p "${HOME}/.config"
+mkdir -p "${HOME}/.config" "${HOME}/.config/vyom/backups"
 
-if [ "$FORCE" != "--force" ] && [ -f "$STAMP_FILE" ] && [ "$(cat "$STAMP_FILE")" = "$TARGET_VERSION" ]; then
+PREV_VERSION=""
+[ -f "$STAMP_FILE" ] && PREV_VERSION="$(cat "$STAMP_FILE" 2>/dev/null || true)"
+
+if [ "$FORCE" != "--force" ] && [ "$PREV_VERSION" = "$TARGET_VERSION" ]; then
   exit 0
 fi
 
+FRESH_OR_FORCE=false
+if [ -z "$PREV_VERSION" ] || [ "$FORCE" = "--force" ]; then
+  FRESH_OR_FORCE=true
+fi
+
+# 1. Pre-migration automatic backup of user configuration
+BACKUP_DIR="${HOME}/.config/vyom/backups/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP_DIR"
+for cfg in \
+  "${HOME}/.config/vyom/profile.json" \
+  "${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc" \
+  "${HOME}/.config/kwinrc" \
+  "${HOME}/.config/plasmarc" \
+  "${HOME}/.config/kdeglobals"; do
+  [ -f "$cfg" ] && cp -a "$cfg" "$BACKUP_DIR/" 2>/dev/null || true
+done
+
+# 2. Explicitly targeted legacy cleanup ONLY (preserves all user-created autostart & custom themes)
 pkill -f "vyom-atmos|vyom-atmosphere|vyom_cosmic_shell" 2>/dev/null || true
-rm -rf "${HOME}/.local/bin/vyom-atmos"* "${HOME}/.local/bin/vyom-cosmic"* \
-       "${HOME}/.config/autostart/"*atmos*.desktop "${HOME}/.config/autostart/"*atmosphere*.desktop \
-       "${HOME}/.config/autostart/"*cosmic*.desktop "${HOME}/.config/autostart/"*vyom*.desktop \
-       "${HOME}/.config/vyom-atmos"* "${HOME}/.config/vyom-cosmic"* \
-       "${HOME}/.local/share/vyom-atmos"* "${HOME}/.local/share/vyom-cosmic"* \
-       "${HOME}/.local/share/plasma/plasmoids/org.vyom."* \
-       "${HOME}/.local/share/plasma/desktoptheme/VyomObsidian"
+for legacy_file in \
+  "${HOME}/.local/bin/vyom-atmos" \
+  "${HOME}/.local/bin/vyom-atmosphere" \
+  "${HOME}/.local/bin/vyom-cosmic" \
+  "${HOME}/.config/autostart/vyom-atmos.desktop" \
+  "${HOME}/.config/autostart/vyom-atmosphere.desktop" \
+  "${HOME}/.config/autostart/vyom-cosmic.desktop"; do
+  [ -e "$legacy_file" ] && rm -f "$legacy_file"
+done
+for legacy_dir in \
+  "${HOME}/.local/share/vyom-atmos" \
+  "${HOME}/.local/share/vyom-cosmic" \
+  "${HOME}/.local/share/plasma/plasmoids/org.vyom.hud" \
+  "${HOME}/.local/share/plasma/plasmoids/org.vyom.omnisearch" \
+  "${HOME}/.local/share/plasma/plasmoids/org.vyom.controlcenter"; do
+  [ -d "$legacy_dir" ] && rm -rf "$legacy_dir"
+done
 
 kw() { kwriteconfig6 --notify --file "$1" --group "$2" --key "$3" "$4"; }
 
-plasma-apply-desktoptheme VyomObsidian 2>/dev/null || true
-kw plasmarc Theme name "VyomObsidian"
-plasma-apply-colorscheme VyomObsidianGold 2>/dev/null || true
-plasma-apply-cursortheme Vyom-Obsidian-Cursors 2>/dev/null || true
-if [ -x /usr/libexec/plasma-changeicons ]; then
-  /usr/libexec/plasma-changeicons Vyom-Obsidian 2>/dev/null || true
-else
-  kw kdeglobals Icons Theme "Vyom-Obsidian"
+# 3. Apply visual defaults ONLY on fresh install or explicit --force
+if [ "$FRESH_OR_FORCE" = true ]; then
+  plasma-apply-desktoptheme VyomObsidian 2>/dev/null || true
+  kw plasmarc Theme name "VyomObsidian"
+  plasma-apply-colorscheme VyomObsidianGold 2>/dev/null || true
+  plasma-apply-cursortheme Vyom-Obsidian-Cursors 2>/dev/null || true
+  if [ -x /usr/libexec/plasma-changeicons ]; then
+    /usr/libexec/plasma-changeicons Vyom-Obsidian 2>/dev/null || true
+  else
+    kw kdeglobals Icons Theme "Vyom-Obsidian"
+  fi
+
+  kw kdeglobals General font        "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kw kdeglobals General menuFont    "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kw kdeglobals General toolBarFont "Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kw kdeglobals WM activeFont       "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1"
+  kw kcminputrc Mouse cursorTheme   "Vyom-Obsidian-Cursors"
+  kw kcminputrc Mouse cursorSize    "24"
+
+  kw breezerc Common OutlineCloseButton "true"
+  kw breezerc Common ShadowSize "ShadowMedium"
+  kw breezerc Common ShadowStrength "140"
+  kw breezerc Common ShadowColor "212,175,55"
+  kw breezerc Windeco ButtonSize "ButtonLarge"
+  kw breezerc Windeco DrawBorderOnMaximizedWindows "false"
+
+  DESKTOP_DIR="${HOME}/Desktop"
+  command -v xdg-user-dir >/dev/null 2>&1 && DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
+  mkdir -p "$DESKTOP_DIR"
+  if [ -d /usr/share/vyom/desktop-icons ]; then
+    for dfile in /usr/share/vyom/desktop-icons/*.desktop; do
+      [ -f "$dfile" ] || continue
+      base="$(basename "$dfile")"
+      cp -f "$dfile" "${DESKTOP_DIR}/${base}"
+      chmod 0755 "${DESKTOP_DIR}/${base}"
+    done
+  fi
+
+  if [ -d /usr/share/vyom/gtk-defaults ]; then
+    mkdir -p "${HOME}/.config/gtk-3.0" "${HOME}/.config/gtk-4.0"
+    cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/settings.ini "${HOME}/.config/gtk-3.0/settings.ini"
+    cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/gtk.css      "${HOME}/.config/gtk-3.0/gtk.css"
+    cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/settings.ini "${HOME}/.config/gtk-4.0/settings.ini"
+    cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/gtk.css      "${HOME}/.config/gtk-4.0/gtk.css"
+  fi
+
+  kw konsolerc "Desktop Entry" DefaultProfile "VyomObsidian.profile"
+  kw dolphinrc General ShowFullPath "false"
+  kw dolphinrc General RememberOpenedTabs "true"
+  kw dolphinrc IconsMode IconSize "64"
+  kw dolphinrc IconsMode PreviewSize "64"
+  kw ksplashrc KSplash Engine "KSplashQML"
+  kw ksplashrc KSplash Theme "org.vyom.obsidian.desktop"
+  kw kdeglobals Sounds Theme "Vyom-Obsidian"
+  kw kdeglobals Sounds Enable "true"
+  for ev in startkde exitkde notification warning catastrophe trash printerror; do
+    kw plasma_workspace.notifyrc "Event/$ev" Action "Sound|Popup"
+  done
+  kw plasma_workspace.notifyrc "Event/startkde" Action "Sound"
+  kw plasma_workspace.notifyrc "Event/exitkde" Action "Sound"
 fi
 
-kw kdeglobals General font        "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-kw kdeglobals General menuFont    "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-kw kdeglobals General toolBarFont "Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-kw kdeglobals WM activeFont       "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1"
-kw kcminputrc Mouse cursorTheme   "Vyom-Obsidian-Cursors"
-kw kcminputrc Mouse cursorSize    "24"
-
-kw breezerc Common OutlineCloseButton "true"
-kw breezerc Common ShadowSize "ShadowMedium"
-kw breezerc Common ShadowStrength "140"
-kw breezerc Common ShadowColor "212,175,55"
-kw breezerc Windeco ButtonSize "ButtonLarge"
-kw breezerc Windeco DrawBorderOnMaximizedWindows "false"
-
-if [ -f "/usr/share/aurorae/themes/VyomObsidian/VyomObsidianrc" ]; then
-  kw kwinrc org.kde.kdecoration2 library "org.kde.kwin.aurorae"
-  kw kwinrc org.kde.kdecoration2 theme   "__aurorae__svg__VyomObsidian"
-else
-  kw kwinrc org.kde.kdecoration2 library "org.kde.breeze"
-  kw kwinrc org.kde.kdecoration2 theme   "Breeze"
+# 4. Ensure Aurorae library matches installed Plasma version (v2 vs v1 vs Breeze)
+CUR_DECO_THEME="$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme 2>/dev/null || true)"
+if [ "$FRESH_OR_FORCE" = true ] || [ "$CUR_DECO_THEME" = "__aurorae__svg__VyomObsidian" ]; then
+  if [ -f "/usr/share/aurorae/themes/VyomObsidian/VyomObsidianrc" ]; then
+    AURORAE_V2=false
+    for pdir in /usr/lib64/qt6/plugins /usr/lib/qt6/plugins; do
+      [ -d "$pdir" ] || continue
+      if find "$pdir" -maxdepth 4 -iname '*aurorae*v2*' 2>/dev/null | grep -q .; then
+        AURORAE_V2=true
+        break
+      fi
+    done
+    if [ "$AURORAE_V2" = true ]; then
+      kw kwinrc org.kde.kdecoration2 library "org.kde.kwin.aurorae.v2"
+    else
+      kw kwinrc org.kde.kdecoration2 library "org.kde.kwin.aurorae"
+    fi
+    kw kwinrc org.kde.kdecoration2 theme "__aurorae__svg__VyomObsidian"
+  else
+    kw kwinrc org.kde.kdecoration2 library "org.kde.breeze"
+    kw kwinrc org.kde.kdecoration2 theme   "Breeze"
+  fi
+  kw kwinrc org.kde.kdecoration2 ButtonsOnLeft  "M"
+  kw kwinrc org.kde.kdecoration2 ButtonsOnRight "IAX"
 fi
-kw kwinrc org.kde.kdecoration2 ButtonsOnLeft  "M"
-kw kwinrc org.kde.kdecoration2 ButtonsOnRight "IAX"
 
+# 5. Safe tab-encoded KRunner shortcut
 kw krunnerrc General FreeFloating "true"
 kw krunnerrc General RetainPriorSearch "false"
-kw kglobalshortcutsrc "services/org.kde.krunner.desktop" "_launch" "Alt+Space	Alt+F2	Search,Alt+Space	Alt+F2	Search,KRunner"
+kw kglobalshortcutsrc "services/org.kde.krunner.desktop" "_launch" \
+  $'Alt+Space\tAlt+F2\tSearch,Alt+Space\tAlt+F2\tSearch,KRunner'
 
-DESKTOP_DIR="${HOME}/Desktop"
-command -v xdg-user-dir >/dev/null 2>&1 && DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "${HOME}/Desktop")"
-mkdir -p "$DESKTOP_DIR"
-if [ -d /usr/share/vyom/desktop-icons ]; then
-  for dfile in /usr/share/vyom/desktop-icons/*.desktop; do
-    [ -f "$dfile" ] || continue
-    base="$(basename "$dfile")"
-    cp -f "$dfile" "${DESKTOP_DIR}/${base}"
-    chmod 0755 "${DESKTOP_DIR}/${base}"
-  done
-fi
-
+# 6. MIME handlers & default browser (respects user's existing browser choice)
 if command -v xdg-mime >/dev/null 2>&1; then
   xdg-mime default vyom-exe-handler.desktop \
     application/x-ms-dos-executable \
@@ -81,27 +162,30 @@ if command -v xdg-mime >/dev/null 2>&1; then
     application/x-dosexec 2>/dev/null || true
   xdg-mime default vyom-apk-handler.desktop \
     application/vnd.android.package-archive 2>/dev/null || true
-  # Scrub any stale MIME associations left over from pre-4.3 optional Vyom apps
   if [ -f "${HOME}/.config/mimeapps.list" ]; then
     sed -i -E '/vyom-(browser|play|vision|notes)\.desktop/d' "${HOME}/.config/mimeapps.list" 2>/dev/null || true
   fi
+  if [ -f /usr/share/applications/brave-browser.desktop ]; then
+    case "$(xdg-mime query default x-scheme-handler/https 2>/dev/null || true)" in
+      ""|org.mozilla.firefox.desktop|firefox.desktop)
+        xdg-mime default brave-browser.desktop x-scheme-handler/http x-scheme-handler/https text/html 2>/dev/null || true
+        ;;
+    esac
+  fi
 fi
 
+# 7. Security hardening: revoke broad Bottles filesystem overrides and report any failure
 if command -v flatpak >/dev/null 2>&1 && flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
-  flatpak override --user com.usebottles.bottles \
-    --filesystem=xdg-data/applications \
-    --filesystem=xdg-download \
-    --filesystem=xdg-desktop >/dev/null 2>&1 || true
+  if ! flatpak override --user \
+    --nofilesystem=xdg-data/applications \
+    --nofilesystem=xdg-download \
+    --nofilesystem=xdg-desktop \
+    com.usebottles.bottles 2>/dev/null; then
+    echo "vyom-migrate: WARNING — failed to harden Bottles Flatpak overrides; verify with 'flatpak override --user --show com.usebottles.bottles'" >&2
+  fi
 fi
 
-if [ -d /usr/share/vyom/gtk-defaults ]; then
-  mkdir -p "${HOME}/.config/gtk-3.0" "${HOME}/.config/gtk-4.0"
-  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/settings.ini "${HOME}/.config/gtk-3.0/settings.ini"
-  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/gtk.css      "${HOME}/.config/gtk-3.0/gtk.css"
-  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/settings.ini "${HOME}/.config/gtk-4.0/settings.ini"
-  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/gtk.css      "${HOME}/.config/gtk-4.0/gtk.css"
-fi
-
+# 8. Hardware-aware KWin effects
 TOTAL_RAM_MB=$(awk '/MemTotal/{printf "%.0f", $2/1024}' /proc/meminfo 2>/dev/null || echo 8192)
 LOW_SPEC=false
 if [ -f /etc/vyom/lite-edition ] || [ "$TOTAL_RAM_MB" -lt 6000 ]; then
@@ -128,22 +212,9 @@ else
   kw kwinrc Plugins magiclampEnabled "true"
   kw kwinrc Plugins scaleEnabled     "true"
 fi
-kw kwinrc Plugins squashEnabled    "false"
+kw kwinrc Plugins squashEnabled "false"
 kw kwinrc Plugins kwin4_effect_squashEnabled "false"
-kw konsolerc "Desktop Entry" DefaultProfile "VyomObsidian.profile"
-kw dolphinrc General ShowFullPath "false"
-kw dolphinrc General RememberOpenedTabs "true"
-kw dolphinrc IconsMode IconSize "64"
-kw dolphinrc IconsMode PreviewSize "64"
-kw ksplashrc KSplash Engine "KSplashQML"
-kw ksplashrc KSplash Theme "org.vyom.obsidian.desktop"
-kw kdeglobals Sounds Theme "Vyom-Obsidian"
-kw kdeglobals Sounds Enable "true"
-for ev in startkde exitkde notification warning catastrophe trash printerror; do
-  kw plasma_workspace.notifyrc "Event/$ev" Action "Sound|Popup"
-done
-kw plasma_workspace.notifyrc "Event/startkde" Action "Sound"
-kw plasma_workspace.notifyrc "Event/exitkde" Action "Sound"
+
 systemctl --user enable --now vyom-sound.service >/dev/null 2>&1 || true
 
 rm -rf "${HOME}/.cache/icon-cache.kcache" \
@@ -158,8 +229,11 @@ if [ "$GLASS" = false ]; then
   done
 fi
 
-if ! /usr/bin/vyom-apply-layout; then
-  echo "vyom-migrate: layout failed; it will run again at next login" >&2
+LAYOUT_ARGS=()
+[ "$FORCE" = "--force" ] && LAYOUT_ARGS+=(--reset-all)
+
+if ! /usr/bin/vyom-apply-layout "${LAYOUT_ARGS[@]}"; then
+  echo "vyom-migrate: layout failed; backup preserved at ${BACKUP_DIR}. Migration will retry at next login." >&2
   exit 1
 fi
 

@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """
-Vyom OS 4.1 -- Instant Panel Position & Auto-Hide Controller
-Called by right-click menus on the HUD, OmniBar, Control Center, or CLI.
+Vyom OS 4.4 -- Single-Taskbar Position, Auto-Hide, Height & Floating Controller
+Writes atomically to ~/.config/vyom/profile.json and invokes /usr/bin/vyom-apply-layout.
 """
-import json
-import os
 import subprocess
 import sys
 
@@ -14,35 +12,13 @@ from vyom_ui import load_profile, save_profile
 
 def main():
     if len(sys.argv) < 3:
-        print("Usage: vyom-panel-ctrl <hud-pos|hud-hide|bar-pos|bar-hide> <value>")
+        print("Usage: vyom-panel-ctrl <bar-pos|bar-hide|bar-height|bar-float> <value>")
         sys.exit(1)
 
     cmd, val = sys.argv[1].lower(), sys.argv[2].lower()
     prof = load_profile()
 
-    if cmd == "hud-pos" and val in ("top", "bottom", "left", "right"):
-        old_hud = prof.get("hud_position", "top")
-        if prof.get("taskbar_position", "bottom") == val:
-            prof["taskbar_position"] = old_hud
-        prof["hud_position"] = val
-        prof["show_top_bar"] = True
-        notify_msg = f"Head-Up Display moved to {val.upper()}"
-
-    elif cmd == "hud-hide":
-        cur = prof.get("hud_hiding", "autohide")
-        if val == "toggle":
-            nxt = "none" if cur == "autohide" else "autohide"
-        elif val in ("autohide", "dodgewindows", "none"):
-            nxt = val
-        else:
-            sys.exit(1)
-        prof["hud_hiding"] = nxt
-        notify_msg = f"HUD Visibility set to: {nxt}"
-
-    elif cmd == "bar-pos" and val in ("top", "bottom", "left", "right"):
-        old_bar = prof.get("taskbar_position", "bottom")
-        if prof.get("show_top_bar", True) and prof.get("hud_position", "top") == val:
-            prof["hud_position"] = old_bar
+    if cmd == "bar-pos" and val in ("top", "bottom", "left", "right"):
         prof["taskbar_position"] = val
         notify_msg = f"Taskbar moved to {val.upper()}"
 
@@ -55,9 +31,26 @@ def main():
         else:
             sys.exit(1)
         prof["taskbar_hiding"] = nxt
-        notify_msg = f"Taskbar Visibility set to: {nxt}"
+        notify_msg = f"Taskbar visibility set to: {nxt}"
+
+    elif cmd == "bar-height":
+        try:
+            h = int(val)
+        except ValueError:
+            sys.exit(1)
+        if not (36 <= h <= 68):
+            sys.exit("Height must be between 36 and 68")
+        prof["bottom_bar_height"] = h
+        notify_msg = f"Taskbar thickness set to: {h} px"
+
+    elif cmd == "bar-float" and val in ("true", "false", "toggle"):
+        cur = bool(prof.get("bottom_bar_floating", False))
+        nxt = (not cur) if val == "toggle" else (val == "true")
+        prof["bottom_bar_floating"] = nxt
+        notify_msg = f"Floating taskbar: {'ON' if nxt else 'OFF'}"
 
     else:
+        print("Usage: vyom-panel-ctrl <bar-pos|bar-hide|bar-height|bar-float> <value>", file=sys.stderr)
         sys.exit(1)
 
     save_profile(prof)
@@ -65,7 +58,10 @@ def main():
         ["notify-send", "-a", "Vyom OS", "-i", "vyom-customizer", "Layout Updated", notify_msg],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    subprocess.Popen(["/usr/bin/vyom-apply-layout"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    res = subprocess.run(["/usr/bin/vyom-apply-layout"], capture_output=True, text=True)
+    if res.returncode != 0:
+        print(res.stderr.strip() or res.stdout.strip(), file=sys.stderr)
+        sys.exit(res.returncode)
 
 
 if __name__ == "__main__":

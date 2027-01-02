@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS 4.3 (Obsidian Clean: De-Bloated Freedom + Vyom Customizer, Material You Icons, Soundscape, 3D Boot VFX & Phase 3)
+# Vyom OS 4.4 (Obsidian 4.4)
 
 name: vyom-os
-description: "Vyom OS 4.3 (Obsidian Clean) - De-bloated atomic desktop with Vyom Customizer, Material You wallpaper icons, Vyom-Obsidian soundscape, 3D boot VFX, 4K VA-API readiness, WinCore, DroidCore, Shield, Sentinel & Local AI"
+description: "Vyom OS 4.4 - Atomic Fedora Kinoite desktop with standard Plasma taskbar & System Tray, Brave Browser, Vyom Customizer, 44.1 kHz Obsidian Soundscape, Material You adaptive icons, LUKS-ready 3D Boot VFX, WinCore, DroidCore, hardened Vyom Shield, Sentinel & Local AI"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45

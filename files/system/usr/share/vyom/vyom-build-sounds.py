@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Vyom OS 4.2 -- Signature "Vyom-Obsidian" Soundscape Synthesizer
+Vyom OS 4.4 -- Signature "Vyom-Obsidian" Soundscape Synthesizer
 Generates a complete FreeDesktop & KDE Plasma 6 sound theme (/usr/share/sounds/Vyom-Obsidian)
 using pure-Python stereo 44.1 kHz harmonic synthesis with soft stereo reverb & zero clipping.
 """

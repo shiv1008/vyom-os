@@ -1,8 +1,0 @@
-/* Vyom OS v2.0 — Allow wheel administrators to invoke scoped Control Center actions cleanly */
-polkit.addRule(function(action, subject) {
-    if (action.id == "org.freedesktop.policykit.exec" &&
-        action.lookup("program") == "/usr/bin/vyom-cc-privileged" &&
-        subject.isInGroup("wheel")) {
-        return polkit.Result.AUTH_ADMIN_KEEP;
-    }
-});

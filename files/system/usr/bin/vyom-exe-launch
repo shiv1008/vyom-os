@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Vyom WinCore v2.5 — Zero-Terminal Double-Click Windows (.exe / .msi) Launcher
+# Vyom OS 4.4 — Vyom WinCore Double-Click Windows (.exe / .msi) Launcher
+# Security hardened:
+# - Copies target to private 0700 staging dir BEFORE scanning (prevents TOCTOU swaps)
+# - Never grants broad Bottles filesystem overrides (xdg-data/applications, Desktop, Downloads)
+# - Runs flatpak as a child process so EXIT trap always cleans up staged files
 set -uo pipefail
 HOME="${HOME:-$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || echo /tmp)}"
 
@@ -18,54 +22,67 @@ fi
 TARGET_ABS="$(realpath "$TARGET")"
 BASENAME="$(basename "$TARGET_ABS")"
 
-/usr/bin/vyom-shield "$TARGET_ABS" gui
-SHIELD_RC=$?
-[ "$SHIELD_RC" -eq 1 ] && exit 1
+# Stage immutable private copy BEFORE Vyom Shield inspection to eliminate TOCTOU race
+TMP_STAGE="$(mktemp -d /tmp/vyom-win-stage.XXXXXX)"
+chmod 0700 "$TMP_STAGE"
+cleanup() { rm -rf "$TMP_STAGE" 2>/dev/null || true; }
+trap cleanup EXIT INT TERM
 
-if command -v flatpak >/dev/null 2>&1 && flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
-  flatpak override --user com.usebottles.bottles \
-    --filesystem=xdg-data/applications \
-    --filesystem=xdg-download \
-    --filesystem=xdg-desktop >/dev/null 2>&1 || true
-else
-  if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Vyom WinCore" \
-      --sorry "Bottles Windows runtime is not installed yet.\n\nClick OK to install it automatically now."
-  fi
-  exec konsole --hold -e /usr/bin/vyom-setup windows
+STAGED_FILE="${TMP_STAGE}/${BASENAME}"
+cp -- "$TARGET_ABS" "$STAGED_FILE"
+chmod 0400 "$STAGED_FILE"
+
+/usr/bin/vyom-shield "$STAGED_FILE" gui
+SHIELD_RC=$?
+if [ "$SHIELD_RC" -ne 0 ] && [ "$SHIELD_RC" -ne 2 ]; then
+  exit 1
 fi
 
+if ! command -v flatpak >/dev/null 2>&1 || ! flatpak list --app 2>/dev/null | grep -q "com.usebottles.bottles"; then
+  if command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "Vyom WinCore" \
+      --sorry "Bottles Windows runtime is not installed yet.\n\nOpening setup to install it now." 2>/dev/null || true
+  fi
+  konsole --hold -e /usr/bin/vyom-setup windows
+  exit $?
+fi
+
+# Lockdown Sandbox mode (SHIELD_RC == 2): network OFF, zero /home/host/Desktop/Downloads/applications access
 if [ "$SHIELD_RC" -eq 2 ]; then
   if command -v notify-send >/dev/null 2>&1; then
     notify-send -a "Vyom WinCore" -i security-high \
-      "Lockdown Sandbox Active" "Launching $BASENAME with network OFF and ZERO access to /home."
+      "Lockdown Sandbox Active" "Launching $BASENAME with network OFF and zero /home access."
   fi
-  TMP_JAIL=$(mktemp -d /tmp/vyom-win-jail.XXXXXX)
-  trap 'rm -rf "$TMP_JAIL"' EXIT
-  cp -f "$TARGET_ABS" "${TMP_JAIL}/${BASENAME}"
-  exec flatpak run \
+  flatpak run \
     --unshare=network \
     --nofilesystem=home \
     --nofilesystem=host \
-    --filesystem="${TMP_JAIL}:ro" \
-    com.usebottles.bottles -e "${TMP_JAIL}/${BASENAME}"
+    --nofilesystem=xdg-download \
+    --nofilesystem=xdg-desktop \
+    --nofilesystem=xdg-data/applications \
+    --filesystem="${TMP_STAGE}:ro" \
+    com.usebottles.bottles -e "$STAGED_FILE"
+  exit $?
 fi
 
+# Standard isolated Bottles runtime (read-only access to the staged file only, NOT broad home overrides)
 BOTTLE_NAME="Vyom-Windows"
 BOTTLES_DATA="${HOME}/.var/app/com.usebottles.bottles/data/bottles/bottles/${BOTTLE_NAME}"
 
 if [ ! -d "$BOTTLES_DATA" ]; then
   if command -v notify-send >/dev/null 2>&1; then
     notify-send -a "Vyom WinCore" -i com.usebottles.bottles \
-      "Preparing Vyom WinCore" "First-time setup: creating isolated '${BOTTLE_NAME}' Windows environment..."
+      "Preparing Vyom WinCore" "Creating isolated '${BOTTLE_NAME}' Windows environment..."
   fi
   flatpak run --command=bottles-cli com.usebottles.bottles new \
     --bottle-name "$BOTTLE_NAME" --environment application >/dev/null 2>&1 || true
 fi
 
 if [ -d "$BOTTLES_DATA" ]; then
-  exec flatpak run --command=bottles-cli com.usebottles.bottles run \
-    -b "$BOTTLE_NAME" -e "$TARGET_ABS"
+  flatpak run --filesystem="${TMP_STAGE}:ro" --command=bottles-cli com.usebottles.bottles run \
+    -b "$BOTTLE_NAME" -e "$STAGED_FILE"
+  exit $?
 else
-  exec flatpak run com.usebottles.bottles -e "$TARGET_ABS"
+  flatpak run --filesystem="${TMP_STAGE}:ro" com.usebottles.bottles -e "$STAGED_FILE"
+  exit $?
 fi

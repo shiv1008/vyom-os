@@ -1,28 +1,41 @@
 #!/usr/bin/env bash
 set -oue pipefail
 
-echo "=== Vyom OS 4.3 (Obsidian Clean: De-Bloated Freedom + Vyom Customizer, Material You Icons, Soundscape & 3D Boot VFX) Build Setup ==="
+VYOM_VERSION="$(cat /usr/share/vyom/VERSION 2>/dev/null || echo '4.4')"
+VYOM_CODENAME="Obsidian"
 
-# 0. Materialize glossy Vyom Suite icons, .desktop launchers, MIME handlers & Firefox 4K VA-API defaults
+echo "=== Vyom OS ${VYOM_VERSION} (${VYOM_CODENAME}) Build Setup ==="
+
+# 0. Materialize glossy Vyom icons, .desktop launchers, MIME handlers & soundscape
 python3 /usr/share/vyom/vyom-build-assets.py /
 python3 /usr/share/vyom/vyom-build-sounds.py /
 
-# 1. Remove any legacy overlay leftovers
+# 1. Remove legacy overlay & obsolete pre-4.4 custom widget leftovers
 rm -rf /usr/share/vyom-cosmic \
        /usr/bin/vyom-atmos* \
        /usr/bin/vyom-atmosphere* \
        /usr/bin/vyom-cosmic* \
        /usr/bin/vyom-world-switch \
+       /usr/bin/vyom-clean-wallpaper \
+       /usr/bin/vyom-hud-stats \
+       /usr/bin/vyom-omni-helper \
+       /usr/bin/vyom-cc-helper \
+       /usr/bin/vyom-cc-privileged \
+       /usr/bin/vyom-browser /usr/bin/vyom-play /usr/bin/vyom-vision /usr/bin/vyom-notes \
+       /usr/share/applications/vyom-browser.desktop /usr/share/applications/vyom-play.desktop \
+       /usr/share/applications/vyom-vision.desktop /usr/share/applications/vyom-notes.desktop \
+       /usr/share/plasma/plasmoids/org.vyom.hud \
+       /usr/share/plasma/plasmoids/org.vyom.omnisearch \
+       /usr/share/plasma/plasmoids/org.vyom.controlcenter \
        /etc/xdg/autostart/*atmos*.desktop \
        /etc/xdg/autostart/*atmosphere*.desktop \
        /etc/xdg/autostart/*cosmic*.desktop
 
-# 1b. Clean De-Bloat (Group 2: strip non-essential base Linux apps while keeping Ark, Spectacle, KCalc, Dolphin, Konsole & Discover)
+# 1b. Remove non-essential PIM/legacy bloat while keeping Brave, Kate, Gwenview, Okular, Ark, Spectacle, KCalc, Dolphin, Konsole & Discover
 BLOAT_CANDIDATES=(
   firefox firefox-langpacks
-  kwrite kate
+  kwrite
   elisa-player haruna dragon
-  gwenview okular
   plasma-welcome khelpcenter kdebugsettings kfind kcharselect
   skanpage krfb krdc neochat
   kontact kmail akregator kaddressbook korganizer
@@ -34,14 +47,11 @@ for pkg in "${BLOAT_CANDIDATES[@]}"; do
   fi
 done
 if [ "${#TO_REMOVE[@]}" -gt 0 ]; then
-  echo "De-bloating base image packages: ${TO_REMOVE[*]}"
-  dnf5 -y remove --setopt=clean_requirements_on_remove=False "${TO_REMOVE[@]}" || true
+  echo "Trimming non-essential base packages: ${TO_REMOVE[*]}"
+  dnf5 -y remove --setopt=clean_requirements_on_remove=False "${TO_REMOVE[@]}"
 fi
-rm -f /usr/bin/vyom-browser /usr/bin/vyom-play /usr/bin/vyom-vision /usr/bin/vyom-notes \
-      /usr/share/applications/vyom-browser.desktop /usr/share/applications/vyom-play.desktop \
-      /usr/share/applications/vyom-vision.desktop /usr/share/applications/vyom-notes.desktop
 
-# 2. Fan out single-source 9-slice SVGs (zero seams, zero detached yellow lines)
+# 2. Fan out single-source 9-slice SVGs (zero seams, zero .svgz)
 THEME_DIR="/usr/share/plasma/desktoptheme/VyomObsidian"
 find "$THEME_DIR" -name "*.svgz" -delete 2>/dev/null || true
 mkdir -p "$THEME_DIR/opaque/widgets" "$THEME_DIR/solid/widgets" "$THEME_DIR/translucent/widgets" \
@@ -73,13 +83,10 @@ for asvg in decoration.svg close.svg maximize.svg restore.svg minimize.svg; do
   fi
 done
 
-# 3. Fan out glossy Vyom icons (including vyom-peek -> user-desktop!), Desktop icons & skel GTK defaults
+# 3. Fan out glossy Vyom icons, desktop shortcuts & skel GTK defaults
 mkdir -p /usr/share/icons/Vyom-Obsidian/scalable/status \
          /usr/share/icons/Vyom-Obsidian/scalable/places \
          /usr/share/icons/hicolor/scalable/apps \
-         /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons \
-         /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons \
-         /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons \
          /etc/skel/Desktop \
          /etc/skel/.config/gtk-3.0 \
          /etc/skel/.config/gtk-4.0
@@ -88,12 +95,8 @@ for svgicon in /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-*.svg; do
   [ -f "$svgicon" ] || continue
   cp -f "$svgicon" /usr/share/icons/Vyom-Obsidian/scalable/status/
   cp -f "$svgicon" /usr/share/icons/hicolor/scalable/apps/
-  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.controlcenter/contents/icons/
-  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.omnisearch/contents/icons/
-  cp -f "$svgicon" /usr/share/plasma/plasmoids/org.vyom.hud/contents/icons/
 done
 
-# Map glossy vyom-peek.svg to user-desktop so Peek at Desktop ALWAYS uses our glossy icon
 if [ -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg ]; then
   cp -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg /usr/share/icons/Vyom-Obsidian/scalable/places/user-desktop.svg
   cp -f /usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-peek.svg /usr/share/icons/Vyom-Obsidian/scalable/apps/user-desktop.svg
@@ -122,14 +125,10 @@ mkdir -p /var/lib/vyom-sentinel
 echo "$(date -Iseconds) RED BOOT DETECTED — preparing automatic rollback if retries exhaust" >> /var/lib/vyom-sentinel/sentinel.log
 EOF
 
-if [ -d /usr/share/vyom/gtk-defaults/gtk-3.0 ]; then
-  cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/* /etc/skel/.config/gtk-3.0/
-fi
-if [ -d /usr/share/vyom/gtk-defaults/gtk-4.0 ]; then
-  cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/* /etc/skel/.config/gtk-4.0/
-fi
+cp -f /usr/share/vyom/gtk-defaults/gtk-3.0/* /etc/skel/.config/gtk-3.0/
+cp -f /usr/share/vyom/gtk-defaults/gtk-4.0/* /etc/skel/.config/gtk-4.0/
 
-# 4. Sanitize CRLF, enforce executable permissions & syntax-check all Bash scripts
+# 4. Sanitize CRLF, enforce permissions & syntax-check all Bash and Python scripts
 for bin in /usr/bin/vyom-* /etc/greenboot/check/required.d/*.sh /etc/greenboot/green.d/*.sh /etc/greenboot/red.d/*.sh; do
   if [ -f "$bin" ]; then
     sed -i 's/\r$//' "$bin"
@@ -152,29 +151,35 @@ for cfg in /usr/lib/systemd/user/vyom-*.service /usr/lib/systemd/user/vyom-*.tim
 done
 
 for s in /usr/bin/vyom-* /etc/greenboot/check/required.d/*.sh; do
-  if [ -f "$s" ] && head -n 1 "$s" | grep -q "bash"; then
-    bash -n "$s"
+  if [ -f "$s" ]; then
+    first_line="$(head -n 1 "$s")"
+    if echo "$first_line" | grep -q "bash"; then
+      bash -n "$s"
+    elif echo "$first_line" | grep -q "python3"; then
+      python3 -m py_compile "$s"
+    fi
   fi
 done
 
-# 5. Clean wallpaper watermark
-if [ -x /usr/bin/vyom-clean-wallpaper ]; then
-  for wp in /usr/share/wallpapers/VyomObsidian/contents/images/*.png \
-            /usr/share/wallpapers/VyomObsidian/contents/images/*.jpg; do
-    [ -f "$wp" ] && /usr/bin/vyom-clean-wallpaper "$wp" || true
-  done
+# 5. Verify genuine 3840x2160 4K wallpaper is present (no runtime watermark-erasing hacks)
+WP_PATH="/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png"
+if [ ! -f "$WP_PATH" ]; then
+  echo "ERROR: Missing 4K wallpaper at $WP_PATH" >&2
+  exit 1
 fi
+python3 - "$WP_PATH" <<'PYEOF'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1])
+if im.size != (3840, 2160):
+    raise SystemExit(f"ERROR: Wallpaper dimensions are {im.size}, expected (3840, 2160)")
+print(f"Verified genuine 4K wallpaper: {im.size}")
+PYEOF
 
-# 6. Optional packages (non-fatal)
-dnf5 -y install jetbrains-mono-fonts playerctl 2>/dev/null || true
-dnf5 -y install plasma-setup plasma-login-manager 2>/dev/null || true
-dnf5 -y install greenboot 2>/dev/null || true
-dnf5 -y install clamav clamav-update 2>/dev/null || true
-dnf5 -y install zram-generator-defaults 2>/dev/null || true
-# Ensure plymouth script & label plugins are definitely installed for our VFX boot/shutdown splash
-dnf5 -y install plymouth-plugin-script plymouth-plugin-label 2>/dev/null || true
+# 6. Optional plasma-setup / login manager (only truly optional components remain non-fatal)
+dnf5 -y install plasma-setup plasma-login-manager || echo "Notice: plasma-setup/plasma-login-manager not installed from base repos"
 
-# 7. ACTIVATE PLYMOUTH DIAMOND-V BOOT / RESTART / SHUTDOWN VFX (Real execution — NOT echoed!)
+# 7. Activate Plymouth 3D Diamond-V + LUKS Splash
 if [ -f /usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.plymouth ]; then
   echo "Activating Plymouth theme: vyom-obsidian (ShowDelay=0)..."
   mkdir -p /etc/plymouth
@@ -185,11 +190,10 @@ ShowDelay=0
 DeviceTimeout=8
 EOF
   if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme vyom-obsidian || true
+    plymouth-set-default-theme vyom-obsidian
   fi
   ln -sfn /usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.plymouth \
           /usr/share/plymouth/themes/default.plymouth
-  echo "Active Plymouth theme verified: $(plymouth-set-default-theme 2>/dev/null || echo vyom-obsidian)"
 else
   echo "ERROR: Missing vyom-obsidian.plymouth theme!" >&2
   exit 1
@@ -197,14 +201,14 @@ fi
 
 # 8. Rebuild icon & desktop MIME databases
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian 2>/dev/null || true
-  gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
+  gtk-update-icon-cache -f -t /usr/share/icons/Vyom-Obsidian || true
+  gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
 fi
 if command -v update-desktop-database >/dev/null 2>&1; then
-  update-desktop-database /usr/share/applications 2>/dev/null || true
+  update-desktop-database /usr/share/applications || true
 fi
 
-# 9. System-wide Flatpak theme bridge
+# 9. System-wide Flatpak theme bridge (read-only theme assets only)
 mkdir -p /var/lib/flatpak/overrides
 cat <<'EOF' > /var/lib/flatpak/overrides/global
 [Context]
@@ -216,12 +220,12 @@ XCURSOR_THEME=Vyom-Obsidian-Cursors
 XCURSOR_SIZE=24
 EOF
 
-# 10. Official OS Branding (Vyom OS 3.2 Obsidian Master)
+# 10. Official OS Branding (derived from authoritative /usr/share/vyom/VERSION)
 OS_RELEASE="/usr/lib/os-release"
 if [ -f "$OS_RELEASE" ]; then
   sed -i \
     -e 's/^NAME=.*/NAME="Vyom OS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Vyom OS 4.3 (Obsidian Clean)"/' \
+    -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Vyom OS ${VYOM_VERSION} (${VYOM_CODENAME})\"/" \
     -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vyom-os"/' \
     -e 's|^HOME_URL=.*|HOME_URL="https://github.com/shiv1008/vyom-os"|' \
     "$OS_RELEASE"
@@ -236,43 +240,45 @@ if [ -f "$OS_RELEASE" ]; then
     && sed -i 's/^IMAGE_ID=.*/IMAGE_ID="vyom-os"/' "$OS_RELEASE" \
     || echo 'IMAGE_ID="vyom-os"' >> "$OS_RELEASE"
   grep -q '^IMAGE_VERSION=' "$OS_RELEASE" \
-    && sed -i 's/^IMAGE_VERSION=.*/IMAGE_VERSION="4.3"/' "$OS_RELEASE" \
-    || echo 'IMAGE_VERSION="4.3"' >> "$OS_RELEASE"
+    && sed -i "s/^IMAGE_VERSION=.*/IMAGE_VERSION=\"${VYOM_VERSION}\"/" "$OS_RELEASE" \
+    || echo "IMAGE_VERSION=\"${VYOM_VERSION}\"" >> "$OS_RELEASE"
 fi
 
-cat <<'EOF' > /etc/vyom-release
-VYOM_VERSION="4.3"
-VYOM_CODENAME="Obsidian Clean"
+cat <<EOF > /etc/vyom-release
+VYOM_VERSION="${VYOM_VERSION}"
+VYOM_CODENAME="${VYOM_CODENAME}"
 EOF
 
 mkdir -p /etc/xdg
-cat <<'EOF' > /etc/xdg/kcm-about-distrorc
+cat <<EOF > /etc/xdg/kcm-about-distrorc
 [General]
 LogoPath=/usr/share/icons/Vyom-Obsidian/scalable/apps/vyom-start.svg
 Website=https://github.com/shiv1008/vyom-os
-Variant=Obsidian Clean Edition
+Variant=${VYOM_CODENAME} Edition
 UseOSReleaseVersion=false
-Version=4.3
+Version=${VYOM_VERSION}
 EOF
 
-# 11. Enable greenboot, plasma-setup, automatic updates & Sentinel user watchdog
+# 11. Enable greenboot, plasma-setup, automatic updates (fixed uupd + Flatpak fallback!) & user units
 for svc in greenboot-healthcheck.service greenboot-set-rollback-trigger.service plasma-setup.service; do
   if systemctl list-unit-files "$svc" 2>/dev/null | grep -q "$svc"; then
-    systemctl enable "$svc" 2>/dev/null || true
+    systemctl enable "$svc"
   fi
 done
 
 if ! command -v uupd >/dev/null 2>&1; then
-  (dnf5 -y copr enable ublue-os/packages && dnf5 -y install uupd && dnf5 -y copr disable ublue-os/packages) || true
+  (dnf5 -y copr enable ublue-os/packages && dnf5 -y install uupd && dnf5 -y copr disable ublue-os/packages) || echo "Notice: uupd unavailable; falling back to bootc + flatpak timers."
 fi
 
 systemctl disable rpm-ostreed-automatic.timer 2>/dev/null || true
-systemctl disable flatpak-system-update.timer 2>/dev/null || true
 
 if command -v uupd >/dev/null 2>&1 && systemctl list-unit-files uupd.timer 2>/dev/null | grep -q 'uupd.timer'; then
+  # uupd handles BOTH atomic OS and Flatpak updates cleanly
   systemctl disable bootc-fetch-apply-updates.timer 2>/dev/null || true
+  systemctl disable flatpak-system-update.timer 2>/dev/null || true
   systemctl enable uupd.timer
 else
+  # Fallback preserves BOTH stage-only OS updates AND independent Flatpak auto-updates
   mkdir -p /etc/systemd/system/bootc-fetch-apply-updates.service.d
   cat <<'EOF' > /etc/systemd/system/bootc-fetch-apply-updates.service.d/stage-only.conf
 [Service]
@@ -280,10 +286,13 @@ ExecStart=
 ExecStart=/usr/bin/bootc upgrade --quiet
 EOF
   systemctl enable bootc-fetch-apply-updates.timer
+  if systemctl list-unit-files flatpak-system-update.timer 2>/dev/null | grep -q 'flatpak-system-update.timer'; then
+    systemctl enable flatpak-system-update.timer
+  fi
 fi
 
 systemctl --global enable vyom-migrate.service
 systemctl --global enable vyom-sentinel.timer
 systemctl --global enable vyom-sound.service
 
-echo "=== Vyom OS 4.3 Build Setup Complete ==="
+echo "=== Vyom OS ${VYOM_VERSION} Build Setup Complete ==="

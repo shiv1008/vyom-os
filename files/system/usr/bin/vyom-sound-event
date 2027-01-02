@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vyom OS 4.2 -- Unified Non-Blocking System & UI Sound Trigger
+# Vyom OS 4.4 -- Unified Non-Blocking System & UI Sound Trigger
 set -uo pipefail
 
 EVENT="${1:-click}"
@@ -15,9 +15,16 @@ if [ -f "$PROFILE" ]; then
 import json, sys
 try:
     p = json.load(open(sys.argv[1], "r", encoding="utf-8"))
-    print(f"ENABLED={1 if p.get('sounds_enabled', True) else 0}")
-    print(f"CLICK_ON={1 if p.get('click_sounds', True) else 0}")
-    print(f"VOL={max(10, min(100, int(p.get('sound_volume', 75))))}")
+    if isinstance(p, dict):
+        en = p.get("sounds_enabled", True)
+        ck = p.get("click_sounds", True)
+        v = p.get("sound_volume", 75)
+        en = en if isinstance(en, bool) else True
+        ck = ck if isinstance(ck, bool) else True
+        v = v if (isinstance(v, int) and not isinstance(v, bool)) else 75
+        print(f"ENABLED={1 if en else 0}")
+        print(f"CLICK_ON={1 if ck else 0}")
+        print(f"VOL={max(10, min(100, v))}")
 except Exception:
     pass
 PYEOF

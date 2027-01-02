@@ -1,14 +1,37 @@
 """
-Vyom OS 4.3 -- Shared Native Qt6 Theme Engine, Profile Manager & Sound Bridge.
-Powers Vyom Customizer and desktop profile sync (~/.config/vyom/profile.json).
+Vyom OS 4.4 -- Shared Native Qt6 Theme Engine, Atomic Profile Manager & Sound Bridge.
+Single authoritative profile schema (~/.config/vyom/profile.json) shared by
+Vyom Customizer, vyom-panel-ctrl, vyom-apply-layout, and vyom-wallpaper-color.
 """
 import json
 import os
+import re
+import shutil
+import sys
+import tempfile
 import urllib.request
 import urllib.error
 
+VERSION_FILE = "/usr/share/vyom/VERSION"
+DEFAULT_WALLPAPER = "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png"
 PROFILE_DIR = os.path.expanduser("~/.config/vyom")
 PROFILE_PATH = os.path.join(PROFILE_DIR, "profile.json")
+PROFILE_BACKUP_PATH = os.path.join(PROFILE_DIR, "profile.json.bak")
+
+_HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9 _.-]{1,64}$")
+
+
+def get_vyom_version():
+    try:
+        with open(VERSION_FILE, "r", encoding="utf-8") as f:
+            v = f.read().strip()
+        if v:
+            return v
+    except OSError:
+        pass
+    return "4.4"
+
 
 PALETTES = {
     "Obsidian & Gold": {
@@ -38,20 +61,12 @@ PALETTES = {
 }
 
 DEFAULT_PROFILE = {
-    "version": "4.3",
-    "layout_preset": "Vyom Dual Bar",
-    "show_top_bar": True,
-    "hud_position": "top",
-    "hud_hiding": "autohide",
+    "version": "4.4",
+    "layout_preset": "Vyom Obsidian Bar",
     "taskbar_position": "bottom",
     "taskbar_hiding": "none",
-    "top_bar_height": 42,
-    "top_bar_floating": False,
-    "bottom_bar_height": 48,
+    "bottom_bar_height": 44,
     "bottom_bar_floating": False,
-    "dock_alignment": "center",
-    "omni_position": "top-center",
-    "clock_position": "top-right",
     "show_peek": True,
     "palette": "Obsidian & Gold",
     "bg": "#0D0F18",
@@ -69,7 +84,7 @@ DEFAULT_PROFILE = {
     "cursor_size": 24,
     "font_family": "Inter",
     "font_size": 10,
-    "wallpaper": "/usr/share/wallpapers/VyomObsidian/contents/images/3840x2160.png",
+    "wallpaper": DEFAULT_WALLPAPER,
     "anim_speed": 1.0,
     "magic_lamp": True,
     "blur_enabled": True,
@@ -82,23 +97,195 @@ DEFAULT_PROFILE = {
 }
 
 
-def load_profile():
+def validate_wallpaper_path(candidate, require_exists=True):
+    """Validate that raw candidate is an explicit absolute or ~/ path before resolving symlinks."""
+    if not isinstance(candidate, str):
+        return None
+    raw = candidate.strip()
+    if not raw or any(ord(ch) < 32 for ch in raw):
+        return None
+    if not (raw.startswith("/") or raw.startswith("~/")):
+        return None
+    expanded = os.path.expanduser(raw)
+    if not os.path.isabs(expanded):
+        return None
+    real = os.path.realpath(expanded)
+    if any(ord(ch) < 32 for ch in real):
+        return None
+    if require_exists and not os.path.isfile(real):
+        return None
+    return real
+
+
+def validate_profile(raw, strict_import=False):
+    """Validate and normalize a profile dict against strict types & ranges.
+    If strict_import=True, raises ValueError on invalid types (e.g. string booleans or bad hex).
+    """
+    if not isinstance(raw, dict):
+        if strict_import:
+            raise ValueError("Profile/theme file must be a JSON object.")
+        return dict(DEFAULT_PROFILE)
+
     prof = dict(DEFAULT_PROFILE)
-    try:
-        if os.path.isfile(PROFILE_PATH):
-            with open(PROFILE_PATH, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                prof.update(data)
-    except Exception:
-        pass
+    prof["version"] = get_vyom_version()
+
+    def check_choice(key, choices):
+        if key not in raw:
+            return
+        v = raw[key]
+        if isinstance(v, str) and v in choices:
+            prof[key] = v
+        elif strict_import:
+            raise ValueError(f"Invalid value for '{key}': {v!r}")
+
+    def check_bool(key):
+        if key not in raw:
+            return
+        v = raw[key]
+        if isinstance(v, bool):
+            prof[key] = v
+        elif strict_import:
+            raise ValueError(f"'{key}' must be a JSON boolean (true/false), got {type(v).__name__}")
+
+    def check_int(key, lo, hi):
+        if key not in raw:
+            return
+        v = raw[key]
+        if isinstance(v, int) and not isinstance(v, bool):
+            if lo <= v <= hi:
+                prof[key] = v
+            elif strict_import:
+                raise ValueError(f"'{key}' must be between {lo} and {hi}, got {v}")
+            else:
+                prof[key] = max(lo, min(hi, v))
+        elif strict_import:
+            raise ValueError(f"'{key}' must be an integer, got {type(v).__name__}")
+
+    def check_float(key, lo, hi):
+        if key not in raw:
+            return
+        v = raw[key]
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            fv = float(v)
+            if lo <= fv <= hi:
+                prof[key] = fv
+            elif strict_import:
+                raise ValueError(f"'{key}' must be between {lo} and {hi}, got {fv}")
+            else:
+                prof[key] = max(lo, min(hi, fv))
+        elif strict_import:
+            raise ValueError(f"'{key}' must be a number, got {type(v).__name__}")
+
+    check_choice("layout_preset", ("Vyom Obsidian Bar", "Floating Obsidian Dock", "Compact Top Bar", "Auto-Hide Focus"))
+    check_choice("taskbar_position", ("bottom", "top", "left", "right"))
+    check_choice("taskbar_hiding", ("none", "autohide", "dodgewindows"))
+    check_choice("window_buttons", ("vyom", "macos-left", "breeze"))
+
+    check_int("bottom_bar_height", 36, 68)
+    check_int("panel_opacity", 50, 100)
+    check_int("font_size", 8, 18)
+    check_int("sound_volume", 10, 100)
+    check_float("anim_speed", 0.0, 2.0)
+
+    if "cursor_size" in raw:
+        v = raw["cursor_size"]
+        if isinstance(v, int) and not isinstance(v, bool) and v in (24, 32, 48):
+            prof["cursor_size"] = v
+        elif strict_import:
+            raise ValueError(f"Invalid cursor_size: {v!r}")
+
+    for bkey in (
+        "bottom_bar_floating", "show_peek", "border_glow", "magic_lamp",
+        "blur_enabled", "low_spec_mode", "adaptive_wallpaper_icons",
+        "sounds_enabled", "click_sounds",
+    ):
+        check_bool(bkey)
+
+    for ckey in ("bg", "surface", "card", "accent", "accent2", "text", "muted"):
+        if ckey in raw:
+            v = raw[ckey]
+            if isinstance(v, str) and _HEX_RE.match(v):
+                prof[ckey] = v.upper()
+            elif strict_import:
+                raise ValueError(f"Invalid hex color for '{ckey}': {v!r}")
+
+    for skey in ("palette", "icon_theme", "cursor_theme", "font_family"):
+        if skey in raw:
+            v = raw[skey]
+            if isinstance(v, str) and _SAFE_NAME_RE.match(v.strip()):
+                prof[skey] = v.strip()
+            elif strict_import:
+                raise ValueError(f"Invalid name for '{skey}': {v!r}")
+
+    if "wallpaper" in raw:
+        wp = validate_wallpaper_path(raw["wallpaper"], require_exists=not strict_import)
+        if wp:
+            prof["wallpaper"] = wp
+        elif strict_import:
+            raise ValueError(f"Wallpaper must be a valid absolute path without control characters: {raw['wallpaper']!r}")
+
+    if "last_adaptive_wallpaper" in raw:
+        v = raw["last_adaptive_wallpaper"]
+        if v == "":
+            prof["last_adaptive_wallpaper"] = ""
+        else:
+            wp = validate_wallpaper_path(v, require_exists=False)
+            if wp:
+                prof["last_adaptive_wallpaper"] = wp
+
     return prof
 
 
-def save_profile(prof):
-    os.makedirs(PROFILE_DIR, exist_ok=True)
-    with open(PROFILE_PATH, "w", encoding="utf-8") as f:
-        json.dump(prof, f, indent=2)
+def load_profile(path=None):
+    target = path or PROFILE_PATH
+    backup = (path + ".bak") if path else PROFILE_BACKUP_PATH
+    for idx, candidate in enumerate((target, backup)):
+        if not os.path.isfile(candidate):
+            continue
+        try:
+            with open(candidate, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError("Profile root is not a JSON object")
+            if idx == 1:
+                print(f"vyom_ui: Recovered profile from backup: {backup}", file=sys.stderr)
+            return validate_profile(data, strict_import=False)
+        except Exception as e:
+            print(f"vyom_ui: Warning — invalid profile JSON in {candidate}: {e}", file=sys.stderr)
+    return validate_profile({}, strict_import=False)
+
+
+def save_profile(prof, path=None):
+    target = path or PROFILE_PATH
+    backup = (path + ".bak") if path else PROFILE_BACKUP_PATH
+    parent = os.path.dirname(target)
+    os.makedirs(parent, exist_ok=True)
+    clean = validate_profile(prof, strict_import=False)
+
+    # Preserve last known-good profile before overwriting
+    if os.path.isfile(target):
+        try:
+            with open(target, "r", encoding="utf-8") as f:
+                json.load(f)
+            shutil.copy2(target, backup)
+        except Exception:
+            pass
+
+    fd, tmp_path = tempfile.mkstemp(prefix=".profile.", suffix=".tmp", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(clean, f, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, target)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+    return clean
 
 
 def hex_to_rgb_str(h):

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
+# Vyom OS 4.4 — Atomic OS & Flatpak Update Manager
 set -euo pipefail
 
 CMD="${1:-now}"
 
 case "$CMD" in
   now|upgrade)
-    echo "=== Checking for Vyom OS Updates ==="
+    echo "=== Checking for Vyom OS 4.4 Updates ==="
     if command -v uupd >/dev/null 2>&1; then
       sudo uupd --hw-check=false
     else
@@ -20,14 +21,14 @@ case "$CMD" in
     fi
     ;;
   status)
-    echo "=== Vyom OS Deployment Status ==="
+    echo "=== Vyom OS 4.4 Deployment Status ==="
     sudo bootc status
     echo ""
-    echo "=== Auto-Update Timer ==="
-    systemctl list-timers --all | grep -E "uupd|bootc-fetch-apply" || echo "No active update timer found."
+    echo "=== Auto-Update Timers ==="
+    systemctl list-timers --all | grep -E "uupd|bootc-fetch-apply|flatpak-system-update" || echo "No active update timer found."
     ;;
   rollback)
-    echo "=== Rolling Back to Previous Vyom OS Version ==="
+    echo "=== Rolling Back to Previous Vyom OS Deployment ==="
     sudo bootc rollback
     read -r -p "Rollback staged. Reboot now? [y/N]: " ans
     if [[ "${ans,,}" == "y" || "${ans,,}" == "yes" ]]; then

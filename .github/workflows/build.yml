@@ -1,16 +1,16 @@
-name: Build Vyom OS (v2.0)
-
+name: Build Vyom OS (4.4)
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, testing ]
+  # Daily rebuild so Brave and Fedora security updates reach installed PCs
+  schedule:
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
-
 concurrency:
-  group: vyom-os-build
+  group: vyom-os-build-${{ github.ref_name }}
   cancel-in-progress: true
-
 
 jobs:
   bluebuild:
@@ -21,15 +21,12 @@ jobs:
       packages: write
       id-token: write
 
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-
       - name: Make scripts executable
         run: chmod +x files/scripts/*.sh || true
-
 
       - name: Build Vyom OS with BlueBuild
         uses: blue-build/github-action@v1

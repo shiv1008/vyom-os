@@ -1,13 +1,37 @@
 type: dnf
+repos:
+  cleanup: true
+  files:
+    - https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
+  keys:
+    - https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
 install:
   packages:
+    # Browser & essential KDE daily-driver apps
+    - brave-browser
+    - kate
+    - gwenview
+    - okular
+    - ark
+    - spectacle
+    - kcalc
+    # Vyom Obsidian theming, fonts & LUKS-ready Plymouth splash
     - plymouth-plugin-script
+    - plymouth-plugin-label
     - papirus-icon-theme
     - papirus-icon-theme-dark
     - rsms-inter-fonts
-    - brightnessctl
+    - jetbrains-mono-fonts
+    # Security, self-healing, sandboxing & memory tuning
+    - greenboot
+    - clamav
+    - clamav-update
     - bubblewrap
+    - zram-generator-defaults
+    # Runtime, audio, Android (Waydroid + lzip) & local AI (zstd)
+    - brightnessctl
     - pipewire-utils
+    - playerctl
     - glx-utils
     - kdialog
     - libnotify
@@ -16,5 +40,7 @@ install:
     - libva-utils
     - openssl
     - waydroid
+    - lzip
     - file
     - unzip
+    - zstd

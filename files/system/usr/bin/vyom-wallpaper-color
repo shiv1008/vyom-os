@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Vyom OS 4.2 -- Dynamic Wallpaper-Adaptive System Icons & Color Engine (Material You)
+Vyom OS 4.4 -- Dynamic Wallpaper-Adaptive System Icons & Color Engine (Material You)
 Extracts a harmonious primary & secondary tonal palette from the active wallpaper and:
   1. Recolors EVERY icon in ~/.local/share/icons/Vyom-Adaptive/ (apps, folders, places,
-     status, dock, HUD, Control Center, Dolphin, Firefox, Konsole, Bottles, Waydroid, etc.)
+     status, dock, Dolphin, Brave, Konsole, Bottles, Waydroid, etc.)
   2. Updates KDE Plasma color scheme, 9-slice panel/dialog SVGs, GTK3/GTK4/Firefox CSS,
-     and ~/.config/vyom/profile.json so all 5 Vyom Suite apps match automatically!
+     and ~/.config/vyom/profile.json so Vyom Customizer and desktop apps match automatically!
 """
 import colorsys
 import json
@@ -214,7 +214,7 @@ def build_adaptive_icon_theme(pal, home_dir=None, src_theme="/usr/share/icons/Vy
             f.write(trash_svg)
 
     # Mirror recolored vyom-*.svg into user hicolor AND user plasmoid icon overrides
-    # so HUD, OmniSearch & Control Center status icons dynamically adapt too!
+    # so System Tray and taskbar icons dynamically adapt too!
     user_hicolor = os.path.join(home, ".local/share/icons/hicolor/scalable/apps")
     os.makedirs(user_hicolor, exist_ok=True)
     apps_dir = os.path.join(dst_theme, "scalable/apps")

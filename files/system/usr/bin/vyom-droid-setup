@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vyom DroidCore v2.5 — One-Click Native Android Setup, Multi-Window Mode & ARM Translation
+# Vyom OS 4.4 — Vyom DroidCore (Native Android 13 Setup, Multi-Window & Audited ARM Translation)
 set -uo pipefail
 
 MODE="${1:-menu}"
@@ -13,7 +13,7 @@ apply_gpu_safeguards() {
   [ -f "$prop" ] || return 0
   if systemd-detect-virt -q 2>/dev/null || lsmod 2>/dev/null | grep -q '^nvidia'; then
     if ! grep -q "ro.hardware.egl=swiftshader" "$prop" 2>/dev/null; then
-      echo "Enabling VM/NVIDIA software EGL rendering (swiftshader) for guaranteed display..."
+      echo "Enabling VM/NVIDIA software EGL rendering (swiftshader) for display compatibility..."
       sudo tee -a "$prop" >/dev/null <<'EOF'
 ro.hardware.gralloc=default
 ro.hardware.egl=swiftshader
@@ -32,11 +32,28 @@ enable_multi_window() {
 
 init_android() {
   local flavor="${1:-VANILLA}"
-  echo "=== Initializing Vyom DroidCore (Android 13 — ${flavor}) ==="
+  echo "=== Vyom DroidCore 4.4 — Initialize Android 13 (${flavor}) ==="
+
+  if [ -f /var/lib/waydroid/waydroid.cfg ] || [ -f /var/lib/waydroid/waydroid_base.prop ]; then
+    echo "WARNING: Waydroid is already initialized on this machine."
+    echo "Reinitializing with '-f' replaces system images and resets Waydroid configuration."
+    read -r -p "Back up current config and reinitialize Waydroid (${flavor})? Type 'YES' to continue: " confirm
+    if [ "$confirm" != "YES" ]; then
+      echo "Cancelled. Existing Android container was NOT modified."
+      exit 0
+    fi
+    local bdir="/var/lib/waydroid/backups/$(date +%Y%m%d-%H%M%S)"
+    sudo mkdir -p "$bdir"
+    for f in /var/lib/waydroid/waydroid.cfg /var/lib/waydroid/waydroid_base.prop; do
+      [ -f "$f" ] && sudo cp -a "$f" "$bdir/" || true
+    done
+    echo "Backed up existing Waydroid configs to: $bdir"
+  fi
+
   if [ "$flavor" = "GAPPS" ]; then
-    sudo waydroid init -s GAPPS -f
+    sudo waydroid init -s GAPPS -f || exit 1
   else
-    sudo waydroid init -s VANILLA -f
+    sudo waydroid init -s VANILLA -f || exit 1
   fi
   apply_gpu_safeguards
   sudo systemctl enable --now waydroid-container
@@ -47,25 +64,88 @@ init_android() {
 }
 
 install_arm_translation() {
-  local vendor translator
+  local arch vendor translator
+  arch="$(uname -m)"
+  if [ "$arch" = "aarch64" ]; then
+    echo "Host architecture is aarch64 — ARM Android apps run natively without translation."
+    exit 0
+  elif [ "$arch" != "x86_64" ]; then
+    echo "ERROR: Unsupported architecture '${arch}' for Waydroid ARM translation." >&2
+    exit 1
+  fi
+
+  for req in git python3 lzip sha256sum; do
+    if ! command -v "$req" >/dev/null 2>&1; then
+      echo "ERROR: Required dependency '${req}' is not installed." >&2
+      exit 1
+    fi
+  done
+
   vendor=$(awk -F': ' '/vendor_id/{print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "GenuineIntel")
   if [ "$vendor" = "AuthenticAMD" ]; then
     translator="libndk"
   else
     translator="libhoudini"
   fi
-  echo "Detected CPU vendor: ${vendor} -> Selecting ${translator} ARM translation layer..."
-  WORK=$(mktemp -d /tmp/vyom-arm-setup.XXXXXX)
-  trap 'rm -rf "$WORK"' EXIT
-  if command -v git >/dev/null 2>&1; then
-    git clone --depth=1 https://github.com/casualsnek/waydroid_script.git "$WORK/waydroid_script"
-    python3 -m venv "$WORK/venv"
-    "$WORK/venv/bin/pip" install -q -r "$WORK/waydroid_script/requirements.txt"
-    sudo "$WORK/venv/bin/python" "$WORK/waydroid_script/main.py" install "$translator"
-    echo "ARM translation (${translator}) installed successfully!"
-  else
-    echo "git is not installed; install ARM translation manually via casualsnek/waydroid_script (${translator})."
+  echo "Detected CPU: ${arch} / ${vendor} -> Selected ARM layer: ${translator}"
+
+  local WORK
+  WORK="$(mktemp -d /tmp/vyom-arm-setup.XXXXXX)"
+  chmod 0700 "$WORK"
+  trap 'rm -rf "$WORK" 2>/dev/null || true' EXIT INT TERM
+
+  local pinned_commit="${WAYDROID_SCRIPT_COMMIT:-}"
+  local expected_sha="${WAYDROID_SCRIPT_MAIN_SHA256:-}"
+
+  echo "Cloning casualsnek/waydroid_script into temporary staging directory..."
+  if ! git clone --quiet https://github.com/casualsnek/waydroid_script.git "$WORK/waydroid_script"; then
+    echo "ERROR: Failed to clone casualsnek/waydroid_script (network error)." >&2
+    exit 1
   fi
+
+  if [ -n "$pinned_commit" ]; then
+    if ! git -C "$WORK/waydroid_script" checkout --quiet "$pinned_commit"; then
+      echo "ERROR: Requested commit '${pinned_commit}' not found." >&2
+      exit 1
+    fi
+  fi
+
+  local actual_commit actual_sha
+  actual_commit="$(git -C "$WORK/waydroid_script" rev-parse HEAD)"
+  actual_sha="$(sha256sum "$WORK/waydroid_script/main.py" | awk '{print $1}')"
+
+  echo ""
+  echo "=== SECURITY VERIFICATION BEFORE ELEVATED EXECUTION ==="
+  echo "Repository:  https://github.com/casualsnek/waydroid_script"
+  echo "Commit SHA:  ${actual_commit}"
+  echo "main.py SHA: ${actual_sha}"
+  echo "Inspect at:  https://github.com/casualsnek/waydroid_script/tree/${actual_commit}"
+
+  if [ -n "$expected_sha" ]; then
+    if [ "$actual_sha" != "$expected_sha" ]; then
+      echo "ERROR: main.py SHA-256 mismatch! Expected ${expected_sha}, got ${actual_sha}." >&2
+      exit 1
+    fi
+    echo "SHA-256 verified against WAYDROID_SCRIPT_MAIN_SHA256."
+  else
+    # Never silently execute unpinned third-party code as root
+    if [ ! -t 0 ]; then
+      echo "ERROR: Non-interactive ARM setup requires both WAYDROID_SCRIPT_COMMIT and WAYDROID_SCRIPT_MAIN_SHA256." >&2
+      exit 1
+    fi
+    echo ""
+    echo "To run unattended with strict pinning, set WAYDROID_SCRIPT_COMMIT and WAYDROID_SCRIPT_MAIN_SHA256."
+    read -r -p "Have you verified commit ${actual_commit:0:12} and want to run it with sudo? Type 'INSTALL': " ok_run
+    if [ "$ok_run" != "INSTALL" ]; then
+      echo "Aborted by user before running privileged commands."
+      exit 1
+    fi
+  fi
+
+  python3 -m venv "$WORK/venv" || exit 1
+  "$WORK/venv/bin/pip" install -q -r "$WORK/waydroid_script/requirements.txt" || exit 1
+  sudo "$WORK/venv/bin/python" "$WORK/waydroid_script/main.py" install "$translator" || exit 1
+  echo "ARM translation (${translator}) installed successfully!"
 }
 
 google_certify_id() {
@@ -83,13 +163,13 @@ google_certify_id() {
 [ "$MODE" = "certify" ]      && { google_certify_id; exit 0; }
 
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v kdialog >/dev/null 2>&1; then
-  CHOICE=$(kdialog --title "Vyom DroidCore — Native Android Hub" \
+  CHOICE=$(kdialog --title "Vyom DroidCore 4.4 — Native Android Hub" \
     --menu "Choose an Android action:" \
     "full"    "Open Full Android Desktop Mode (Phone/Tablet UI)" \
     "apk"     "Install an Android .APK File (with Vyom Shield scan)" \
     "vanilla" "Initialize Android 13 — Privacy Mode (Vanilla + Aurora/F-Droid ready)" \
     "gapps"   "Initialize Android 13 — Google Play Mode (GApps)" \
-    "arm"     "Install ARM Translation (Auto Intel libhoudini / AMD libndk)" \
+    "arm"     "Install ARM Translation (Audited Intel libhoudini / AMD libndk)" \
     "certify" "Get Google Play Certification ID (for GApps)") || exit 0
 
   case "$CHOICE" in

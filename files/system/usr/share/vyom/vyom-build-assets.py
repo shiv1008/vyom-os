@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Vyom OS 4.3 -- Build-Time Asset Materializer (Clean De-Bloat)
+Vyom OS 4.4 -- Build-Time Asset Materializer
 Generates all glossy Obsidian & Gold SVG icons, .desktop launchers, MIME handlers,
 desktop shortcuts, and Firefox 4K VA-API hardware video defaults cleanly during image build.
 """
@@ -24,7 +24,7 @@ def squircle_svg(inner_svg, title="Vyom Icon"):
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n'
-        f'  <!-- Vyom OS 4.3 Obsidian Clean - {title} -->\n'
+        f'  <!-- Vyom OS 4.4 Obsidian - {title} -->\n'
         '  <defs>\n'
         '    <linearGradient id="obsBg" x1="0%" y1="0%" x2="100%" y2="100%">\n'
         '      <stop offset="0%" stop-color="#232840"/>\n'
@@ -221,7 +221,7 @@ Icon=view-refresh
 Exec=/usr/bin/vyom-refresh-desktop
 
 [Desktop Action VyomCustomizeBars]
-Name=Customize Taskbar & HUD...
+Name=Customize Taskbar & Theme...
 Icon=vyom-customizer
 Exec=/usr/bin/vyom-customizer
 """,
@@ -298,7 +298,7 @@ Terminal=false
 for fname, content in DESKTOP_ICONS.items():
     w(f"/usr/share/vyom/desktop-icons/{fname}", content, 0o755)
 
-FIREFOX_4K_PREFS = """// Vyom OS 4.0 -- Hardware 4K Video Decoding (VA-API / WebRender)
+FIREFOX_4K_PREFS = """// Vyom OS 4.4 -- Hardware 4K Video Decoding defaults (if Firefox is installed by user)
 pref("media.ffmpeg.vaapi.enabled", true);
 pref("media.rdd-ffmpeg.enabled", true);
 pref("media.hardware-video-decoding.enabled", true);

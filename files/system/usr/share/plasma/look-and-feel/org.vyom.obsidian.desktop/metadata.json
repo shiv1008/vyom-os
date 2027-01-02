@@ -6,10 +6,10 @@
         "Name": "Vyom OS"
       }
     ],
-    "Description": "Vyom OS 3.2 Animated Obsidian & Gold Diamond-V Startup Splash",
+    "Description": "Vyom OS 4.4 Animated Obsidian & Gold Diamond-V Startup Splash",
     "Id": "org.vyom.obsidian.desktop",
     "License": "Apache-2.0",
     "Name": "Vyom Obsidian Splash",
-    "Version": "4.3"
+    "Version": "4.4"
   }
 }

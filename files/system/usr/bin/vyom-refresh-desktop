@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vyom OS v2.7 — Windows-style Desktop Refresh
+# Vyom OS 4.4 — Desktop Icon & Cache Refresh
 set -uo pipefail
 busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
 kbuildsycoca6 --noincremental >/dev/null 2>&1 || true

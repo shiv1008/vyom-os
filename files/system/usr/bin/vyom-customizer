@@ -353,18 +353,18 @@ class VyomCustomizer(QMainWindow):
         lay = QVBoxLayout(w)
         lay.setSpacing(12)
 
-        t = QLabel("Desktop Layouts & Bars")
+        t = QLabel("Desktop Taskbar & Layout")
         t.setObjectName("TitleLbl")
         lay.addWidget(t)
 
-        # Quick Presets
-        gb_pre = QGroupBox("One-Click Desktop Presets")
+        # Quick Presets (Single Standard Plasma Taskbar + Real System Tray)
+        gb_pre = QGroupBox("One-Click Taskbar Presets")
         grid = QGridLayout(gb_pre)
         presets = [
-            ("Vyom Dual Bar", "Full Top Bar (VYOM OS · CPU/RAM · Search · Clock) + Full Bottom Dock & Status"),
-            ("Windows Classic", "Single full-width Bottom Taskbar with Start, Search, Apps, Status, Clock & Peek"),
-            ("Floating Obsidian Pills", "Floating Top HUD pill + Floating Bottom Dock & Status pills"),
-            ("Minimal Focus", "Clean slim Top Bar + compact floating Bottom Dock"),
+            ("Vyom Obsidian Bar", "Docked full-width Bottom Taskbar with Start, Pinned Apps, System Tray, Clock & Peek"),
+            ("Floating Obsidian Dock", "Floating Bottom Taskbar pill with System Tray, Clock & Peek"),
+            ("Compact Top Bar", "Slim Top Taskbar with Start, Apps, System Tray & Clock"),
+            ("Auto-Hide Focus", "Auto-hiding Bottom Taskbar for maximum distraction-free workspace"),
         ]
         for idx, (name, desc) in enumerate(presets):
             btn = QPushButton(f"{name}\n{desc}")
@@ -373,47 +373,28 @@ class VyomCustomizer(QMainWindow):
             grid.addWidget(btn, idx // 2, idx % 2)
         lay.addWidget(gb_pre)
 
-        # Fine-Grained Bar Controls
-        gb_bars = QGroupBox("Fine-Grained Bar & Widget Placement")
+        # Fine-Grained Single-Taskbar Controls
+        gb_bars = QGroupBox("Taskbar Placement, Auto-Hide & Size")
         form = QFormLayout(gb_bars)
-
-        self.chk_top_bar = QCheckBox("Enable Head-Up Display (HUD) Bar")
-        self.cmb_hud_pos = QComboBox()
-        for lbl, val in [("Top Edge", "top"), ("Bottom Edge", "bottom"), ("Left Edge", "left"), ("Right Edge", "right")]:
-            self.cmb_hud_pos.addItem(lbl, val)
-        self.cmb_hud_hide = QComboBox()
-        for lbl, val in [("Auto-Hide (Recommended)", "autohide"), ("Dodge Windows", "dodgewindows"), ("Always Visible", "none")]:
-            self.cmb_hud_hide.addItem(lbl, val)
-        self.chk_top_float = QCheckBox("Floating HUD Pill")
-        self.spn_top_h = QSpinBox(); self.spn_top_h.setRange(30, 56); self.spn_top_h.setSuffix(" px")
 
         self.cmb_bar_pos = QComboBox()
         for lbl, val in [("Bottom Edge", "bottom"), ("Top Edge", "top"), ("Left Edge", "left"), ("Right Edge", "right")]:
             self.cmb_bar_pos.addItem(lbl, val)
+
         self.cmb_bar_hide = QComboBox()
         for lbl, val in [("Always Visible", "none"), ("Auto-Hide", "autohide"), ("Dodge Windows", "dodgewindows")]:
             self.cmb_bar_hide.addItem(lbl, val)
 
-        self.chk_bot_float = QCheckBox("Floating Bottom Bar")
-        self.spn_bot_h = QSpinBox(); self.spn_bot_h.setRange(36, 68); self.spn_bot_h.setSuffix(" px")
+        self.chk_bot_float = QCheckBox("Floating Taskbar Pill")
+        self.spn_bot_h = QSpinBox()
+        self.spn_bot_h.setRange(36, 68)
+        self.spn_bot_h.setSuffix(" px")
+        self.chk_peek = QCheckBox("Show Peek at Desktop Button (Far Edge)")
 
-        self.cmb_dock_align = QComboBox(); self.cmb_dock_align.addItems(["center", "left"])
-        self.cmb_omni_pos = QComboBox(); self.cmb_omni_pos.addItems(["top-center", "bottom-left", "hidden"])
-        self.cmb_clock_pos = QComboBox(); self.cmb_clock_pos.addItems(["top-right", "bottom-right"])
-        self.chk_peek = QCheckBox("Show Glossy Peek at Desktop Button (Far Bottom-Right)")
-
-        form.addRow(self.chk_top_bar)
-        form.addRow("HUD Position (Any Side):", self.cmb_hud_pos)
-        form.addRow("HUD Auto-Hide Mode:", self.cmb_hud_hide)
-        form.addRow(self.chk_top_float)
-        form.addRow("HUD Thickness:", self.spn_top_h)
         form.addRow("Taskbar Position (Any Side):", self.cmb_bar_pos)
-        form.addRow("Taskbar Auto-Hide Mode:", self.cmb_bar_hide)
+        form.addRow("Taskbar Visibility Mode:", self.cmb_bar_hide)
         form.addRow(self.chk_bot_float)
         form.addRow("Taskbar Thickness:", self.spn_bot_h)
-        form.addRow("App Dock Alignment:", self.cmb_dock_align)
-        form.addRow("Master Search (OmniBar):", self.cmb_omni_pos)
-        form.addRow("Date & Clock Position:", self.cmb_clock_pos)
         form.addRow(self.chk_peek)
         lay.addWidget(gb_bars)
         lay.addStretch(1)
@@ -600,7 +581,7 @@ class VyomCustomizer(QMainWindow):
         gb_opt = QGroupBox("System & Interaction Audio Settings")
         form = QFormLayout(gb_opt)
         self.chk_sounds_on = QCheckBox("Enable Vyom OS System Sounds (Startup, Restart, Shutdown, Alerts, USB, Trash)")
-        self.chk_click_on = QCheckBox("Enable Tactile Obsidian Glass Click Sounds (Buttons, HUD, Taskbar & Apps)")
+        self.chk_click_on = QCheckBox("Enable Tactile Obsidian Glass Click Sounds (Buttons, Taskbar & Apps)")
         self.sld_snd_vol = QSlider(Qt.Orientation.Horizontal)
         self.sld_snd_vol.setRange(10, 100)
         self.lbl_snd_vol = QLabel("75%")
@@ -675,7 +656,7 @@ class VyomCustomizer(QMainWindow):
         r1.addWidget(b_exp); r1.addWidget(b_imp)
         vl.addLayout(r1)
 
-        b_rst = QPushButton("Restore Vyom OS 4.3 Factory Default")
+        b_rst = QPushButton("Restore Vyom OS 4.4 Factory Default")
         b_rst.setObjectName("DangerBtn")
         b_rst.clicked.connect(self.restore_defaults)
         vl.addWidget(b_rst)
@@ -704,22 +685,18 @@ class VyomCustomizer(QMainWindow):
 
     def apply_layout_preset(self, name):
         self.prof["layout_preset"] = name
-        if name == "Vyom Dual Bar":
-            self.prof.update(show_top_bar=True, top_bar_floating=False, top_bar_height=42,
-                             bottom_bar_floating=False, bottom_bar_height=48, dock_alignment="center",
-                             omni_position="top-center", clock_position="top-right", show_peek=True)
-        elif name == "Windows Classic":
-            self.prof.update(show_top_bar=False, bottom_bar_floating=False, bottom_bar_height=46,
-                             dock_alignment="center", omni_position="bottom-left",
-                             clock_position="bottom-right", show_peek=True)
-        elif name == "Floating Obsidian Pills":
-            self.prof.update(show_top_bar=True, top_bar_floating=True, top_bar_height=44,
-                             bottom_bar_floating=True, bottom_bar_height=52, dock_alignment="center",
-                             omni_position="top-center", clock_position="top-right", show_peek=True)
-        elif name == "Minimal Focus":
-            self.prof.update(show_top_bar=True, top_bar_floating=False, top_bar_height=36,
-                             bottom_bar_floating=True, bottom_bar_height=46, dock_alignment="center",
-                             omni_position="top-center", clock_position="top-right", show_peek=False)
+        if name == "Vyom Obsidian Bar":
+            self.prof.update(taskbar_position="bottom", taskbar_hiding="none",
+                             bottom_bar_floating=False, bottom_bar_height=44, show_peek=True)
+        elif name == "Floating Obsidian Dock":
+            self.prof.update(taskbar_position="bottom", taskbar_hiding="none",
+                             bottom_bar_floating=True, bottom_bar_height=50, show_peek=True)
+        elif name == "Compact Top Bar":
+            self.prof.update(taskbar_position="top", taskbar_hiding="none",
+                             bottom_bar_floating=False, bottom_bar_height=40, show_peek=False)
+        elif name == "Auto-Hide Focus":
+            self.prof.update(taskbar_position="bottom", taskbar_hiding="autohide",
+                             bottom_bar_floating=True, bottom_bar_height=46, show_peek=True)
         self._sync_ui_from_profile()
 
     def browse_wallpaper(self):
@@ -734,19 +711,13 @@ class VyomCustomizer(QMainWindow):
 
     def _sync_ui_from_profile(self):
         p = self.prof
-        self.chk_top_bar.setChecked(bool(p["show_top_bar"]))
-        for cmb, key in ((self.cmb_hud_pos, "hud_position"), (self.cmb_hud_hide, "hud_hiding"),
-                         (self.cmb_bar_pos, "taskbar_position"), (self.cmb_bar_hide, "taskbar_hiding")):
+        for cmb, key in ((self.cmb_bar_pos, "taskbar_position"), (self.cmb_bar_hide, "taskbar_hiding")):
             ix = cmb.findData(p.get(key))
-            if ix >= 0: cmb.setCurrentIndex(ix)
-        self.chk_top_float.setChecked(bool(p["top_bar_floating"]))
-        self.spn_top_h.setValue(int(p["top_bar_height"]))
-        self.chk_bot_float.setChecked(bool(p["bottom_bar_floating"]))
-        self.spn_bot_h.setValue(int(p["bottom_bar_height"]))
-        self.cmb_dock_align.setCurrentText(p["dock_alignment"])
-        self.cmb_omni_pos.setCurrentText(p["omni_position"])
-        self.cmb_clock_pos.setCurrentText(p["clock_position"])
-        self.chk_peek.setChecked(bool(p["show_peek"]))
+            if ix >= 0:
+                cmb.setCurrentIndex(ix)
+        self.chk_bot_float.setChecked(bool(p.get("bottom_bar_floating", False)))
+        self.spn_bot_h.setValue(int(p.get("bottom_bar_height", 44)))
+        self.chk_peek.setChecked(bool(p.get("show_peek", True)))
         for k, sw in self.swatches.items():
             sw.update_swatch(p[k])
         self.sld_opacity.setValue(int(p["panel_opacity"]))
@@ -767,7 +738,6 @@ class VyomCustomizer(QMainWindow):
         self.chk_sounds_on.setChecked(bool(p.get("sounds_enabled", True)))
         self.chk_click_on.setChecked(bool(p.get("click_sounds", True)))
         self.sld_snd_vol.setValue(int(p.get("sound_volume", 75)))
-        # Closest animation speed
         best_i, best_d = 2, 999
         for i in range(self.cmb_anim.count()):
             d = abs(float(self.cmb_anim.itemData(i)) - float(p["anim_speed"]))
@@ -776,21 +746,11 @@ class VyomCustomizer(QMainWindow):
         self.cmb_anim.setCurrentIndex(best_i)
 
     def _collect_profile(self):
-        p = self.prof
-        p["show_top_bar"] = self.chk_top_bar.isChecked()
-        p["hud_position"] = self.cmb_hud_pos.currentData()
-        p["hud_hiding"] = self.cmb_hud_hide.currentData()
+        p = dict(self.prof)
         p["taskbar_position"] = self.cmb_bar_pos.currentData()
         p["taskbar_hiding"] = self.cmb_bar_hide.currentData()
-        if p["show_top_bar"] and p["hud_position"] == p["taskbar_position"]:
-            p["hud_position"] = "bottom" if p["taskbar_position"] == "top" else "top"
-        p["top_bar_floating"] = self.chk_top_float.isChecked()
-        p["top_bar_height"] = self.spn_top_h.value()
         p["bottom_bar_floating"] = self.chk_bot_float.isChecked()
         p["bottom_bar_height"] = self.spn_bot_h.value()
-        p["dock_alignment"] = self.cmb_dock_align.currentText()
-        p["omni_position"] = self.cmb_omni_pos.currentText()
-        p["clock_position"] = self.cmb_clock_pos.currentText()
         p["show_peek"] = self.chk_peek.isChecked()
         p["panel_opacity"] = self.sld_opacity.value()
         p["border_glow"] = self.chk_border_glow.isChecked()
@@ -809,7 +769,7 @@ class VyomCustomizer(QMainWindow):
         p["sounds_enabled"] = self.chk_sounds_on.isChecked()
         p["click_sounds"] = self.chk_click_on.isChecked()
         p["sound_volume"] = self.sld_snd_vol.value()
-        return p
+        return validate_profile(p, strict_import=False)
 
     def apply_all(self):
         p = self._collect_profile()
@@ -852,12 +812,26 @@ class VyomCustomizer(QMainWindow):
             run_kw("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft", "M")
             run_kw("kwinrc", "org.kde.kdecoration2", "ButtonsOnRight", "IAX")
         elif wb == "macos-left":
-            run_kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
+            aurorae_lib = "org.kde.kwin.aurorae"
+            for pdir in ("/usr/lib64/qt6/plugins", "/usr/lib/qt6/plugins"):
+                if os.path.isdir(pdir):
+                    for r, _, fs in os.walk(pdir):
+                        if any("aurorae" in fn.lower() and "v2" in fn.lower() for fn in fs):
+                            aurorae_lib = "org.kde.kwin.aurorae.v2"
+                            break
+            run_kw("kwinrc", "org.kde.kdecoration2", "library", aurorae_lib)
             run_kw("kwinrc", "org.kde.kdecoration2", "theme", "__aurorae__svg__VyomObsidian")
             run_kw("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft", "XIA")
             run_kw("kwinrc", "org.kde.kdecoration2", "ButtonsOnRight", "M")
         else:
-            run_kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
+            aurorae_lib = "org.kde.kwin.aurorae"
+            for pdir in ("/usr/lib64/qt6/plugins", "/usr/lib/qt6/plugins"):
+                if os.path.isdir(pdir):
+                    for r, _, fs in os.walk(pdir):
+                        if any("aurorae" in fn.lower() and "v2" in fn.lower() for fn in fs):
+                            aurorae_lib = "org.kde.kwin.aurorae.v2"
+                            break
+            run_kw("kwinrc", "org.kde.kdecoration2", "library", aurorae_lib)
             run_kw("kwinrc", "org.kde.kdecoration2", "theme", "__aurorae__svg__VyomObsidian")
             run_kw("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft", "M")
             run_kw("kwinrc", "org.kde.kdecoration2", "ButtonsOnRight", "IAX")
@@ -909,8 +883,7 @@ class VyomCustomizer(QMainWindow):
             try:
                 with open(fn, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                self.prof = dict(DEFAULT_PROFILE)
-                self.prof.update(data)
+                self.prof = validate_profile(data, strict_import=True)
                 self._sync_ui_from_profile()
                 self.setStyleSheet(get_qss(self.prof))
                 QMessageBox.information(self, "Imported", "Theme loaded! Click 'Apply Changes to OS' to activate it.")
@@ -918,7 +891,7 @@ class VyomCustomizer(QMainWindow):
                 QMessageBox.warning(self, "Import Failed", str(e))
 
     def restore_defaults(self):
-        if QMessageBox.question(self, "Restore Defaults", "Reset all customizations back to Vyom OS 4.3 default?") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Restore Defaults", "Reset all customizations back to Vyom OS 4.4 default?") != QMessageBox.StandardButton.Yes:
             return
         self.prof = dict(DEFAULT_PROFILE)
         save_profile(self.prof)

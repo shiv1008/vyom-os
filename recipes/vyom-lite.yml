@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Vyom OS 4.3 Lite (Low-Spec E-Waste Revival Edition for 4GB-8GB RAM & Older Hardware)
+# Vyom OS 4.4 Lite (Low-Spec Edition for 4GB-8GB RAM & Older Hardware)
 
 name: vyom-lite
-description: "Vyom OS 4.3 Lite - Ultra-light de-bloated Obsidian Clean Atomic Desktop with ZRAM, Vyom Customizer, WinCore, DroidCore & Shield"
+description: "Vyom OS 4.4 Lite - Low-spec Atomic Desktop with ZRAM, standard taskbar, Brave Browser, Vyom Customizer, WinCore, DroidCore & hardened Shield"
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45
