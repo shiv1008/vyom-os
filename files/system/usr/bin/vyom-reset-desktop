@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Vyom OS 4.4 — Full Desktop Layout & Self-Heal Reset
-set -euo pipefail
-echo "Reapplying Vyom OS 4.4 desktop layout, WinCore/DroidCore handlers & self-heal..."
-/usr/bin/vyom-migrate --force
-/usr/bin/vyom-doctor --heal || true
-echo "Done! Your Vyom OS 4.4 desktop is active."

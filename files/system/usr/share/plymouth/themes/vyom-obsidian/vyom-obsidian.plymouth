@@ -1,8 +1,0 @@
-[Plymouth Theme]
-Name=Vyom Obsidian
-Description=Vyom OS Animated Diamond-V Boot, Restart & Shutdown Theme
-ModuleName=script
-
-[script]
-ImageDir=/usr/share/plymouth/themes/vyom-obsidian
-ScriptFile=/usr/share/plymouth/themes/vyom-obsidian/vyom-obsidian.script

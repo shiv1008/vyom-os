@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Windows Apps
-Comment=Run Windows .exe apps via Bottles
-Exec=flatpak run com.usebottles.bottles
-Icon=com.usebottles.bottles
-Terminal=false
-Categories=Utility;

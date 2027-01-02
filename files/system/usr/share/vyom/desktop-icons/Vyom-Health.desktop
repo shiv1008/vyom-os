@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Vyom Health
-Comment=Run Vyom OS runtime diagnostics
-Exec=konsole --hold -e /usr/bin/vyom-doctor
-Icon=vyom-doctor
-Terminal=false
-Categories=System;

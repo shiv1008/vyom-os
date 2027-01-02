@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Home
-Comment=Open your personal files
-Exec=dolphin %u
-Icon=user-home
-Terminal=false
-Categories=System;FileManager;

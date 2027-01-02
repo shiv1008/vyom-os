@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# Vyom OS 4.4 — Desktop Icon & Cache Refresh
-set -uo pipefail
-busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
-kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
-notify-send -a "Vyom OS" -i view-refresh "Desktop Refreshed" "Icons and desktop cache refreshed." 2>/dev/null || true
